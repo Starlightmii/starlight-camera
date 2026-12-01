@@ -1,44 +1,46 @@
-name: miuicamera-glass-live-compat20
+name: miuicamera-pro-compat21
 date: 2026-12-01
 credits: Starlight
 device: OnePlus CPH2573 / sweet / sweetin (sm6150)
 rom: ColorOS 17 (CPH2573_17.0.0.198(EX01), Android 17 / SDK 37, sweet/sweetin)
 package: com.android.camera
 version_name: 6.1.000360.0
-version_code: 1502307086
+version_code: 1502307087
 base_version_code: 1502307083
-artifact: artifacts/MiuiCamera-6.1-compat20-glass-vc1502307086-signed.apk
-artifact_sha256: 5d97b74c6ad45f55f12f0d52856d8d49774dbcf2f1295b2542aa180b1136b117
-artifact_size_bytes: 161118792
-ksu_module: artifacts/Starlight-MiuiCamera-6.1-compat20-vc1502307086-ColorOS17-KSU.zip
-ksu_module_sha256: 27dfc828815589291b35afe48543f75da20f97947ce86beb2166abd750015ea2
+artifact: artifacts/MiuiCamera-6.1-compat21-pro-vc1502307087-signed.apk
+artifact_sha256: d327cb9845c22c833b2f756e39a36f5a9533166e5c1d284a8b27977013880d0e
+artifact_size_bytes: 161135176
+ksu_module: artifacts/Starlight-MiuiCamera-6.1-compat21-vc1502307087-ColorOS17-KSU.zip
+ksu_module_sha256: fcd88fb83e6b57ccdc6e5b39b4cc3466c418d40910fe8cfeb3a3c12d25404929
 summary: >
-  Full signed Compat20 rebuild and single flashable ColorOS 17 KernelSU priv-app module
-  for Starlight MIUI Camera 6.1 (sweet/sweetin). Fixes High-Res (64/108MP) and 4K60 HAL
-  SIGSEGV tombstones (FeatureZSL::GetRequiredPipelines) via StarlightHalGuard non-ZSL
-  SessionConfiguration sanitization & crash guard; delivers true 1080p60/120 HFR recording
-  (d1/u0 0x678 switch + AE FPS range + MediaRecorder FPS/bitrate hooks) and Video 1x wide
-  FOV alignment; eliminates Live Stream FriendModule/FriendModeParam null-JSON NPE crash;
-  replaces 83-byte solid-white Leica stub icons with crisp custom LV/LA badges; adds a
-  3-Theme Switcher (ColorOS 17 Liquid Glass default, MIUI Default, Leica Dark) skinning
-  live viewfinder chrome and native dark MIUI Settings dialogs; adds Genshin Live and Pro
-  Mechanical camera/UI sound packs alongside Sakura Chime, Cyber Mecha, Crystal, and Stock;
-  relocates System Stats HUD centered above the top-bar chevron with live Adreno 618 GPU
-  load % & MHz; injects Video SR into the visible pulled-down Video submenu; and bridges
-  active event-driven telemetry into MiuiCameraDebug.
+  Full signed Compat21 rebuild and single flashable ColorOS 17 KernelSU priv-app module
+  for Starlight MIUI Camera 6.1 (sweet/sweetin). Removes Liquid Glass completely (zero
+  viewfinder haze or Settings dialog bleed-through) and introduces 4 opaque pro camera
+  themes (Pitch Black OLED default, Leica M Red, HyperOS Matte, Hasselblad Amber), 3
+  switchable interface fonts (Leica Condensed default, Modern Sans, Tech Mono) with crisp
+  pill buttons, and 10 synthesized shutter/UI SFX packs (adding Leica M11, Vintage Film SLR,
+  Retro Arcade, and Sci-Fi HUD). Fixes Android 17 Slow Motion NoSuchMethodError
+  (CaptureRequest.getNativeCopy in ea/n0.d2 and CameraCharacteristics.getNativeCopy in ea/c),
+  permanently fixes the top-right solid white square across all MIUI top-bar ViewHolders
+  with a tint-immune LV/LA Leica badge, launches a dedicated full-screen Live Stream Studio
+  environment, anchors Video SR cleanly below FragmentTopMenu's submenu icons, adds an
+  active-only KSU root Adreno GPU % & MHz telemetry mirror for the top-bezel Stats HUD,
+  adds offline Smart AI Object Auto-Naming for photos and videos (MIUI AI Scene Detector
+  + FaceDetector), eliminates the 3x duplicate StarUpscale capture bug (IS_PENDING=0 + ID
+  dedup), and adds luminance-only edge clarity enhancement for crisp indoor shots.
 files:
   artifacts:
-    - artifacts/Starlight-MiuiCamera-6.1-compat20-vc1502307086-ColorOS17-KSU.zip
-    - artifacts/Starlight-MiuiCamera-6.1-compat20-vc1502307086-ColorOS17-KSU.zip.sha256
-    - artifacts/MiuiCamera-6.1-compat20-glass-vc1502307086-signed.apk
-    - artifacts/MiuiCamera-6.1-compat20-glass-vc1502307086-signed.apk.sha256
+    - artifacts/Starlight-MiuiCamera-6.1-compat21-vc1502307087-ColorOS17-KSU.zip
+    - artifacts/Starlight-MiuiCamera-6.1-compat21-vc1502307087-ColorOS17-KSU.zip.sha256
+    - artifacts/MiuiCamera-6.1-compat21-pro-vc1502307087-signed.apk
+    - artifacts/MiuiCamera-6.1-compat21-pro-vc1502307087-signed.apk.sha256
   dex:
     - files/dex/classes8.dex
     - files/dex/classes9.dex
   sources:
-    - files/src/com/starlight/camera/GlassDrawable.java
     - files/src/com/starlight/camera/StarlightGlass.java
     - files/src/com/starlight/camera/StarlightTheme.java
+    - files/src/com/starlight/camera/StarlightObjectTagger.java
     - files/src/com/starlight/camera/StarlightHalGuard.java
     - files/src/com/starlight/camera/StarlightLogger.java
     - files/src/com/starlight/camera/StarlightSettings.java

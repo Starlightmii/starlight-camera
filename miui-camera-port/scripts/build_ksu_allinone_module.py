@@ -29,10 +29,10 @@ from pathlib import Path
 
 MODULE_PROP = """id=starlight_miuicamera_coloros17
 name=Starlight MIUI Camera 6.1 (ColorOS 17)
-version=v6.1-compat20
-versionCode=1502307086
+version=v6.1-compat21
+versionCode=1502307087
 author=Starlight
-description=All-in-one systemless priv-app MIUI Camera 6.1 (Compat20) for ColorOS 17 sweet/sweetin: Theme Switcher (Liquid Glass / MIUI Default / Leica Dark), 6 Sound Packs (incl. Genshin Live & Pro Mechanical), True 1080p60/120 & 4K60 HAL Crash Guard, High-Res Non-ZSL fix, Live Stream NPE fix, Adreno GPU Stats HUD above chevron, LV/LA Leica badge, and active MiuiCameraDebug logging. Stock Oplus Camera untouched.
+description=All-in-one systemless priv-app MIUI Camera 6.1 (Compat21) for ColorOS 17 sweet/sweetin: Pitch Black OLED + Leica M Red + HyperOS Matte + Hasselblad Amber opaque themes (zero Liquid Glass haze), 3 switchable fonts, 10 SFX packs, Android 17 Slow-Mo crash fix, Dedicated Live Stream Studio, Smart Offline AI Object Auto-Naming, Single-Pass Luma Clarity SR, Root Adreno GPU HUD telemetry mirror, and permanent LV/LA Leica badge fix. Stock Oplus Camera untouched.
 """
 
 PRIVAPP_PERMISSIONS_XML = """<?xml version="1.0" encoding="utf-8"?>
@@ -66,7 +66,7 @@ HIDDENAPI_WHITELIST_XML = """<?xml version="1.0" encoding="utf-8"?>
 </config>
 """
 
-SYSTEM_PROP = """# Starlight MIUI Camera 6.1 (Compat20) — Safe ColorOS 17 sweet/sweetin CamX & HAL3 tuning
+SYSTEM_PROP = """# Starlight MIUI Camera 6.1 (Compat21) — Safe ColorOS 17 sweet/sweetin CamX & HAL3 tuning
 # Stock com.oplus.camera is NEVER modified.
 camera.disable_zsl_mode=1
 persist.vendor.camera.expose.aux=1
@@ -82,7 +82,7 @@ debug.hwui.renderer=skiagl
 
 CUSTOMIZE_SH = """#!/system/bin/sh
 ui_print "===================================================="
-ui_print "  Starlight MIUI Camera 6.1 (Compat20 · ColorOS 17) "
+ui_print "  Starlight MIUI Camera 6.1 (Compat21 · ColorOS 17) "
 ui_print "  Target: sweet / sweetin (Snapdragon 732G sm6150)  "
 ui_print "  Credits: Starlight                                "
 ui_print "===================================================="
@@ -141,9 +141,10 @@ rm -rf /data/system/package_cache/*/MiuiCamera* 2>/dev/null
 """
 
 SERVICE_SH = """#!/system/bin/sh
-# Starlight MIUI Camera 6.1 (Compat19) — Post-boot guard reset & diagnostics log.
+# Starlight MIUI Camera 6.1 (Compat21) — Post-boot guard reset & active-only Adreno GPU telemetry mirror.
 MODDIR="${0%/*}"
 LOG="/data/local/tmp/starlight_miui_ksu.log"
+GPU_STAT="/data/local/tmp/starlight_gpu_stat"
 
 i=0
 while [ "$(getprop sys.boot_completed)" != "1" ] && [ "$i" -lt 120 ]; do
@@ -155,9 +156,50 @@ if [ "$(getprop sys.boot_completed)" = "1" ]; then
     rm -f "$MODDIR/.boot_attempt"
     {
         echo "[Starlight KSU] boot_completed=1 $(date)"
-        echo "[Starlight KSU] module=starlight_miuicamera_coloros17 version=v6.1-compat20 vc=1502307086"
+        echo "[Starlight KSU] module=starlight_miuicamera_coloros17 version=v6.1-compat21 vc=1502307087"
         echo "[Starlight KSU] apk=$(ls -lh "$MODDIR/system/priv-app/MiuiCamera/MiuiCamera.apk" 2>/dev/null)"
     } > "$LOG" 2>/dev/null
+
+    # Active-only Adreno kgsl-3d0 telemetry mirror for StarlightStatsHud (bypasses SELinux sysfs denial).
+    # Polls every 1.5s ONLY while com.android.camera is running; sleeps 5s when idle (~0% overhead).
+    (
+        while true; do
+            if pidof com.android.camera >/dev/null 2>&1; then
+                BUSY=-1
+                FREQ=-1
+                if [ -r /sys/class/kgsl/kgsl-3d0/gpu_busy_percentage ]; then
+                    RAW_B="$(cat /sys/class/kgsl/kgsl-3d0/gpu_busy_percentage 2>/dev/null | tr -dc '0-9')"
+                    [ -n "$RAW_B" ] && BUSY="$RAW_B"
+                elif [ -r /sys/class/kgsl/kgsl-3d0/gpubusy ]; then
+                    read -r B_ACT B_TOT < /sys/class/kgsl/kgsl-3d0/gpubusy 2>/dev/null
+                    if [ -n "$B_TOT" ] && [ "$B_TOT" -gt 0 ] 2>/dev/null; then
+                        BUSY=$(( (B_ACT * 100) / B_TOT ))
+                    fi
+                fi
+                for FNODE in /sys/class/kgsl/kgsl-3d0/devfreq/cur_freq /sys/class/kgsl/kgsl-3d0/gpuclk /sys/class/kgsl/kgsl-3d0/clock_mhz; do
+                    if [ -r "$FNODE" ]; then
+                        RAW_F="$(cat "$FNODE" 2>/dev/null | tr -dc '0-9')"
+                        if [ -n "$RAW_F" ] && [ "$RAW_F" -gt 0 ] 2>/dev/null; then
+                            if [ "$RAW_F" -gt 10000000 ]; then
+                                FREQ=$((RAW_F / 1000000))
+                            elif [ "$RAW_F" -gt 10000 ]; then
+                                FREQ=$((RAW_F / 1000))
+                            else
+                                FREQ="$RAW_F"
+                            fi
+                            break
+                        fi
+                    fi
+                done
+                printf 'busy=%s freq=%s\n' "$BUSY" "$FREQ" > "${GPU_STAT}.tmp" 2>/dev/null
+                chmod 0644 "${GPU_STAT}.tmp" 2>/dev/null
+                mv -f "${GPU_STAT}.tmp" "$GPU_STAT" 2>/dev/null
+                sleep 1.5
+            else
+                sleep 5
+            fi
+        done
+    ) &
 fi
 """
 

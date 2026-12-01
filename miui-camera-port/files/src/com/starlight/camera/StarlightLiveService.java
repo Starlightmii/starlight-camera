@@ -162,17 +162,26 @@ public final class StarlightLiveService extends Service {
         onlineUrl = prefs.getString(StarlightGlass.KEY_ONLINE_URL, "").trim();
         onlineKey = prefs.getString(StarlightGlass.KEY_ONLINE_KEY, "").trim();
         remoteControlEnabled = prefs.getBoolean(StarlightGlass.KEY_REMOTE_API, true);
-        targetFps = Math.max(5, Math.min(30, prefs.getInt(StarlightGlass.KEY_STREAM_FPS, 15)));
-        String quality = prefs.getString(StarlightGlass.KEY_STREAM_QUALITY, "720p");
-        if ("1080p".equals(quality)) {
+        String quality = prefs.getString(StarlightGlass.KEY_STREAM_QUALITY, "720p15");
+        int savedFps = prefs.getInt(StarlightGlass.KEY_STREAM_FPS, 0);
+        if (savedFps >= 5 && savedFps <= 30) {
+            targetFps = savedFps;
+        } else if (quality.endsWith("24")) {
+            targetFps = 24;
+        } else if (quality.endsWith("30")) {
+            targetFps = 30;
+        } else {
+            targetFps = 15;
+        }
+        if (quality.startsWith("1080")) {
             maxWidth = 1080;
-            jpegQuality = 75;
-        } else if ("480p".equals(quality)) {
+            jpegQuality = 78;
+        } else if (quality.startsWith("540") || quality.startsWith("480")) {
             maxWidth = 640;
-            jpegQuality = 58;
+            jpegQuality = 60;
         } else {
             maxWidth = 960;
-            jpegQuality = 68;
+            jpegQuality = 70;
         }
 
         startForegroundNotification();

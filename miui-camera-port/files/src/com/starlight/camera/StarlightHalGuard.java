@@ -4,6 +4,7 @@ import android.content.Context;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraConstrainedHighSpeedCaptureSession;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureRequest;
@@ -11,25 +12,28 @@ import android.hardware.camera2.params.OutputConfiguration;
 import android.hardware.camera2.params.SessionConfiguration;
 import android.os.Handler;
 import android.util.Range;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 
 /**
- * Starlight Camera2 HAL Guard, True High-FPS Video Pipeline & High-Res Non-ZSL Stabilizer.
+ * Starlight Camera2 HAL Guard, Android 17 API Shim, True High-FPS Pipeline & Slow Motion Stabilizer (Compat21).
  *
- * Fixes confirmed ColorOS 17 sweet/sweetin (sm6150 / com.qti.chi.override.so) failures:
- *  1. Tombstone SIGSEGV in FeatureZSL::GetRequiredPipelines during High-Res (175) & 4K60
- *     session setup -> sanitizes incompatible Xiaomi vendor opModes (>=0x8000) to
- *     SESSION_REGULAR (0) with an automatic try/catch crash guard.
- *  2. VLC 29.974 fps lock in 1080p60/120 -> tracks selected FPS from d1/u0, negotiates
- *     true hardware-supported CONTROL_AE_TARGET_FPS_RANGE, and boosts MediaRecorder FPS/bitrate.
- *  3. Zoomed-in Video 1x FOV -> disables forced EIS crop in VideoModule.updateVideoStabilization
- *     when Video 1x FOV Alignment is enabled (unless ShootSteady is explicitly active).
- *  4. Full live HAL telemetry logged to StarlightLogger / MiuiCameraDebug.
+ * Fixes confirmed ColorOS 17 / Android 17 (SDK 37) sweet/sweetin failures:
+ *  1. CRITICAL Slow Motion Crash Fix:
+ *     Intercepts ea/n0;->d2(CaptureRequest) which called removed Android 17 hidden API
+ *     CaptureRequest.getNativeCopy() (NoSuchMethodError on CameraSetup thread). Uses official
+ *     CameraConstrainedHighSpeedCaptureSession.createHighSpeedRequestList() with safe fallback.
+ *  2. Android 17 CameraCharacteristics.getNativeCopy() Shim (ea/c.smali):
+ *     Safely retrieves vendor keys via reflection with public API fallback so no NoSuchMethodError occurs.
+ *  3. Tombstone SIGSEGV in FeatureZSL::GetRequiredPipelines during High-Res (175) & 4K60:
+ *     Sanitizes incompatible Xiaomi vendor opModes (>=0x8000) with automatic crash-guard fallback.
+ *  4. True 1080p60/120 HFR + Video 1x wide FOV alignment + full HAL logging.
  *
  * Credits: Starlight.
  */
@@ -69,7 +73,86 @@ public final class StarlightHalGuard {
     }
 
     /**
-     * Hooked from d1/u0.smali -> v(ILjava/lang/String;)V when the user selects 30 / 60 / 120 FPS.
+     * Hooked right at the entry of ea/n0;->d2(CaptureRequest)Ljava/util/List;
+     * Permanently fixes the Android 17 Slow Motion FATAL NoSuchMethodError:
+     *   CaptureRequest.getNativeCopy()Landroid/hardware/camera2/impl/CameraMetadataNative;
+     */
+    public static List<CaptureRequest> createHighSpeedRequestList(
+            CameraCaptureSession session, CaptureRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Input capture request must not be null");
+        }
+        // 1. Official public Android Camera2 API for Constrained High-Speed (Slow Motion) sessions
+        if (session instanceof CameraConstrainedHighSpeedCaptureSession) {
+            try {
+                List<CaptureRequest> list = ((CameraConstrainedHighSpeedCaptureSession) session)
+                        .createHighSpeedRequestList(request);
+                if (list != null && !list.isEmpty()) {
+                    StarlightLogger.i("SLOWMO", "Official createHighSpeedRequestList succeeded: batch=" + list.size());
+                    return list;
+                }
+            } catch (Throwable t) {
+                StarlightLogger.w("SLOWMO", "ConstrainedHighSpeedSession.createHighSpeedRequestList fallback: " + t.getMessage());
+            }
+        }
+        // 2. Fallback: batch repeat count derived safely from AE FPS range without hidden getNativeCopy()
+        try {
+            Range<Integer> fps = request.get(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE);
+            int batch = 1;
+            if (fps != null && fps.getUpper() != null && fps.getUpper() >= 60) {
+                batch = Math.max(1, Math.min(4, fps.getUpper() / 30));
+            }
+            if (session instanceof CameraConstrainedHighSpeedCaptureSession && batch > 1) {
+                ArrayList<CaptureRequest> burst = new ArrayList<>(batch);
+                for (int i = 0; i < batch; i++) {
+                    burst.add(request);
+                }
+                StarlightLogger.i("SLOWMO", "Safe SlowMo burst list built: batch=" + batch + " fps=" + fps);
+                return Collections.unmodifiableList(burst);
+            }
+        } catch (Throwable ignored) {
+        }
+        StarlightLogger.i("SLOWMO", "Using safe singleton CaptureRequest list (Android 17 A17 compat)");
+        return Collections.singletonList(request);
+    }
+
+    /**
+     * Hooked from ea/c.smali replacing direct CameraCharacteristics.getNativeCopy().getAllVendorKeys(cls)
+     * so Android 17 never throws NoSuchMethodError during CameraCapabilities initialization.
+     */
+    @SuppressWarnings("unchecked")
+    public static ArrayList<?> getAllVendorKeysSafe(CameraCharacteristics cc, Class<?> keyClass) {
+        if (cc == null || keyClass == null) {
+            return null;
+        }
+        try {
+            Method getNative = cc.getClass().getMethod("getNativeCopy");
+            Object nativeMeta = getNative.invoke(cc);
+            if (nativeMeta != null) {
+                Method getAll = nativeMeta.getClass().getMethod("getAllVendorKeys", Class.class);
+                Object res = getAll.invoke(nativeMeta, keyClass);
+                if (res instanceof ArrayList) {
+                    return (ArrayList<?>) res;
+                }
+            }
+        } catch (Throwable t) {
+            StarlightLogger.w("HAL", "CameraCharacteristics.getNativeCopy unavailable on Android 17; using public keys");
+        }
+        // Public Camera2 fallback for CaptureRequest.Key
+        try {
+            if (CaptureRequest.Key.class.equals(keyClass)) {
+                List<CaptureRequest.Key<?>> keys = cc.getAvailableCaptureRequestKeys();
+                if (keys != null) {
+                    return new ArrayList<>(keys);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /**
+     * Hooked from d1/u0.smali -> v()/w() when the user selects 30 / 60 / 120 FPS.
      */
     public static void onVideoFpsSelected(String fpsText) {
         if (fpsText == null) {
@@ -83,7 +166,6 @@ public final class StarlightHalGuard {
                 parsed = Integer.parseInt(parts[parts.length - 1].trim());
             } else {
                 int raw = Integer.parseInt(trimmed);
-                // Bare MIUI quality codes ("5"=720p30, "6"=1080p30, "7"=2.8K30, "8"=4K30) mean 30fps
                 parsed = raw < 24 ? 30 : raw;
             }
             if (parsed >= 24 && parsed <= 240) {
@@ -100,9 +182,6 @@ public final class StarlightHalGuard {
     /**
      * Hooked from ea/p2.smali -> a(CameraDevice, int opMode, ArrayList outputs,
      * CaptureRequest sessionParams, StateCallback cb, Handler handler).
-     *
-     * Eliminates com.qti.chi.override.so FeatureZSL::GetRequiredPipelines SIGSEGV
-     * on High-Res (175) and 4K60/120fps Video while logging full HAL session telemetry.
      */
     @SuppressWarnings("unchecked")
     public static void createCaptureSession(
@@ -167,44 +246,37 @@ public final class StarlightHalGuard {
         boolean guardHighRes = ctx == null || StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_HIRES_GUARD, true);
         boolean guard4k60 = ctx == null || StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_4K60_GUARD, true);
 
-        // 1. High-Res (175 / 64MP-108MP UltraPixel):
-        // Xiaomi vendor opModes >= 0x8000 (e.g. 0x8005, 0x800f, 0x8021) trigger
-        // FeatureZSL::GetRequiredPipelines SIGSEGV on ColorOS 17 sweetin (camera.disable_zsl_mode=1).
         if (modeId == MODE_HIGH_RES && guardHighRes && origOpMode >= 0x8000) {
             StarlightLogger.i("HIRES", "Sanitizing High-Res opMode 0x"
                     + Integer.toHexString(origOpMode) + " -> SESSION_REGULAR (non-ZSL)");
             return SessionConfiguration.SESSION_REGULAR;
         }
 
-        // 2. Video / Pro Video / FastMotion:
-        // Strip Xiaomi proprietary ZSL/60fps vendor opModes (>=0x8000) that crash Oplus CHI override.
         if ((modeId == MODE_VIDEO || modeId == MODE_PRO_VIDEO || modeId == MODE_FAST_MOTION)
                 && guard4k60 && origOpMode >= 0x8000) {
-            if (sSelectedVideoFps >= 120 && outputCount <= 2) {
-                // Keep regular unless sensor explicitly needs high-speed; regular with [60,60]/[120,120]
-                // avoids constrained-high-speed MediaRecorder crashes on sm6150.
-                StarlightLogger.i("VIDEO", "Sanitizing high-FPS video opMode 0x"
-                        + Integer.toHexString(origOpMode) + " -> SESSION_REGULAR");
-            }
             return SessionConfiguration.SESSION_REGULAR;
         }
 
-        // 3. SlowMotion (172): preserve SESSION_HIGH_SPEED (1), sanitize >0x8000
+        // Slow Motion (172): use official SESSION_HIGH_SPEED (1) only for <= 2 outputs, else SESSION_REGULAR
         if (modeId == MODE_SLOW_MOTION && origOpMode >= 0x8000) {
-            return SessionConfiguration.SESSION_HIGH_SPEED;
+            return outputCount <= 2 ? SessionConfiguration.SESSION_HIGH_SPEED : SessionConfiguration.SESSION_REGULAR;
         }
 
         return origOpMode;
     }
 
-    /**
-     * Hooked from ea/z.smali before CaptureRequest.Builder.set(CONTROL_AE_TARGET_FPS_RANGE, range).
-     * Ensures 60fps / 120fps Video actually pushes real high-FPS AE ranges supported by the sensor.
-     */
     public static Range<Integer> adjustFpsRange(Range<Integer> requested) {
         int modeId = StarlightGlass.getCurrentModeId();
         boolean isVideo = (modeId == MODE_VIDEO || modeId == MODE_PRO_VIDEO || modeId == MODE_SLOW_MOTION);
         if (!isVideo) {
+            if (requested != null) {
+                sNegotiatedFps = requested.getUpper();
+            }
+            return requested;
+        }
+
+        if (modeId == MODE_SLOW_MOTION) {
+            // Preserve Slow Motion requested high-speed range (e.g. [120,120] / [240,240])
             if (requested != null) {
                 sNegotiatedFps = requested.getUpper();
             }
@@ -247,8 +319,6 @@ public final class StarlightHalGuard {
         if (supported == null || supported.length == 0) {
             return new Range<>(desiredFps, desiredFps);
         }
-        // Prefer exact fixed [desired, desired] first, then highest fixed [N, N] <= desired,
-        // then highest variable [min, max] where max >= 60.
         Range<Integer> bestFixed = null;
         Range<Integer> bestVar = null;
         for (Range<Integer> r : supported) {
@@ -278,7 +348,6 @@ public final class StarlightHalGuard {
         if (bestVar != null) {
             return bestVar;
         }
-        // If sensor only advertised <=30 in standard list, request [60, 60] for CamX high-fps override
         if (desiredFps >= 60) {
             return new Range<>(Math.min(desiredFps, 60), Math.min(desiredFps, 60));
         }
@@ -313,14 +382,9 @@ public final class StarlightHalGuard {
         return null;
     }
 
-    /**
-     * Hooked from cj/u.smali before MediaRecorder.setVideoFrameRate(fps).
-     * Fixes the 29.974fps VLC output when user selected 60 or 120 FPS.
-     */
     public static int adjustRecorderFps(int origFps) {
         int out = origFps;
         if (sSelectedVideoFps >= 60 && origFps < sSelectedVideoFps) {
-            // Respect real negotiated ceiling so encoder timestamps match sensor cadence
             int target = Math.max(sNegotiatedFps, Math.min(sSelectedVideoFps, 120));
             if (target >= 60) {
                 out = target;
@@ -331,10 +395,6 @@ public final class StarlightHalGuard {
         return out;
     }
 
-    /**
-     * Hooked from cj/u.smali before MediaRecorder.setVideoEncodingBitRate(bps).
-     * Raises bitrate cleanly for high-FPS 1080p60/120 & 4K60 recordings.
-     */
     public static int adjustRecorderBitrate(int origBitrate) {
         int out = origBitrate;
         if (sSelectedVideoFps >= 120) {
@@ -350,11 +410,6 @@ public final class StarlightHalGuard {
         return out;
     }
 
-    /**
-     * Hooked from VideoModule.updateVideoStabilization(La0/p5;Z).
-     * Fixes the zoomed-in ~1.45x Video 1x FOV crop by disabling automatic EIS crop
-     * when Video 1x FOV Alignment is enabled (ShootSteady can still override it).
-     */
     public static boolean resolveVideoEis(boolean requestedEis) {
         Context ctx = sAppCtx;
         boolean fovAlign = ctx == null || StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_VIDEO_FOV, true);

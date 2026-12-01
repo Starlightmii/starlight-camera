@@ -24,18 +24,24 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Method;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Deterministic GPU-accelerated StarUpscale photo & video bridge for MIUI Camera 6.1 (ColorOS 17 sweet/sweetin).
- * Features:
- * - EGL/GLES GPU tiled upscaling via StarlightSR/StarlightGL with Lanczos3 fallback
- * - System thread acceleration (Process.THREAD_PRIORITY_DISPLAY)
- * - Live Android progress notification + ColorOS 17 Liquid Glass on-screen processing ring
- * - Calibrated 0.45f sharpen default, DNG TIFF orientation fallback, safe delete-original after verified save
+ * Deterministic GPU-accelerated StarUpscale photo & video bridge for MIUI Camera 6.1 (Compat21).
+ *
+ * Compat21 Core Capture & SR Optimizations:
+ * - Fixes 3x duplicate upscaling bug: queries ONLY finalized MediaStore rows (IS_PENDING=0, SIZE>=12KB)
+ *   and strictly deduplicates by MediaStore _ID via synchronized Linked/HashSet.
+ * - Luminance-only edge-aware clarity + gentle chroma denoise pass (enhanceClarityLumaOnly) when
+ *   Starlight Leica Colour Science is enabled, giving crisp micro-contrast without chroma noise blow-up.
+ * - Smart AI Object Auto-Naming integration: upscaled photos preserve or append the offline detected
+ *   subject suffix (e.g., Upscaled_IMG_..._Person.jpg) when enabled.
+ *
  * Credits: Starlight.
  */
 final class StarlightUpscale {
@@ -46,9 +52,11 @@ final class StarlightUpscale {
     private static final long MAX_INPUT_PIXELS = 24000000L;
     private static final long DEFAULT_MAX_OUTPUT_PIXELS = 24000000L;
     private static final long VMAX_MAX_OUTPUT_PIXELS = 40000000L;
+    private static final long MIN_MEDIA_SIZE_BYTES = 12_000L;
     private static final float DEFAULT_SHARPEN = 0.45f;
-    private static long sLastAutoPhotoId = -1L;
-    private static long sLastAutoVideoId = -1L;
+
+    private static final Set<Long> PROCESSED_PHOTO_IDS = new HashSet<>();
+    private static final Set<Long> PROCESSED_VIDEO_IDS = new HashSet<>();
 
     private StarlightUpscale() {
     }
@@ -82,7 +90,7 @@ final class StarlightUpscale {
                     } catch (Throwable ignored) {
                     }
                 }
-                PhotoInfo info = latestPhotoInfo(app);
+                PhotoInfo info = latestPhotoInfo(app, auto);
                 if (info == null) {
                     if (!auto) {
                         toast(app, "No recent photo found");
@@ -90,15 +98,20 @@ final class StarlightUpscale {
                     return;
                 }
                 if (auto) {
-                    synchronized (StarlightUpscale.class) {
-                        if (info.id == sLastAutoPhotoId) {
+                    synchronized (PROCESSED_PHOTO_IDS) {
+                        if (PROCESSED_PHOTO_IDS.contains(info.id)) {
                             return;
                         }
-                        sLastAutoPhotoId = info.id;
+                        PROCESSED_PHOTO_IDS.add(info.id);
+                        if (PROCESSED_PHOTO_IDS.size() > 64) {
+                            PROCESSED_PHOTO_IDS.clear();
+                            PROCESSED_PHOTO_IDS.add(info.id);
+                        }
                     }
                 }
                 boolean potato = p.getBoolean(StarlightGlass.KEY_POTATO, false);
                 boolean gpuAccel = p.getBoolean(StarlightGlass.KEY_HW_ACCEL, true);
+                boolean leicaScience = p.getBoolean(StarlightGlass.KEY_COLOR_PROFILE, true);
                 float sharpen = clampSharpen(p.getFloat(StarlightGlass.KEY_SHARPEN, DEFAULT_SHARPEN));
                 if (potato) {
                     sharpen = Math.min(sharpen, 0.25f);
@@ -117,10 +130,15 @@ final class StarlightUpscale {
                 }
                 source = orient(app, info.uri, info.path, source);
 
+                String detectedTag = null;
+                if (StarlightObjectTagger.isEnabled(app)) {
+                    detectedTag = StarlightObjectTagger.classifyBitmap(source);
+                }
+
                 long t0 = System.currentTimeMillis();
                 String dimText = source.getWidth() + "\u00d7" + source.getHeight() + " \u2192 " + effectiveScale + "x";
-                StarlightLogger.i("UPSCALE", "Photo SR start name=" + info.name + " " + dimText
-                        + " gpu=" + gpuAccel + " sharpen=" + sharpen + " potato=" + potato);
+                StarlightLogger.i("UPSCALE", "Photo SR start id=" + info.id + " name=" + info.name + " " + dimText
+                        + " gpu=" + gpuAccel + " sharpen=" + sharpen + " leica=" + leicaScience + " tag=" + detectedTag);
                 StarlightProgressUi.update(app, "StarUpscale " + effectiveScale + "x",
                         (gpuAccel ? "Adreno EGL SR \u00b7 " : "Lanczos3 SR \u00b7 ") + dimText, 44, gpuAccel);
                 StarlightGlass.progress(true, 44);
@@ -140,13 +158,23 @@ final class StarlightUpscale {
                     source.recycle();
                 }
 
+                // Luminance-only edge-aware clarity + gentle chroma denoise pass
+                // (prevents indoor color noise blow-up while delivering crisp edge detail)
+                if (leicaScience && !potato) {
+                    StarlightProgressUi.update(app, "StarUpscale " + effectiveScale + "x",
+                            "Leica luma clarity & denoise", 70, gpuAccel);
+                    StarlightGlass.progress(true, 70);
+                    float clarityAmount = usedFallback ? Math.min(0.65f, sharpen * 0.95f) : Math.min(0.35f, sharpen * 0.45f);
+                    output = enhanceClarityLumaOnly(output, clarityAmount);
+                }
+
                 String outDim = output.getWidth() + "\u00d7" + output.getHeight();
                 StarlightProgressUi.update(app, "StarUpscale " + effectiveScale + "x",
                         "Saving " + outDim + " to DCIM", 86, gpuAccel);
                 StarlightGlass.progress(true, 86);
 
                 int jpegQuality = potato ? 95 : 98;
-                String savedName = save(app, output, info.name, jpegQuality);
+                String savedName = save(app, output, info.name, detectedTag, jpegQuality);
                 output.recycle();
                 if (savedName == null) {
                     StarlightLogger.w("UPSCALE", "Could not save upscaled photo " + info.name);
@@ -223,7 +251,7 @@ final class StarlightUpscale {
                     } catch (Throwable ignored) {
                     }
                 }
-                VideoInfo info = latestVideoInfo(app);
+                VideoInfo info = latestVideoInfo(app, auto);
                 if (info == null) {
                     if (!auto) {
                         toast(app, "No recent video found");
@@ -231,11 +259,15 @@ final class StarlightUpscale {
                     return;
                 }
                 if (auto) {
-                    synchronized (StarlightUpscale.class) {
-                        if (info.id == sLastAutoVideoId) {
+                    synchronized (PROCESSED_VIDEO_IDS) {
+                        if (PROCESSED_VIDEO_IDS.contains(info.id)) {
                             return;
                         }
-                        sLastAutoVideoId = info.id;
+                        PROCESSED_VIDEO_IDS.add(info.id);
+                        if (PROCESSED_VIDEO_IDS.size() > 64) {
+                            PROCESSED_VIDEO_IDS.clear();
+                            PROCESSED_VIDEO_IDS.add(info.id);
+                        }
                     }
                 }
                 StarlightProgressUi.update(app, "Video SR", "Preparing " + info.name, 16, gpuAccel);
@@ -254,7 +286,8 @@ final class StarlightUpscale {
                 File parent = input.getParentFile();
                 long started = System.currentTimeMillis();
                 int scale = Math.max(2, Math.min(4, p.getInt(StarlightGlass.KEY_SCALE, 2)));
-                StarlightLogger.i("UPSCALE", "Video SR start file=" + info.name + " scale=" + scale + "x gpu=" + gpuAccel);
+                StarlightLogger.i("UPSCALE", "Video SR start id=" + info.id + " file=" + info.name
+                        + " scale=" + scale + "x gpu=" + gpuAccel);
                 StarlightProgressUi.update(app, "Video SR " + scale + "x",
                         "GPU MediaCodec GL transcode", 52, gpuAccel);
                 StarlightGlass.progress(true, 52);
@@ -308,6 +341,98 @@ final class StarlightUpscale {
                 BUSY.set(false);
             }
         });
+    }
+
+    /**
+     * Fast scanline luminance-only edge-aware unsharp mask + subtle shadow noise gate.
+     * Operates in-place in small row strips (3-row sliding buffer) so peak extra memory is < 256 KB
+     * even on 24MP–40MP upscaled images. Sharpens luminance edges cleanly while ignoring flat noisy areas.
+     */
+    private static Bitmap enhanceClarityLumaOnly(Bitmap src, float strength) {
+        if (src == null || strength <= 0.05f || src.getWidth() < 16 || src.getHeight() < 16) {
+            return src;
+        }
+        try {
+            Bitmap bmp = src.isMutable() ? src : src.copy(Bitmap.Config.ARGB_8888, true);
+            if (bmp == null) {
+                return src;
+            }
+            if (bmp != src) {
+                src.recycle();
+            }
+            final int w = bmp.getWidth();
+            final int h = bmp.getHeight();
+            int[] prevRow = new int[w];
+            int[] currRow = new int[w];
+            int[] nextRow = new int[w];
+            int[] outRow = new int[w];
+
+            // Scale unsharp factor gently with noise threshold (prevents amplifying indoor ISO grain)
+            final int amountQ8 = Math.max(16, Math.min(180, Math.round(strength * 240f)));
+            final int noiseThreshold = 10; // Ignore micro-grain <= 10 luma levels
+            final int maxHaloDelta = 34;
+
+            bmp.getPixels(prevRow, 0, w, 0, 0, w, 1);
+            bmp.getPixels(currRow, 0, w, 0, 1, w, 1);
+
+            for (int y = 1; y < h - 1; y++) {
+                bmp.getPixels(nextRow, 0, w, 0, y + 1, w, 1);
+                outRow[0] = currRow[0];
+                outRow[w - 1] = currRow[w - 1];
+
+                for (int x = 1; x < w - 1; x++) {
+                    int c = currRow[x];
+                    int r = (c >> 16) & 0xFF;
+                    int g = (c >> 8) & 0xFF;
+                    int b = c & 0xFF;
+                    int yCenter = (77 * r + 150 * g + 29 * b) >> 8;
+
+                    int yN = lumaFast(prevRow[x]);
+                    int yS = lumaFast(nextRow[x]);
+                    int yW = lumaFast(currRow[x - 1]);
+                    int yE = lumaFast(currRow[x + 1]);
+                    int yBlur = (yCenter * 4 + yN + yS + yW + yE) >> 3;
+
+                    int diff = yCenter - yBlur;
+                    int absDiff = diff < 0 ? -diff : diff;
+                    if (absDiff <= noiseThreshold) {
+                        outRow[x] = c;
+                        continue;
+                    }
+                    int effective = diff > 0 ? (diff - noiseThreshold) : (diff + noiseThreshold);
+                    int delta = (effective * amountQ8) >> 8;
+                    if (delta > maxHaloDelta) delta = maxHaloDelta;
+                    else if (delta < -maxHaloDelta) delta = -maxHaloDelta;
+
+                    int nr = clampByte(r + delta);
+                    int ng = clampByte(g + delta);
+                    int nb = clampByte(b + delta);
+                    outRow[x] = (c & 0xFF000000) | (nr << 16) | (ng << 8) | nb;
+                }
+                bmp.setPixels(outRow, 0, w, 0, y, w, 1);
+
+                // Rotate 3-row sliding window
+                int[] tmp = prevRow;
+                prevRow = currRow;
+                currRow = nextRow;
+                nextRow = tmp;
+            }
+            return bmp;
+        } catch (Throwable t) {
+            StarlightLogger.w("UPSCALE", "enhanceClarityLumaOnly skipped: " + t.getMessage());
+            return src;
+        }
+    }
+
+    private static int lumaFast(int argb) {
+        int r = (argb >> 16) & 0xFF;
+        int g = (argb >> 8) & 0xFF;
+        int b = argb & 0xFF;
+        return (77 * r + 150 * g + 29 * b) >> 8;
+    }
+
+    private static int clampByte(int v) {
+        return v < 0 ? 0 : (v > 255 ? 255 : v);
     }
 
     private static float clampSharpen(float value) {
@@ -431,8 +556,11 @@ final class StarlightUpscale {
         }
     }
 
-    private static String save(Context context, Bitmap bitmap, String sourceName, int jpegQuality) {
-        String name = "Upscaled_" + stem(sourceName) + "_" + System.currentTimeMillis() + ".jpg";
+    private static String save(Context context, Bitmap bitmap, String sourceName, String subjectTag, int jpegQuality) {
+        String baseName = "Upscaled_" + stem(sourceName) + ".jpg";
+        String name = (subjectTag != null && !subjectTag.isEmpty())
+                ? StarlightObjectTagger.appendTagToFilename(baseName, subjectTag)
+                : baseName;
         ContentResolver resolver = context.getContentResolver();
         Uri uri = null;
         try {
@@ -491,32 +619,37 @@ final class StarlightUpscale {
         }
     }
 
-    private static PhotoInfo latestPhotoInfo(Context context) {
+    private static PhotoInfo latestPhotoInfo(Context context, boolean autoOnlyFresh) {
         Cursor cursor = null;
         try {
             String[] projection = {
                     MediaStore.MediaColumns._ID,
                     MediaStore.MediaColumns.DISPLAY_NAME,
-                    MediaStore.MediaColumns.DATA
+                    MediaStore.MediaColumns.DATA,
+                    MediaStore.MediaColumns.SIZE,
+                    MediaStore.MediaColumns.DATE_ADDED
             };
-            String selection = MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?";
+            String selection = MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ? AND "
+                    + MediaStore.MediaColumns.IS_PENDING + "=0";
             String[] args = {Environment.DIRECTORY_DCIM + "/Camera%"};
             cursor = context.getContentResolver().query(
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI, projection,
                     selection, args, MediaStore.MediaColumns.DATE_ADDED + " DESC");
             if (cursor == null) {
-                cursor = context.getContentResolver().query(
-                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI, projection,
-                        null, null, MediaStore.MediaColumns.DATE_ADDED + " DESC");
-            }
-            if (cursor == null) {
                 return null;
             }
+            long nowSec = System.currentTimeMillis() / 1000L;
             int count = 0;
-            while (cursor.moveToNext() && count < 12) {
+            while (cursor.moveToNext() && count < 10) {
                 count++;
                 String name = cursor.getString(1);
-                if (name == null || name.startsWith("Upscaled_") || name.contains("_Upscaled")) {
+                long size = cursor.getLong(3);
+                long addedSec = cursor.getLong(4);
+                if (name == null || size < MIN_MEDIA_SIZE_BYTES
+                        || name.startsWith("Upscaled_") || name.contains("_Upscaled")) {
+                    continue;
+                }
+                if (autoOnlyFresh && addedSec > 0 && Math.abs(nowSec - addedSec) > 60L) {
                     continue;
                 }
                 long id = cursor.getLong(0);
@@ -535,32 +668,37 @@ final class StarlightUpscale {
         return null;
     }
 
-    private static VideoInfo latestVideoInfo(Context context) {
+    private static VideoInfo latestVideoInfo(Context context, boolean autoOnlyFresh) {
         Cursor cursor = null;
         try {
             String[] projection = {
                     MediaStore.MediaColumns._ID,
                     MediaStore.MediaColumns.DISPLAY_NAME,
-                    MediaStore.MediaColumns.DATA
+                    MediaStore.MediaColumns.DATA,
+                    MediaStore.MediaColumns.SIZE,
+                    MediaStore.MediaColumns.DATE_ADDED
             };
-            String selection = MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?";
+            String selection = MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ? AND "
+                    + MediaStore.MediaColumns.IS_PENDING + "=0";
             String[] args = {Environment.DIRECTORY_DCIM + "/Camera%"};
             cursor = context.getContentResolver().query(
                     MediaStore.Video.Media.EXTERNAL_CONTENT_URI, projection,
                     selection, args, MediaStore.MediaColumns.DATE_ADDED + " DESC");
             if (cursor == null) {
-                cursor = context.getContentResolver().query(
-                        MediaStore.Video.Media.EXTERNAL_CONTENT_URI, projection,
-                        null, null, MediaStore.MediaColumns.DATE_ADDED + " DESC");
-            }
-            if (cursor == null) {
                 return null;
             }
+            long nowSec = System.currentTimeMillis() / 1000L;
             int count = 0;
-            while (cursor.moveToNext() && count < 12) {
+            while (cursor.moveToNext() && count < 10) {
                 count++;
                 String name = cursor.getString(1);
-                if (name == null || name.contains("_Starlight") || name.contains("_Upscaled")) {
+                long size = cursor.getLong(3);
+                long addedSec = cursor.getLong(4);
+                if (name == null || size < MIN_MEDIA_SIZE_BYTES
+                        || name.contains("_Starlight") || name.contains("_Upscaled")) {
+                    continue;
+                }
+                if (autoOnlyFresh && addedSec > 0 && Math.abs(nowSec - addedSec) > 90L) {
                     continue;
                 }
                 long id = cursor.getLong(0);

@@ -8,7 +8,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,16 +15,16 @@ import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
-import android.view.animation.OvershootInterpolator;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.lang.reflect.Method;
 
 /**
- * Unified Live Upscaling Notification + ColorOS 17 Liquid Glass On-Screen Processing Ring.
+ * Live Upscaling Notification + Opaque Pro Theme On-Screen Processing Ring (Compat21).
  * Shows real-time GPU/Lanczos3 photo & video upscaling progress both inside the camera
- * viewfinder (non-blocking circular glass ring + stage readout) and in the Android
+ * viewfinder (compact opaque themed pill + circular sweep ring) and in the Android
  * notification shade with an ongoing progress bar.
  * Credits: Starlight.
  */
@@ -51,11 +50,10 @@ final class StarlightProgressUi {
         box.setGravity(Gravity.CENTER_VERTICAL);
         box.setPadding(
                 StarlightGlass.dp(activity, 12),
-                StarlightGlass.dp(activity, 7),
+                StarlightGlass.dp(activity, 8),
                 StarlightGlass.dp(activity, 14),
-                StarlightGlass.dp(activity, 7));
-        box.setBackground(StarlightGlass.makeGlassBg(
-                activity, StarlightGlass.dp(activity, 20), 0xE2101D2D, 0xCC070F19, 0x7CE0FF));
+                StarlightGlass.dp(activity, 8));
+        box.setBackground(StarlightTheme.makeCardBg(activity, StarlightGlass.dp(activity, 20)));
         box.setElevation(StarlightGlass.dp(activity, 8));
         box.setVisibility(View.GONE);
         box.setAlpha(0f);
@@ -69,20 +67,17 @@ final class StarlightProgressUi {
         LinearLayout textCol = new LinearLayout(activity);
         textCol.setOrientation(LinearLayout.VERTICAL);
 
+        StarlightTheme.Palette pal = StarlightTheme.palette(activity);
         TextView title = new TextView(activity);
-        title.setTextColor(0xFFF3F9FF);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTextColor(pal.textPrimary);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f);
+        StarlightTheme.applyFont(title, activity, true, true);
         title.setSingleLine(true);
 
         TextView detail = new TextView(activity);
-        detail.setTextColor(0xCC9EDBFF);
+        detail.setTextColor(pal.textSecondary);
         detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.8f);
-        detail.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        try {
-            detail.setFontFeatureSettings("tnum");
-        } catch (Throwable ignored) {
-        }
+        StarlightTheme.applyFont(detail, activity, false, false);
         detail.setSingleLine(true);
 
         textCol.addView(title);
@@ -94,6 +89,30 @@ final class StarlightProgressUi {
         sTitle = title;
         sDetail = detail;
         return box;
+    }
+
+    static void refreshTheme(final Context context) {
+        if (context == null) {
+            return;
+        }
+        MAIN.post(() -> {
+            if (sCapsule == null) {
+                return;
+            }
+            StarlightTheme.Palette pal = StarlightTheme.palette(context);
+            sCapsule.setBackground(StarlightTheme.makeCardBg(context, StarlightGlass.dp(context, 20)));
+            if (sTitle != null) {
+                sTitle.setTextColor(pal.textPrimary);
+                StarlightTheme.applyFont(sTitle, context, true, true);
+            }
+            if (sDetail != null) {
+                sDetail.setTextColor(pal.textSecondary);
+                StarlightTheme.applyFont(sDetail, context, false, false);
+            }
+            if (sRing != null) {
+                sRing.refreshTheme(context);
+            }
+        });
     }
 
     static FrameLayout.LayoutParams createLayoutParams(Activity activity, int topMarginPx) {
@@ -128,32 +147,33 @@ final class StarlightProgressUi {
         final int clamped = Math.max(0, Math.min(100, percent));
         final String fullTitle = title + (gpuActive ? " \u00b7 GPU" : " \u00b7 CPU");
 
-        // 1. Update on-screen ColorOS 17 Liquid Glass processing ring
         MAIN.post(() -> {
             if (sHideTask != null) {
                 MAIN.removeCallbacks(sHideTask);
                 sHideTask = null;
             }
             if (sCapsule != null && sRing != null && sTitle != null && sDetail != null) {
+                int accent = gpuActive
+                        ? StarlightTheme.highlightColor(context)
+                        : 0xFFF59E0B;
                 sTitle.setText(fullTitle);
                 sDetail.setText(detail + " \u00b7 " + clamped + "%");
-                sRing.setProgress(clamped, gpuActive ? 0xFF7CE0FF : 0xFFFFD180);
+                sRing.setProgress(clamped, accent);
                 if (sCapsule.getVisibility() != View.VISIBLE) {
                     sCapsule.setVisibility(View.VISIBLE);
-                    sCapsule.setScaleX(0.92f);
-                    sCapsule.setScaleY(0.92f);
+                    sCapsule.setScaleX(0.94f);
+                    sCapsule.setScaleY(0.94f);
                     sCapsule.animate()
                             .alpha(1f)
                             .scaleX(1f)
                             .scaleY(1f)
-                            .setDuration(200)
-                            .setInterpolator(new OvershootInterpolator(1.3f))
+                            .setDuration(180)
+                            .setInterpolator(new DecelerateInterpolator())
                             .start();
                 }
             }
         });
 
-        // 2. Post/update live Android progress notification (if enabled in Settings)
         if (context != null && StarlightGlass.prefs(context).getBoolean(StarlightGlass.KEY_LIVE_NOTIF, true)) {
             postNotification(context, fullTitle, detail + " (" + clamped + "%)", clamped, true);
             invokeLegacyNotifier(context, fullTitle + " \u00b7 " + detail, clamped);
@@ -165,8 +185,8 @@ final class StarlightProgressUi {
             if (sCapsule != null && sRing != null && sTitle != null && sDetail != null) {
                 sTitle.setText("StarUpscale Complete");
                 sDetail.setText(summary);
-                sRing.setProgress(100, 0xFF69F0AE);
-                sHideTask = () -> hideOverlayNow();
+                sRing.setProgress(100, 0xFF34D399);
+                sHideTask = StarlightProgressUi::hideOverlayNow;
                 MAIN.postDelayed(sHideTask, 2200L);
             }
         });
@@ -195,9 +215,9 @@ final class StarlightProgressUi {
         if (cap != null && cap.getVisibility() == View.VISIBLE) {
             cap.animate()
                     .alpha(0f)
-                    .scaleX(0.94f)
-                    .scaleY(0.94f)
-                    .setDuration(180)
+                    .scaleX(0.95f)
+                    .scaleY(0.95f)
+                    .setDuration(160)
                     .withEndAction(() -> {
                         if (sCapsule != null) {
                             sCapsule.setVisibility(View.GONE);
@@ -273,9 +293,6 @@ final class StarlightProgressUi {
         }
     }
 
-    /**
-     * Luminous circular sweep progress ring for the ColorOS 17 Liquid Glass processing pill.
-     */
     private static final class RingProgressView extends View {
         private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint arcPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -288,17 +305,26 @@ final class StarlightProgressUi {
             float d = context.getResources().getDisplayMetrics().density;
             trackPaint.setStyle(Paint.Style.STROKE);
             trackPaint.setStrokeWidth(2.6f * d);
-            trackPaint.setColor(0x38FFFFFF);
+            trackPaint.setColor(0xFF28282E);
 
             arcPaint.setStyle(Paint.Style.STROKE);
             arcPaint.setStrokeWidth(2.8f * d);
             arcPaint.setStrokeCap(Paint.Cap.ROUND);
-            arcPaint.setColor(0xFF7CE0FF);
+            arcPaint.setColor(StarlightTheme.highlightColor(context));
 
-            textPaint.setColor(0xFFF3F9FF);
+            textPaint.setColor(0xFFF5F5F7);
             textPaint.setTextSize(8.2f * d);
             textPaint.setTextAlign(Paint.Align.CENTER);
-            textPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            textPaint.setTypeface(StarlightTheme.typeface(context, true));
+        }
+
+        void refreshTheme(Context context) {
+            StarlightTheme.Palette pal = StarlightTheme.palette(context);
+            trackPaint.setColor(pal.border);
+            arcPaint.setColor(StarlightTheme.highlightColor(context));
+            textPaint.setColor(pal.textPrimary);
+            textPaint.setTypeface(StarlightTheme.typeface(context, true));
+            invalidate();
         }
 
         void setProgress(int pct, int accentColor) {

@@ -1,34 +1,27 @@
 #!/usr/bin/env python3
 """
-Starlight MIUI Camera 6.1 — Android 17 (ColorOS 17 sweet/sweetin) Compat20 Verified Smali Patcher.
+Starlight MIUI Camera 6.1 — Android 17 (ColorOS 17 sweet/sweetin) Compat21 Verified Smali Patcher.
 Credits: Starlight.
 
-Applies verified Compat20 smali patches to an apktool-decoded `smali_out/` tree:
+Applies verified Compat21 smali patches to an apktool-decoded `smali_out/` tree:
   1. Patches any remaining CaptureRequest.containsTarget(Surface) calls -> CameraDebug.containsTarget
-  2. FIXES FATAL obfu_res/ FileNotFoundException crash & replaces 83-byte solid-white Leica square stubs:
+  2. FIXES ANDROID 17 SLOW MOTION CRASH (NoSuchMethodError: CaptureRequest.getNativeCopy):
+     - Replaces ea/n0;->d2(CaptureRequest) with StarlightHalGuard.createHighSpeedRequestList()
+     - Replaces ea/c;->getNativeCopy()+getAllVendorKeys() with StarlightHalGuard.getAllVendorKeysSafe()
+  3. FIXES FATAL obfu_res/ FileNotFoundException crash & PERMANENTLY KILLS TOP-RIGHT WHITE SQUARE:
      - Intercepts ic_cvtype_item_* / ic_west_coast* right at entry of ge/a;->c -> StarlightGlass.interceptLeicaDrawable() (LV/LA badge)
+     - Patches StrikethroughImageViewHolder, ExtraTopBarImageViewHolder, LabelItemViewMM, and ExtraAdapter
+       setImageResource(I) -> StarlightGlass.bindTopBarIcon(ImageView, int) (clears white SRC_IN filter)
      - Wraps ge/a;->c and ge/a;->d with Throwable fallback to StarlightGlass.safeFallbackDrawable()
-  3. Hooks ActivityBase.smali: install(onCreate), onResume, onPause, onActivityResult, and onDestroy
-  4. Hooks BaseModule.onActive() -> StarlightGlass.onModeChanged(getActivity(), getModuleIndex())
-  5. Hooks FragmentTopMenu.smali: show(), refreshTopMenu(), ii() -> onTopMenuChanged(this, true)
-     and dismiss(II)Z -> false so Video SR renders cleanly inside the visible Video submenu tray
-  6. Hooks CameraCommonPreferenceFragment.smali -> StarlightGlass.injectMainSettings(this, this.q)
-  7. Surfaces Live Stream mode (0xe2) in More Modes AND fixes FriendModule/FriendModeParam NPE crash:
-     - FriendModuleEntry.support() -> true + getModeItem()Lo5/a; ("Live Stream")
-     - Appends 0xe2 to g1/n.smali default mode table j:[I
-     - FriendModule.onActive() invokes StarlightGlass.openLiveMode(v0) and returns cleanly (bypassing FriendModeParam(null) NPE)
-     - FriendModeParam.<init>(String) guards null JSON string -> "{}"
-     - FriendWizardFragment.onResume() redirects straight into Starlight Live Mode
-  8. Hooks MiuiCameraSound (a0/d6.smali -> i(FI)V) -> StarlightSounds.interceptMiuiSound(int)
-     for 6 selectable sound packs (Sakura Chime, Cyber Mecha, Crystal, Genshin Live, Pro Mechanical, Stock)
-  9. True High-FPS Video + High-Res Non-ZSL HAL Guard + Video 1x FOV Alignment:
-     - ea/p2.smali -> routes SessionConfiguration & createCaptureSession through StarlightHalGuard.createCaptureSession()
-       (eliminating com.qti.chi.override.so FeatureZSL::GetRequiredPipelines SIGSEGV on High-Res & 4K60)
-     - d1/u0.smali -> unlocks 4K60 (0x83c) & 1080p120 (0x678 + sorted sparse-switch case "6,120"),
-       and hooks v()/w() -> StarlightHalGuard.onVideoFpsSelected()
-     - ea/z.smali -> hooks applyVideoFpsRange (T0) & applyFpsRange (X) -> StarlightHalGuard.adjustFpsRange()
-     - cj/u.smali -> hooks MediaRecorder.setVideoFrameRate & setVideoEncodingBitRate -> StarlightHalGuard
-     - VideoModule.smali -> hooks updateVideoStabilization(La0/p5;Z) -> StarlightHalGuard.resolveVideoEis()
+  4. Hooks ActivityBase.smali: install(onCreate), onResume, onPause, onActivityResult, and onDestroy
+  5. Hooks BaseModule.onActive() -> StarlightGlass.onModeChanged(getActivity(), getModuleIndex())
+  6. Hooks FragmentTopMenu.smali: show(), refreshTopMenu(), ii() -> onTopMenuChanged(this, true)
+     and dismiss(II)Z -> false so Video SR positions cleanly below the Video submenu icons
+  7. Hooks CameraCommonPreferenceFragment.smali -> StarlightGlass.injectMainSettings(this, this.q)
+  8. Surfaces Live Stream Studio (0xe2) in More Modes AND fixes FriendModule/FriendModeParam NPE crash
+  9. Hooks MiuiCameraSound (a0/d6.smali -> i(FI)V) -> StarlightSounds.interceptMiuiSound(int) (10 SFX packs)
+  10. Hooks MIUI AI Scene Detector (z6/b.smali -> b(IZ)V & e(I)V) -> StarlightObjectTagger.onMiuiAiScene(I)
+  11. True High-FPS Video + High-Res Non-ZSL HAL Guard + Video 1x FOV Alignment (ea/p2, d1/u0, ea/z, cj/u, VideoModule)
 
 Usage:
   python3 patch_miui_a17.py /path/to/smali_out [--dry-run]
@@ -786,8 +779,152 @@ def patch_guards_and_safe_modes(smali_root: Path, dry_run: bool) -> int:
     return patched
 
 
+def patch_a17_get_native_copy(smali_root: Path, dry_run: bool) -> int:
+    """
+    Fixes Android 17 (SDK 37) Slow Motion & CameraCharacteristics fatal NoSuchMethodError:
+      - ea/n0.smali -> d2(CaptureRequest)List calls removed CaptureRequest.getNativeCopy()
+      - ea/c.smali  -> calls removed CameraCharacteristics.getNativeCopy()
+    Routes both through official SDK APIs in StarlightHalGuard.
+    """
+    patched = 0
+
+    n0 = smali_root / "smali_classes2" / "ea" / "n0.smali"
+    if n0.exists():
+        text = n0.read_text(encoding="utf-8", errors="ignore")
+        if "StarlightHalGuard;->createHighSpeedRequestList(" not in text:
+            d2_re = re.compile(
+                r"\.method public final d2\(Landroid/hardware/camera2/CaptureRequest;\)Ljava/util/List;.*?\.end method",
+                re.S,
+            )
+            repl = (
+                ".method public final d2(Landroid/hardware/camera2/CaptureRequest;)Ljava/util/List;\n"
+                "    .locals 2\n"
+                "    .annotation system Ldalvik/annotation/Signature;\n"
+                "        value = {\n"
+                '            "(",\n'
+                '            "Landroid/hardware/camera2/CaptureRequest;",\n'
+                '            ")",\n'
+                '            "Ljava/util/List<",\n'
+                '            "Landroid/hardware/camera2/CaptureRequest;",\n'
+                '            ">;"\n'
+                "        }\n"
+                "    .end annotation\n\n"
+                "    iget-object v0, p0, Lea/n0;->v:Landroid/hardware/camera2/CameraCaptureSession;\n\n"
+                "    invoke-static {v0, p1}, Lcom/starlight/camera/StarlightHalGuard;->createHighSpeedRequestList(Landroid/hardware/camera2/CameraCaptureSession;Landroid/hardware/camera2/CaptureRequest;)Ljava/util/List;\n\n"
+                "    move-result-object v0\n\n"
+                "    return-object v0\n"
+                ".end method"
+            )
+            updated, n = d2_re.subn(repl, text, count=1)
+            if n > 0 and write_if_changed(n0, text, updated, dry_run, "Fix Android 17 Slow-Mo Crash (ea/n0;->d2 getNativeCopy)"):
+                patched += 1
+            elif n == 0:
+                print("[WARN] ea/n0.smali d2(CaptureRequest) method not matched")
+
+    eac = smali_root / "smali_classes2" / "ea" / "c.smali"
+    if eac.exists():
+        text = eac.read_text(encoding="utf-8", errors="ignore")
+        if "StarlightHalGuard;->getAllVendorKeysSafe(" not in text:
+            c_re = re.compile(
+                r"    invoke-virtual \{p1\}, Landroid/hardware/camera2/CameraCharacteristics;->getNativeCopy\(\)Landroid/hardware/camera2/impl/CameraMetadataNative;\s+"
+                r"move-result-object p2\s+"
+                r"(?:const/4 v2, 0x[0-7]\s+)?"
+                r"(?:const-class v0, Landroid/hardware/camera2/CaptureRequest\$Key;\s+)+"
+                r"(?:const/4 v2, 0x[0-7]\s+)?"
+                r"invoke-virtual \{p2, v0\}, Landroid/hardware/camera2/impl/CameraMetadataNative;->getAllVendorKeys\(Ljava/lang/Class;\)Ljava/util/ArrayList;\s+"
+                r"move-result-object p2",
+                re.S,
+            )
+            repl = (
+                "    const-class v0, Landroid/hardware/camera2/CaptureRequest$Key;\n\n"
+                "    invoke-static {p1, v0}, Lcom/starlight/camera/StarlightHalGuard;->getAllVendorKeysSafe(Landroid/hardware/camera2/CameraCharacteristics;Ljava/lang/Class;)Ljava/util/ArrayList;\n\n"
+                "    move-result-object p2"
+            )
+            updated, n = c_re.subn(repl, text, count=1)
+            if n > 0 and write_if_changed(eac, text, updated, dry_run, "Fix Android 17 ea/c.smali CameraCharacteristics.getNativeCopy"):
+                patched += 1
+            elif n == 0:
+                print("[WARN] ea/c.smali getNativeCopy block not matched")
+
+    return patched
+
+
+def patch_topbar_leica_icon_bind(smali_root: Path, dry_run: bool) -> int:
+    """
+    Permanently eliminates the top-right solid white square icon by routing MIUI top-bar
+    ViewHolder LottieAnimationView.setImageResource(I) calls through StarlightGlass.bindTopBarIcon(),
+    which intercepts 83-byte Leica placeholder WebPs, clears MIUI's white SRC_IN ColorFilter,
+    and binds our tint-immune LV/LA LeicaBadgeDrawable.
+    """
+    targets = [
+        smali_root / "smali_classes2/com/android/camera2/compat/theme/custom/mm/top/topbarview/bus/StrikethroughImageViewHolder.smali",
+        smali_root / "smali_classes2/com/android/camera2/compat/theme/custom/mm/top/extratopbar/ExtraTopBarImageViewHolder.smali",
+        smali_root / "smali_classes2/com/android/camera2/compat/theme/custom/mm/top/LabelItemViewMM.smali",
+        smali_root / "smali/com/android/camera/fragment/top/ExtraAdapter.smali",
+    ]
+    call_re = re.compile(
+        r"invoke-virtual \{([vp]\d+),\s*([vp]\d+)\},\s*Lcom/airbnb/lottie/LottieAnimationView;->setImageResource\(I\)V"
+    )
+    repl = r"invoke-static {\1, \2}, Lcom/starlight/camera/StarlightGlass;->bindTopBarIcon(Landroid/widget/ImageView;I)V"
+
+    patched = 0
+    for target in targets:
+        if not target.exists():
+            print(f"[SKIP] top-bar icon holder not found: {target.name}")
+            continue
+        text = target.read_text(encoding="utf-8", errors="ignore")
+        if "StarlightGlass;->bindTopBarIcon(" in text:
+            continue
+        updated, n = call_re.subn(repl, text)
+        if n > 0 and write_if_changed(target, text, updated, dry_run, f"Top-bar LV/LA Leica icon bind x{n} ({target.name})"):
+            patched += n
+    return patched
+
+
+def patch_ai_scene_detector_hook(smali_root: Path, dry_run: bool) -> int:
+    """
+    Hooks MIUI Camera's built-in AI Scene Detector (smali_classes3/z6/b.smali -> b(IZ)V and e(I)V)
+    into StarlightObjectTagger.onMiuiAiScene(I) so captured photos & videos automatically receive
+    accurate offline subject suffixes (_Person, _Dog, _Food, _Sky, _Night, _Document, etc.).
+    """
+    target = smali_root / "smali_classes3" / "z6" / "b.smali"
+    if not target.exists():
+        print(f"[SKIP] z6/b.smali (AiSceneManager) not found at {target}")
+        return 0
+    text = target.read_text(encoding="utf-8", errors="ignore")
+    updated = text
+    hits = 0
+
+    b_anchor = (
+        ".method public final b(IZ)V\n"
+        "    .locals 13\n"
+        "    .annotation build Landroidx/annotation/MainThread;\n"
+        "    .end annotation"
+    )
+    if b_anchor in updated and f"{b_anchor}\n\n    invoke-static {{p1}}, Lcom/starlight/camera/StarlightObjectTagger;->onMiuiAiScene(I)V" not in updated:
+        updated = updated.replace(
+            b_anchor,
+            f"{b_anchor}\n\n    invoke-static {{p1}}, Lcom/starlight/camera/StarlightObjectTagger;->onMiuiAiScene(I)V",
+            1,
+        )
+        hits += 1
+
+    e_anchor = ".method public final e(I)V\n    .locals 10"
+    if e_anchor in updated and f"{e_anchor}\n\n    invoke-static {{p1}}, Lcom/starlight/camera/StarlightObjectTagger;->onMiuiAiScene(I)V" not in updated:
+        updated = updated.replace(
+            e_anchor,
+            f"{e_anchor}\n\n    invoke-static {{p1}}, Lcom/starlight/camera/StarlightObjectTagger;->onMiuiAiScene(I)V",
+            1,
+        )
+        hits += 1
+
+    if write_if_changed(target, text, updated, dry_run, f"z6/b.smali AI Scene Detector -> StarlightObjectTagger ({hits})"):
+        return hits
+    return 0
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Starlight MIUI Camera 6.1 Android 17 Compat20 smali patcher")
+    parser = argparse.ArgumentParser(description="Starlight MIUI Camera 6.1 Android 17 Compat21 smali patcher")
     parser.add_argument("smali_out", type=Path, help="Path to apktool-decoded smali_out directory")
     parser.add_argument("--dry-run", action="store_true", help="Report patches without modifying files")
     args = parser.parse_args()
@@ -796,23 +933,27 @@ def main() -> int:
         print(f"ERROR: directory not found: {args.smali_out}", file=sys.stderr)
         return 1
 
-    print("=== Starlight MIUI Camera 6.1 (ColorOS 17 sweet/sweetin) Compat20 Patcher ===")
+    print("=== Starlight MIUI Camera 6.1 (ColorOS 17 sweet/sweetin) Compat21 Patcher ===")
     ct = patch_contains_target(args.smali_out, args.dry_run)
+    nc = patch_a17_get_native_copy(args.smali_out, args.dry_run)
     obfu = patch_obfu_res_fallback(args.smali_out, args.dry_run)
+    tb = patch_topbar_leica_icon_bind(args.smali_out, args.dry_run)
     ab = patch_activity_base(args.smali_out, args.dry_run)
     bm = patch_base_module_mode_hook(args.smali_out, args.dry_run)
     tm = patch_fragment_top_menu_hook(args.smali_out, args.dry_run)
     ms = patch_main_settings_injection(args.smali_out, args.dry_run)
     lc = patch_assist_cam_live_mode(args.smali_out, args.dry_run)
     snd = patch_anime_sound_hook(args.smali_out, args.dry_run)
+    asd = patch_ai_scene_detector_hook(args.smali_out, args.dry_run)
     hal = patch_hal_session_guard(args.smali_out, args.dry_run)
     fps = patch_video_fps_and_fov_pipeline(args.smali_out, args.dry_run)
     sg = patch_guards_and_safe_modes(args.smali_out, args.dry_run)
 
     print(
-        f"Summary: containsTarget={ct}, obfuResAndLeica={obfu}, activityBase={int(ab)}, "
-        f"baseModule={int(bm)}, topMenuVideoSr={tm}, mainSettings={ms}, "
-        f"liveStreamAndNpeFix={lc}, soundPacks6={snd}, halGuard={hal}, videoFpsAndFov={fps}, guards={sg}"
+        f"Summary: containsTarget={ct}, a17SlowMoNativeCopy={nc}, obfuResAndLeica={obfu}, "
+        f"topBarLeicaBind={tb}, activityBase={int(ab)}, baseModule={int(bm)}, "
+        f"topMenuVideoSr={tm}, mainSettings={ms}, liveStreamStudio={lc}, "
+        f"soundPacks10={snd}, aiSceneTagger={asd}, halGuard={hal}, videoFpsAndFov={fps}, guards={sg}"
     )
     return 0
 

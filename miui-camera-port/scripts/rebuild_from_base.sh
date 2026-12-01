@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starlight MIUI Camera 6.1 — One-Command Local Compat20 APK & All-in-One KSU Module Rebuilder
+# Starlight MIUI Camera 6.1 — One-Command Local Compat21 APK & All-in-One KSU Module Rebuilder
 # Credits: Starlight.
 #
 # Usage:
@@ -9,10 +9,10 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BASE_APK="${1:-$REPO_ROOT/miui-camera-port/artifacts/MiuiCamera-6.1-compat17-glass-vc1502307083-signed.apk}"
 VENDOR_DIR="${2:-}"
-OUT_APK="$REPO_ROOT/miui-camera-port/artifacts/MiuiCamera-6.1-compat20-glass-vc1502307086-signed.apk"
-OUT_KSU="$REPO_ROOT/miui-camera-port/artifacts/Starlight-MiuiCamera-6.1-compat20-vc1502307086-ColorOS17-KSU.zip"
+OUT_APK="$REPO_ROOT/miui-camera-port/artifacts/MiuiCamera-6.1-compat21-pro-vc1502307087-signed.apk"
+OUT_KSU="$REPO_ROOT/miui-camera-port/artifacts/Starlight-MiuiCamera-6.1-compat21-vc1502307087-ColorOS17-KSU.zip"
 KEYSTORE="${STARLIGHT_KEYSTORE:-$HOME/.starlight-keys/starlight.jks}"
-WORK="/tmp/starlight-miui-compat20"
+WORK="/tmp/starlight-miui-compat21"
 
 if [ ! -f "$BASE_APK" ] || [ "$(stat -c%s "$BASE_APK")" -lt 100000000 ]; then
   echo "ERROR: Full 161 MB base APK not found at: $BASE_APK"
@@ -29,7 +29,7 @@ curl -fL "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktoo
 echo "[1/5] Decompiling base APK (raw resources preserved)..."
 java -Xmx4g -jar "$APKTOOL_JAR" d -r -f "$BASE_APK" -o "$WORK/smali_out"
 
-echo "[2/5] Applying Compat20 Android 17, HAL Guard, True FPS, Live NPE fix, Leica Badge & Theme smali patches..."
+echo "[2/5] Applying Compat21 Android 17 Slow-Mo, Leica Badge, AI Tagger, Live Studio & HAL Guard smali patches..."
 python3 "$REPO_ROOT/miui-camera-port/scripts/patch_miui_a17.py" "$WORK/smali_out"
 find "$WORK/smali_out" -name "*.starlight.bak" -delete
 rm -rf "$WORK/smali_out/smali_classes8"
@@ -42,7 +42,7 @@ python3 "$REPO_ROOT/miui-camera-port/scripts/build_miui_apk.py" \
   --in-apk "$WORK/rebuilt-raw.apk" \
   --classes8 "$REPO_ROOT/miui-camera-port/files/dex/classes8.dex" \
   --out-apk "$OUT_APK" \
-  --version-code 1502307086 \
+  --version-code 1502307087 \
   --keystore "$KEYSTORE" \
   --ks-alias "${STARLIGHT_KS_ALIAS:-starlight}" \
   --ks-pass "${STARLIGHT_KS_PASS:-starlight}"

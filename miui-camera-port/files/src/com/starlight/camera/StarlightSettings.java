@@ -4,14 +4,13 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -21,22 +20,20 @@ import java.lang.reflect.Proxy;
 import java.util.Locale;
 
 /**
- * Native MIUI Dark Main Camera Settings injector for Starlight MIUI Camera 6.1 (Compat20).
+ * 100% Opaque Native Dark Main Camera Settings Injector for Starlight MIUI Camera 6.1 (Compat21).
  *
- * Fixes Compat19 white-dialog mismatch:
- * - Every modal picker, slider, text editor, and Credits popup uses a custom native dark
- *   MIUI / ColorOS 17 Liquid Glass rounded card (#161B26 / #1A1B1F) with crisp dark rounded
- *   EditText fields (#222A3B), readable #F5F8FF text, #93A3BC hints, and theme-matched accents.
- * - Adds UI Theme Switcher (Liquid Glass default / MIUI Default / Leica Dark),
- *   6 Sound Packs (Genshin Live, Pro Mechanical, Sakura, Mecha, Crystal, Stock),
- *   4K60 & High-Res Non-ZSL Crash Guards, True 1080p60/120 HFR, Video 1x FOV,
- *   and dedicated Starlight Credits & Port Info.
+ * Compat21 Highlights:
+ * - Zero Liquid Glass bleed-through: every dialog card, option pill, and EditText is 100% opaque
+ *   with a dark 74% backdrop dim behind it and active StarlightTheme palette & switchable typography.
+ * - 4 Pro Camera Themes: Pitch Black OLED (Default), Leica M Red, HyperOS Matte, Hasselblad Amber.
+ * - 3 Switchable Fonts: Leica Condensed (Default), Modern Sans, Tech Mono.
+ * - 10 Synthesized SFX Sound Packs (Leica M11, Vintage SLR, Retro Arcade, Sci-Fi HUD, Genshin Live,
+ *   Pro Mechanical, Sakura Chime, Cyber Mecha, Crystal, Stock).
+ * - Smart AI Object Auto-Naming (enabled by default, photo & video).
  *
  * Credits: Starlight.
  */
 final class StarlightSettings {
-    private static final int TEXT_PRIMARY = 0xFFF4F8FF;
-    private static final int TEXT_SECONDARY = 0xFF96A5BE;
 
     private interface PrefClickAction {
         void onClick(Object pref);
@@ -81,6 +78,7 @@ final class StarlightSettings {
             }
             StarlightLogger.init(prefCtx);
             StarlightSounds.init(prefCtx);
+            StarlightObjectTagger.init(prefCtx);
             if (invokeFindPreference(screen, "starlight_category_theme") != null) {
                 return;
             }
@@ -91,29 +89,27 @@ final class StarlightSettings {
             Class<?> checkCls = Class.forName("androidx.preference.CheckBoxPreference");
             Class<?> prefCls = Class.forName("androidx.preference.Preference");
 
-            // 1. Theme, Liquid Glass, Stats HUD & Audio
+            // 1. Pro Theme, Typography, HUD & Audio
             Object catTheme = createCategory(screen, catCls, prefCls, uiCtx,
-                    "starlight_category_theme", "Starlight \u00b7 Theme, Glass, HUD & Audio");
+                    "starlight_category_theme", "Starlight \u00b7 Pro Theme, Fonts, HUD & Audio");
             addActionPref(catTheme, uiCtx, prefCls, "sl_ui_theme",
                     "Camera UI Theme", themeSummary(uiCtx), pref -> showThemeDialog(dlgCtx, pref));
+            addActionPref(catTheme, uiCtx, prefCls, "sl_ui_font",
+                    "Interface Typography", fontSummary(uiCtx), pref -> showFontDialog(dlgCtx, pref));
             addActionPref(catTheme, uiCtx, prefCls, "sl_sound_pack",
-                    "UI & Shutter Sound Pack", soundPackSummary(uiCtx), pref -> showSoundPackDialog(dlgCtx, pref));
+                    "UI & Shutter Sound Pack (10 Packs)", soundPackSummary(uiCtx), pref -> showSoundPackDialog(dlgCtx, pref));
             addCheckPref(catTheme, uiCtx, checkCls, prefCls, StarlightGlass.KEY_UI_SOUNDS,
-                    "Interactive UI Button Sounds", "Play selected pack chimes on camera taps & dialogs", true);
+                    "Interactive UI Button Sounds", "Play selected SFX pack on camera taps & dialogs", true);
             addCheckPref(catTheme, uiCtx, checkCls, prefCls, StarlightGlass.KEY_STATS_HUD,
-                    "System Stats HUD (Top Bezel)", "Live SoC \u00b0C, Adreno GPU % & MHz, RAM, Mode & FPS above chevron", true);
-            addActionPref(catTheme, uiCtx, prefCls, "sl_glass_intensity",
-                    "Liquid Glass Intensity", glassSummary(uiCtx), pref -> showGlassIntensityDialog(dlgCtx, pref));
-            addCheckPref(catTheme, uiCtx, checkCls, prefCls, StarlightGlass.KEY_COUNTER_GLOW,
-                    "Luminous Counter Glow", "Touch-reactive specular refraction halo on glass buttons", true);
-            addCheckPref(catTheme, uiCtx, checkCls, prefCls, StarlightGlass.KEY_SPRING_MOTION,
-                    "Fluid Spring Motion", "ColorOS 17 damped elastic overshoot animations", true);
+                    "System Stats HUD (Top Bezel)", "Live SoC \u00b0C, Adreno GPU % & MHz, RAM & Mode above chevron", true);
 
-            // 2. StarUpscale, GPU & Colour Science
+            // 2. Smart AI Naming, StarUpscale, GPU & Colour Science
             Object catUp = createCategory(screen, catCls, prefCls, uiCtx,
-                    "starlight_category_upscale", "Starlight \u00b7 StarUpscale, GPU & Colour Science");
+                    "starlight_category_upscale", "Starlight \u00b7 AI Auto-Naming, StarUpscale & Colour");
+            addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_SMART_NAMING,
+                    "Smart AI Object Auto-Naming", "Offline appends _Person, _Dog, _Food, _Sky etc. to photos & videos", true);
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_AUTO,
-                    "Auto StarUpscale (Photo)", "Deterministic 2x-4x Adreno GPU / Lanczos3 photo SR", false);
+                    "Auto StarUpscale (Photo)", "Single-pass 2x-4x Adreno GPU / Lanczos3 SR (deduplicated)", false);
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_AUTO_VIDEO,
                     "Auto Video SR", "2-pass GPU MediaCodec video super-resolution", false);
             addActionPref(catUp, uiCtx, prefCls, "sl_scale_picker",
@@ -121,13 +117,13 @@ final class StarlightSettings {
             addActionPref(catUp, uiCtx, prefCls, "sl_sharpen_slider",
                     "Edge Sharpen Strength", sharpenSummary(uiCtx), pref -> showSharpenDialog(dlgCtx, pref));
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_COLOR_PROFILE,
-                    "Starlight Leica Colour Science", "Balanced Leica tone curve, chroma denoise & micro-contrast", true);
+                    "Starlight Leica Luma Clarity", "Luminance-only edge clarity & shadow noise gate (clean indoor shots)", true);
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_HW_ACCEL,
                     "GPU Hardware Acceleration (EGL)", "Adreno 618 EGL/GLES tiled SR shader with Lanczos3 fallback", true);
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_SYS_ACCEL,
                     "System Thread Acceleration", "Boosts upscaling & camera pipeline thread priority", true);
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_LIVE_NOTIF,
-                    "Live Upscaling Notification & Ring", "Live Android progress bar + glass ring while processing", true);
+                    "Live Upscaling Notification & Ring", "Live Android progress bar + opaque ring while processing", true);
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_POTATO,
                     "Potato Thermal Mode", "Caps 16MP / 2x photo & 0.25 sharpen for cooler runs", false);
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_DELETE_ORIG,
@@ -135,13 +131,13 @@ final class StarlightSettings {
 
             // 3. sweet / sweetin Video FPS, FOV & High-Res HAL
             Object catVideo = createCategory(screen, catCls, prefCls, uiCtx,
-                    "starlight_category_video_unlock", "Starlight \u00b7 sweet / sweetin HAL, Video & High-Res");
+                    "starlight_category_video_unlock", "Starlight \u00b7 sweet / sweetin HAL, Slow-Mo & Video");
             addCheckPref(catVideo, uiCtx, checkCls, prefCls, StarlightGlass.KEY_HIRES_GUARD,
                     "High-Res Non-ZSL HAL Fix (64/108MP)", "Bypasses FeatureZSL SIGSEGV on ColorOS 17 sm6150 HAL", true);
             addCheckPref(catVideo, uiCtx, checkCls, prefCls, StarlightGlass.KEY_UNLOCK_4K60,
                     "Unlock 4K 60fps Video", "Enables 4K UHD 60fps with CamX tuning & auto crash guard", true);
             addCheckPref(catVideo, uiCtx, checkCls, prefCls, StarlightGlass.KEY_4K60_GUARD,
-                    "4K60 / Video HAL Crash Guard", "Sanitizes incompatible vendor opModes & falls back cleanly", true);
+                    "4K60 / Slow-Mo HAL Crash Guard", "Fixes Android 17 Slow-Mo & sanitizes vendor opModes", true);
             addActionPref(catVideo, uiCtx, prefCls, "sl_1080p_max_fps",
                     "1080p High-FPS Target", maxFpsSummary(uiCtx), pref -> showMaxFpsDialog(dlgCtx, pref));
             addCheckPref(catVideo, uiCtx, checkCls, prefCls, StarlightGlass.KEY_VIDEO_FOV,
@@ -149,9 +145,9 @@ final class StarlightSettings {
             addActionPref(catVideo, uiCtx, prefCls, "sl_device_profile",
                     "Sensor Profile (sweet / sweetin)", deviceSummary(uiCtx), pref -> showDeviceDialog(dlgCtx, pref));
 
-            // 4. Assist Cam -> Live Stream & Remote API
+            // 4. Assist Cam -> Live Stream Studio & Remote API
             Object catLive = createCategory(screen, catCls, prefCls, uiCtx,
-                    "starlight_category_live", "Starlight \u00b7 Live Stream & Assist Cam API");
+                    "starlight_category_live", "Starlight \u00b7 Live Stream Studio & Remote API");
             addActionPref(catLive, uiCtx, prefCls, "sl_live_transport",
                     "Stream Transport", transportSummary(uiCtx), pref -> showTransportDialog(dlgCtx, pref));
             addActionPref(catLive, uiCtx, prefCls, "sl_live_lan_cfg",
@@ -169,25 +165,27 @@ final class StarlightSettings {
             Object catDev = createCategory(screen, catCls, prefCls, uiCtx,
                     "starlight_category_device", "Starlight \u00b7 Diagnostics & Credits");
             addActionPref(catDev, uiCtx, prefCls, "sl_open_diagnostics",
-                    "MiuiCameraDebug Live Logs", "View HAL, Video FPS, Mode & Crash telemetry", pref -> openDiagnostics(dlgCtx));
+                    "MiuiCameraDebug Live Logs", "View HAL, Slow-Mo, AI Tagger, Video FPS & Crash telemetry",
+                    pref -> openDiagnostics(dlgCtx));
             addActionPref(catDev, uiCtx, prefCls, "sl_credits",
-                    "Credits: Starlight (Compat20 · ColorOS 17)",
-                    "MIUI Camera 6.1.000360.0 · vc 1502307086 · sweet / sweetin · Tap for details",
+                    "Credits: Starlight (Compat21 \u00b7 ColorOS 17)",
+                    "MIUI Camera 6.1.000360.0 \u00b7 vc 1502307087 \u00b7 sweet / sweetin \u00b7 Tap for details",
                     pref -> showCreditsDialog(dlgCtx));
 
-            StarlightLogger.i("SETTINGS", "Injected Starlight Compat20 native dark settings");
+            StarlightLogger.i("SETTINGS", "Injected Starlight Compat21 100% opaque pro settings");
         } catch (Throwable t) {
             StarlightLogger.e("SETTINGS", "inject failed", t);
         }
     }
 
     // -------------------------------------------------------------------------
-    // Native Dark MIUI / Liquid Glass Dialog Builders (Zero White-on-White!)
+    // 100% Opaque Native Dark Dialog Builders (Zero Bleed-Through!)
     // -------------------------------------------------------------------------
 
     private static AlertDialog showDarkCardDialog(Context ctx, String title, String subtitle,
                                                   View content, String positiveText, Runnable onPositive,
                                                   String negativeText) {
+        StarlightTheme.Palette pal = StarlightTheme.palette(ctx);
         LinearLayout root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
         int padH = StarlightGlass.dp(ctx, 20);
@@ -197,16 +195,17 @@ final class StarlightSettings {
 
         TextView titleView = new TextView(ctx);
         titleView.setText(title);
-        titleView.setTextColor(TEXT_PRIMARY);
+        titleView.setTextColor(pal.textPrimary);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17.5f);
-        titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        StarlightTheme.applyFont(titleView, ctx, true, true);
         root.addView(titleView);
 
         if (subtitle != null && !subtitle.isEmpty()) {
             TextView subView = new TextView(ctx);
             subView.setText(subtitle);
-            subView.setTextColor(TEXT_SECONDARY);
+            subView.setTextColor(pal.textSecondary);
             subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.0f);
+            StarlightTheme.applyFont(subView, ctx, false, false);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             slp.topMargin = StarlightGlass.dp(ctx, 4);
@@ -262,44 +261,41 @@ final class StarlightSettings {
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            w.setDimAmount(0.76f);
         }
         return dialog;
     }
 
     private static TextView makeDialogActionBtn(Context ctx, String text, boolean primary) {
+        StarlightTheme.Palette pal = StarlightTheme.palette(ctx);
         TextView tv = new TextView(ctx);
         tv.setText(text);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        StarlightTheme.applyFont(tv, ctx, true, true);
         tv.setGravity(Gravity.CENTER);
         tv.setPadding(
-                StarlightGlass.dp(ctx, 16),
+                StarlightGlass.dp(ctx, 18),
                 StarlightGlass.dp(ctx, 10),
-                StarlightGlass.dp(ctx, 16),
+                StarlightGlass.dp(ctx, 18),
                 StarlightGlass.dp(ctx, 10));
         if (primary) {
-            int accent = StarlightTheme.accentColor(ctx);
-            GradientDrawable gd = new GradientDrawable();
-            gd.setCornerRadius(StarlightGlass.dp(ctx, 14));
-            gd.setColor(accent);
-            tv.setBackground(gd);
-            tv.setTextColor(accent == 0xFF7CE0FF ? 0xFF06131E : 0xFFFFFFFF);
+            tv.setBackground(StarlightTheme.makePillBg(ctx, StarlightGlass.dp(ctx, 14), true));
+            tv.setTextColor(pal.onPrimary);
         } else {
-            GradientDrawable gd = new GradientDrawable();
-            gd.setCornerRadius(StarlightGlass.dp(ctx, 14));
-            gd.setColor(0x22FFFFFF);
-            tv.setBackground(gd);
-            tv.setTextColor(TEXT_PRIMARY);
+            tv.setBackground(StarlightTheme.makeSurfacePillBg(ctx, StarlightGlass.dp(ctx, 14), pal.border));
+            tv.setTextColor(pal.textPrimary);
         }
         return tv;
     }
 
     private static void showDarkChoiceDialog(Context ctx, String title, String subtitle,
                                              String[] items, int selectedIdx, ChoiceCallback callback) {
+        StarlightTheme.Palette pal = StarlightTheme.palette(ctx);
+        int highlight = StarlightTheme.highlightColor(ctx);
         LinearLayout list = new LinearLayout(ctx);
         list.setOrientation(LinearLayout.VERTICAL);
         final AlertDialog[] holder = new AlertDialog[1];
-        int accent = StarlightTheme.accentColor(ctx);
 
         for (int i = 0; i < items.length; i++) {
             final int idx = i;
@@ -312,27 +308,22 @@ final class StarlightSettings {
                     StarlightGlass.dp(ctx, 12),
                     StarlightGlass.dp(ctx, 14),
                     StarlightGlass.dp(ctx, 12));
-
-            GradientDrawable rowBg = new GradientDrawable();
-            rowBg.setCornerRadius(StarlightGlass.dp(ctx, 14));
-            rowBg.setColor(checked ? 0x267CE0FF : 0x12FFFFFF);
-            rowBg.setStroke(Math.max(1, StarlightGlass.dp(ctx, 1)), checked ? accent : 0x1AFFFFFF);
-            row.setBackground(rowBg);
+            row.setBackground(StarlightTheme.makeOptionRowBg(ctx, checked));
 
             TextView label = new TextView(ctx);
             label.setText(items[i]);
-            label.setTextColor(checked ? 0xFFFFFFFF : TEXT_PRIMARY);
+            label.setTextColor(checked ? 0xFFFFFFFF : pal.textPrimary);
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-            label.setTypeface(Typeface.create("sans-serif-medium", checked ? Typeface.BOLD : Typeface.NORMAL));
+            StarlightTheme.applyFont(label, ctx, checked, false);
             LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
             row.addView(label, llp);
 
             TextView checkMark = new TextView(ctx);
             checkMark.setText(checked ? "\u2713" : "");
-            checkMark.setTextColor(accent);
+            checkMark.setTextColor(highlight);
             checkMark.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.0f);
-            checkMark.setTypeface(Typeface.DEFAULT_BOLD);
+            StarlightTheme.applyFont(checkMark, ctx, true, false);
             row.addView(checkMark);
 
             row.setOnClickListener(v -> {
@@ -356,13 +347,15 @@ final class StarlightSettings {
     }
 
     private static EditText makeDarkInput(Context ctx, String hint, String value, int inputType) {
+        StarlightTheme.Palette pal = StarlightTheme.palette(ctx);
         EditText et = new EditText(ctx);
         et.setHint(hint);
         et.setText(value);
         et.setInputType(inputType);
-        et.setTextColor(TEXT_PRIMARY);
-        et.setHintTextColor(0xFF7F90AA);
+        et.setTextColor(pal.textPrimary);
+        et.setHintTextColor(pal.textSecondary);
         et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.0f);
+        StarlightTheme.applyFont(et, ctx, false, false);
         et.setBackground(StarlightTheme.makeInputBg(ctx));
         et.setPadding(
                 StarlightGlass.dp(ctx, 14),
@@ -375,9 +368,9 @@ final class StarlightSettings {
     private static TextView makeFieldLabel(Context ctx, String text) {
         TextView tv = new TextView(ctx);
         tv.setText(text);
-        tv.setTextColor(TEXT_SECONDARY);
+        tv.setTextColor(StarlightTheme.palette(ctx).textSecondary);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.0f);
-        tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        StarlightTheme.applyFont(tv, ctx, true, true);
         return tv;
     }
 
@@ -442,7 +435,6 @@ final class StarlightSettings {
                             StarlightGlass.prefs(ctx).edit().putBoolean(key, checked).apply();
                             StarlightLogger.i("SETTINGS", key + "=" + checked);
                             StarlightSounds.playUiClick(ctx);
-                            StarlightGlass.applyGlassIntensity(ctx);
                             StarlightGlass.refreshToolbarVisuals();
                             StarlightGlass.refreshLiveHud();
                             StarlightStatsHud.refresh(ctx);
@@ -490,6 +482,10 @@ final class StarlightSettings {
         return StarlightTheme.themeLabel(StarlightTheme.activeTheme(ctx));
     }
 
+    private static String fontSummary(Context ctx) {
+        return StarlightTheme.fontLabel(StarlightTheme.activeFont(ctx));
+    }
+
     private static String soundPackSummary(Context ctx) {
         return StarlightSounds.packLabel(StarlightSounds.activePack(ctx));
     }
@@ -501,26 +497,21 @@ final class StarlightSettings {
 
     private static String sharpenSummary(Context ctx) {
         float s = StarlightGlass.prefs(ctx).getFloat(StarlightGlass.KEY_SHARPEN, 0.45f);
-        return String.format(Locale.US, "%.2f (calibrated natural edge detail)", s);
-    }
-
-    private static String glassSummary(Context ctx) {
-        int pct = Math.round(StarlightGlass.prefs(ctx).getFloat(StarlightGlass.KEY_GLASS, 0.85f) * 100f);
-        return pct + "% ColorOS 17 Liquid Soft Glass";
+        return String.format(Locale.US, "%.2f (luma-only natural edge detail)", s);
     }
 
     private static String maxFpsSummary(Context ctx) {
         int fps = StarlightGlass.getTarget1080pMaxFps(ctx);
-        if (fps >= 156) return "156+ FPS (HAL Push · true 60/120fps AE + MediaRecorder)";
+        if (fps >= 156) return "156+ FPS (HAL Push \u00b7 true 60/120fps AE + MediaRecorder)";
         if (fps >= 120) return "120 FPS (Spectra 350 1080p120 HFR)";
         return "60 FPS (Stable 1080p60)";
     }
 
     private static String deviceSummary(Context ctx) {
         String p = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_DEVICE_PROFILE, "auto");
-        if ("sweet".equalsIgnoreCase(p)) return "sweet (108 MP HM2 · Global / Pro Max)";
-        if ("sweetin".equalsIgnoreCase(p)) return "sweetin (64/108 MP · India)";
-        return "Auto detect (sweet / sweetin · sm6150)";
+        if ("sweet".equalsIgnoreCase(p)) return "sweet (108 MP HM2 \u00b7 Global / Pro Max)";
+        if ("sweetin".equalsIgnoreCase(p)) return "sweetin (64/108 MP \u00b7 India)";
+        return "Auto detect (sweet / sweetin \u00b7 sm6150)";
     }
 
     private static String transportSummary(Context ctx) {
@@ -551,19 +542,21 @@ final class StarlightSettings {
     }
 
     // -------------------------------------------------------------------------
-    // Native Dark Interactive Dialogs
+    // Opaque Pro Interactive Dialogs
     // -------------------------------------------------------------------------
 
     private static void showThemeDialog(final Context ctx, final Object pref) {
         final String[] labels = {
-                "ColorOS 17 Liquid Glass (Default)",
-                "MIUI Default (Native Dark)",
-                "Leica Dark (Carbon & Gold)"
+                "Pitch Black OLED (Pure #000000 \u00b7 Default)",
+                "Leica M Red (Crimson & Graphite)",
+                "HyperOS Matte (Graphite & Gold)",
+                "Hasselblad Amber (Slate & Amber)"
         };
         final String[] keys = {
-                StarlightTheme.THEME_LIQUID_GLASS,
-                StarlightTheme.THEME_MIUI_DEFAULT,
-                StarlightTheme.THEME_LEICA_DARK
+                StarlightTheme.THEME_PITCH_BLACK,
+                StarlightTheme.THEME_LEICA_RED,
+                StarlightTheme.THEME_HYPEROS_MATTE,
+                StarlightTheme.THEME_HASSELBLAD_AMBER
         };
         String current = StarlightTheme.activeTheme(ctx);
         int checked = 0;
@@ -574,12 +567,11 @@ final class StarlightSettings {
             }
         }
         showDarkChoiceDialog(ctx, "Camera UI Theme",
-                "Skins viewfinder pills, zoom bar, submenu tray, HUD & dialogs",
+                "100% opaque pro palettes \u2014 zero viewfinder haze",
                 labels, checked, idx -> {
                     StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_UI_THEME, keys[idx]).apply();
                     StarlightLogger.i("THEME", "Selected theme=" + keys[idx]);
                     StarlightSounds.playUiClick(ctx);
-                    StarlightGlass.applyGlassIntensity(ctx);
                     StarlightGlass.refreshToolbarVisuals();
                     StarlightStatsHud.refreshTheme(ctx);
                     updatePrefSummary(pref, themeSummary(ctx));
@@ -587,16 +579,56 @@ final class StarlightSettings {
                 });
     }
 
+    private static void showFontDialog(final Context ctx, final Object pref) {
+        final String[] labels = {
+                "Leica Condensed (Rangefinder \u00b7 Default)",
+                "Modern Sans (Clean HyperOS)",
+                "Tech Mono (Precision Telemetry)"
+        };
+        final String[] keys = {
+                StarlightTheme.FONT_LEICA_CONDENSED,
+                StarlightTheme.FONT_MODERN_SANS,
+                StarlightTheme.FONT_TECH_MONO
+        };
+        String current = StarlightTheme.activeFont(ctx);
+        int checked = 0;
+        for (int i = 0; i < keys.length; i++) {
+            if (keys[i].equals(current)) {
+                checked = i;
+                break;
+            }
+        }
+        showDarkChoiceDialog(ctx, "Interface Typography",
+                "Applies across HUD, Live Studio, pills, badges & dialogs",
+                labels, checked, idx -> {
+                    StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_UI_FONT, keys[idx]).apply();
+                    StarlightLogger.i("THEME", "Selected font=" + keys[idx]);
+                    StarlightSounds.playUiClick(ctx);
+                    StarlightGlass.refreshToolbarVisuals();
+                    StarlightStatsHud.refreshTheme(ctx);
+                    updatePrefSummary(pref, fontSummary(ctx));
+                    StarlightGlass.toast(ctx, "Font: " + labels[idx]);
+                });
+    }
+
     private static void showSoundPackDialog(final Context ctx, final Object pref) {
         final String[] labels = {
+                "Leica M11 (Rangefinder Brass Shutter)",
+                "Vintage Film SLR (Mirror Slap & Wind)",
+                "Retro Arcade (8-Bit Chiptune SFX)",
+                "Sci-Fi HUD (Tactical Harmonic)",
                 "Genshin Live (Kamera & Dialog)",
-                "Pro Mechanical (Leica / DSLR)",
+                "Pro Mechanical (DSLR Shutter & Dial)",
                 "Sakura Chime (Anime Bell)",
                 "Cyber Mecha (Anime HUD)",
                 "Crystal (Glass Harp)",
                 "Stock MIUI Camera"
         };
         final String[] keys = {
+                StarlightSounds.PACK_LEICA_M11,
+                StarlightSounds.PACK_VINTAGE_SLR,
+                StarlightSounds.PACK_RETRO_ARCADE,
+                StarlightSounds.PACK_SCIFI_HUD,
                 StarlightSounds.PACK_GENSHIN,
                 StarlightSounds.PACK_MECHANICAL,
                 StarlightSounds.PACK_SAKURA,
@@ -613,7 +645,7 @@ final class StarlightSettings {
             }
         }
         showDarkChoiceDialog(ctx, "UI & Shutter Sound Pack",
-                "Tap any pack to apply & preview immediately",
+                "Tap any of the 10 packs to apply & audition immediately",
                 labels, checked, idx -> {
                     StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_SOUND_PACK, keys[idx]).apply();
                     StarlightSounds.previewPack(ctx, keys[idx]);
@@ -624,9 +656,9 @@ final class StarlightSettings {
 
     private static void showScalePickerDialog(final Context ctx, final Object pref) {
         final String[] items = {
-                "2x (Fast & Clean · Recommended)",
-                "3x (High Detail · Balanced)",
-                "4x (Ultra Resolution · Heavy)"
+                "2x (Fast & Clean \u00b7 Recommended)",
+                "3x (High Detail \u00b7 Balanced)",
+                "4x (Ultra Resolution \u00b7 Heavy)"
         };
         int cur = Math.max(2, Math.min(4, StarlightGlass.prefs(ctx).getInt(StarlightGlass.KEY_SCALE, 2)));
         showDarkChoiceDialog(ctx, "StarUpscale Factor",
@@ -640,14 +672,16 @@ final class StarlightSettings {
     }
 
     private static void showSharpenDialog(final Context ctx, final Object pref) {
+        StarlightTheme.Palette pal = StarlightTheme.palette(ctx);
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
 
         final TextView valueLabel = new TextView(ctx);
         float cur = StarlightGlass.prefs(ctx).getFloat(StarlightGlass.KEY_SHARPEN, 0.45f);
         valueLabel.setText(String.format(Locale.US, "Strength: %.2f (0.45 recommended)", cur));
-        valueLabel.setTextColor(TEXT_PRIMARY);
+        valueLabel.setTextColor(pal.textPrimary);
         valueLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.0f);
+        StarlightTheme.applyFont(valueLabel, ctx, true, false);
         box.addView(valueLabel);
 
         final SeekBar bar = new SeekBar(ctx);
@@ -667,7 +701,7 @@ final class StarlightSettings {
         box.addView(bar, slp);
 
         showDarkCardDialog(ctx, "Edge Sharpen Strength",
-                "Calibrated micro-contrast without white halo artifacts",
+                "Luminance-only edge clarity without color noise amplification",
                 box, "Save", () -> {
                     float v = 0.10f + bar.getProgress() / 100f;
                     StarlightGlass.prefs(ctx).edit().putFloat(StarlightGlass.KEY_SHARPEN, v).apply();
@@ -675,48 +709,11 @@ final class StarlightSettings {
                 }, "Cancel");
     }
 
-    private static void showGlassIntensityDialog(final Context ctx, final Object pref) {
-        LinearLayout box = new LinearLayout(ctx);
-        box.setOrientation(LinearLayout.VERTICAL);
-
-        final TextView valueLabel = new TextView(ctx);
-        float cur = StarlightGlass.prefs(ctx).getFloat(StarlightGlass.KEY_GLASS, 0.85f);
-        valueLabel.setText("Intensity: " + Math.round(cur * 100f) + "%");
-        valueLabel.setTextColor(TEXT_PRIMARY);
-        valueLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.0f);
-        box.addView(valueLabel);
-
-        final SeekBar bar = new SeekBar(ctx);
-        bar.setMax(85);
-        bar.setProgress(Math.max(0, Math.min(85, Math.round((cur - 0.35f) * 100f))));
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
-                valueLabel.setText("Intensity: " + (35 + p) + "%");
-            }
-            @Override public void onStartTrackingTouch(SeekBar sb) {}
-            @Override public void onStopTrackingTouch(SeekBar sb) {}
-        });
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        slp.topMargin = StarlightGlass.dp(ctx, 12);
-        box.addView(bar, slp);
-
-        showDarkCardDialog(ctx, "Liquid Glass Intensity",
-                "Adjusts ColorOS 17 frosted translucency & specular rim",
-                box, "Apply", () -> {
-                    float v = (35 + bar.getProgress()) / 100f;
-                    StarlightGlass.prefs(ctx).edit().putFloat(StarlightGlass.KEY_GLASS, v).apply();
-                    StarlightGlass.applyGlassIntensity(ctx);
-                    updatePrefSummary(pref, glassSummary(ctx));
-                }, "Cancel");
-    }
-
     private static void showMaxFpsDialog(final Context ctx, final Object pref) {
         final String[] labels = {
                 "60 FPS (Stable 1080p60)",
                 "120 FPS (Spectra 350 1080p120 HFR)",
-                "156+ FPS (Extreme HAL Push · 120fps+ unlock)"
+                "156+ FPS (Extreme HAL Push \u00b7 120fps+ unlock)"
         };
         final int[] values = {60, 120, 156};
         int cur = StarlightGlass.getTarget1080pMaxFps(ctx);
@@ -734,9 +731,9 @@ final class StarlightSettings {
 
     private static void showDeviceDialog(final Context ctx, final Object pref) {
         final String[] labels = {
-                "Auto detect (sweet / sweetin · sm6150)",
-                "sweet (108 MP HM2 · Global / Pro Max)",
-                "sweetin (64/108 MP · India)"
+                "Auto detect (sweet / sweetin \u00b7 sm6150)",
+                "sweet (108 MP HM2 \u00b7 Global / Pro Max)",
+                "sweetin (64/108 MP \u00b7 India)"
         };
         final String[] vals = {"auto", "sweet", "sweetin"};
         String cur = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_DEVICE_PROFILE, "auto");
@@ -760,7 +757,7 @@ final class StarlightSettings {
         String cur = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_STREAM_TRANSPORT, "lan");
         int checked = "online".equalsIgnoreCase(cur) ? 1 : ("dual".equalsIgnoreCase(cur) ? 2 : 0);
         showDarkChoiceDialog(ctx, "Live Stream Transport",
-                "Select how Assist Cam / Live Stream broadcasts",
+                "Select how Starlight Live Studio broadcasts",
                 labels, checked, idx -> {
                     StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_STREAM_TRANSPORT, vals[idx]).apply();
                     updatePrefSummary(pref, transportSummary(ctx));
@@ -847,6 +844,7 @@ final class StarlightSettings {
                             .putString(StarlightGlass.KEY_ONLINE_KEY, keyEt.getText().toString().trim())
                             .apply();
                     updatePrefSummary(pref, onlineSummary(ctx));
+                    StarlightGlass.refreshLiveHud();
                     StarlightGlass.toast(ctx, "Online endpoint saved");
                 }, "Cancel");
     }
@@ -859,6 +857,7 @@ final class StarlightSettings {
                 "1080p \u00b7 24 FPS (High Clarity)"
         };
         final String[] vals = {"540p15", "720p15", "720p24", "1080p24"};
+        final int[] fpsVals = {15, 15, 24, 24};
         String cur = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_STREAM_QUALITY, "720p15");
         int checked = 1;
         for (int i = 0; i < vals.length; i++) {
@@ -870,31 +869,38 @@ final class StarlightSettings {
         showDarkChoiceDialog(ctx, "Live Stream Quality",
                 "Higher resolution uses more Wi-Fi bandwidth",
                 labels, checked, idx -> {
-                    StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_STREAM_QUALITY, vals[idx]).apply();
+                    StarlightGlass.prefs(ctx).edit()
+                            .putString(StarlightGlass.KEY_STREAM_QUALITY, vals[idx])
+                            .putInt(StarlightGlass.KEY_STREAM_FPS, fpsVals[idx])
+                            .apply();
                     updatePrefSummary(pref, qualitySummary(ctx));
+                    StarlightGlass.refreshLiveHud();
                     StarlightSounds.playUiClick(ctx);
                 });
     }
 
     private static void showCreditsDialog(final Context ctx) {
+        StarlightTheme.Palette pal = StarlightTheme.palette(ctx);
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
 
         TextView body = new TextView(ctx);
         body.setText(
                 "Port & Engineering: Starlight\n"
-                + "Build: MIUI Camera 6.1.000360.0 · Compat20 (vc 1502307086)\n"
-                + "Target: Redmi Note 10 Pro / Pro Max (sweet / sweetin · SM7150)\n"
+                + "Build: MIUI Camera 6.1.000360.0 \u00b7 Compat21 (vc 1502307087)\n"
+                + "Target: Redmi Note 10 Pro / Pro Max (sweet / sweetin \u00b7 SM7150)\n"
                 + "ROM: ColorOS 17 (Android 17 / SDK 37)\n\n"
-                + "Highlights:\n"
-                + "\u2022 ColorOS 17 Liquid Glass, MIUI Default & Leica Dark themes\n"
-                + "\u2022 Genshin Live & Pro Mechanical synthesized audio engine\n"
-                + "\u2022 Non-ZSL High-Res (64/108MP) & 4K60 HAL Crash Guard\n"
-                + "\u2022 True 1080p60/120 HFR + Video 1x Wide FOV Alignment\n"
-                + "\u2022 Adreno 618 GPU StarUpscale & Live Submenu Video SR\n"
+                + "Compat21 Highlights:\n"
+                + "\u2022 4 Opaque Pro Themes (Pitch Black OLED, Leica M Red, HyperOS Matte, Hasselblad Amber)\n"
+                + "\u2022 3 Switchable Fonts (Leica Condensed, Modern Sans, Tech Mono)\n"
+                + "\u2022 10 Synthesized Shutter & UI SFX Packs (Leica M11, Vintage SLR, Retro Arcade, Sci-Fi HUD + 6)\n"
+                + "\u2022 Android 17 Slow-Mo NoSuchMethodError Fix & 64/108MP + 4K60 HAL Crash Guards\n"
+                + "\u2022 Dedicated Live Stream Studio Workspace & Real Adreno GPU % / MHz HUD\n"
+                + "\u2022 Smart Offline AI Object Auto-Naming (Photos & Videos) + Single-Pass Luma Clarity SR\n"
                 + "\u2022 Live Stream URL: " + StarlightLiveService.getUrl(ctx));
-        body.setTextColor(TEXT_PRIMARY);
-        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.8f);
+        body.setTextColor(pal.textPrimary);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.6f);
+        StarlightTheme.applyFont(body, ctx, false, false);
         body.setLineSpacing(StarlightGlass.dp(ctx, 3), 1.0f);
         box.addView(body);
 
