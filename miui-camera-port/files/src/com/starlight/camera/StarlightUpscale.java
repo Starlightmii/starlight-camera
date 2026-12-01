@@ -14,6 +14,7 @@ import android.net.Uri;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
 import android.provider.MediaStore;
 import android.util.Log;
 import android.widget.Toast;
@@ -29,9 +30,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Deterministic StarUpscale photo & video bridge for MIUI Camera 6.1 (ColorOS 17 sweet/sweetin).
- * Fixes hardcoded 2.0f oversharpening (uses calibrated 0.45f default), DNG orientation fallback,
- * video lookup filtering, and optional delete-original-after-verified-save.
+ * Deterministic GPU-accelerated StarUpscale photo & video bridge for MIUI Camera 6.1 (ColorOS 17 sweet/sweetin).
+ * Features:
+ * - EGL/GLES GPU tiled upscaling via StarlightSR/StarlightGL with Lanczos3 fallback
+ * - System thread acceleration (Process.THREAD_PRIORITY_DISPLAY)
+ * - Live Android progress notification + ColorOS 17 Liquid Glass on-screen processing ring
+ * - Calibrated 0.45f sharpen default, DNG TIFF orientation fallback, safe delete-original after verified save
  * Credits: Starlight.
  */
 final class StarlightUpscale {
@@ -68,81 +72,97 @@ final class StarlightUpscale {
             return;
         }
         final Context app = context.getApplicationContext();
-        EXEC.execute(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    PhotoInfo info = latestPhotoInfo(app);
-                    if (info == null) {
-                        if (!auto) {
-                            toast(app, "No recent photo found");
-                        }
-                        return;
+        EXEC.execute(() -> {
+            boolean completed = false;
+            try {
+                SharedPreferences p = StarlightGlass.prefs(app);
+                if (p.getBoolean(StarlightGlass.KEY_SYS_ACCEL, true)) {
+                    try {
+                        Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
+                    } catch (Throwable ignored) {
                     }
-                    if (auto) {
-                        synchronized (StarlightUpscale.class) {
-                            if (info.id == sLastAutoPhotoId) {
-                                return;
-                            }
-                            sLastAutoPhotoId = info.id;
-                        }
-                    }
-                    SharedPreferences p = StarlightGlass.prefs(app);
-                    boolean potato = p.getBoolean(StarlightGlass.KEY_POTATO, false);
-                    boolean gpuAccel = p.getBoolean(StarlightGlass.KEY_HW_ACCEL, true);
-                    float sharpen = clampSharpen(p.getFloat(StarlightGlass.KEY_SHARPEN, DEFAULT_SHARPEN));
-                    if (potato) {
-                        sharpen = Math.min(sharpen, 0.25f);
-                    }
-                    int effectiveScale = potato ? 2 : Math.max(2, Math.min(4, scale));
-                    long maxOutput = potato ? 16000000L
-                            : (effectiveScale >= 3 ? VMAX_MAX_OUTPUT_PIXELS : DEFAULT_MAX_OUTPUT_PIXELS);
-
-                    StarlightGlass.status("Loading " + info.name);
-                    StarlightGlass.progress(true, 12);
-                    Bitmap source = decode(app, info.uri);
-                    if (source == null) {
-                        toast(app, "Could not decode photo");
-                        return;
-                    }
-                    source = orient(app, info.uri, info.path, source);
-                    StarlightGlass.status("StarUpscale " + effectiveScale + "x · " + source.getWidth() + "×" + source.getHeight());
-                    StarlightGlass.progress(true, 42);
-
-                    Bitmap output = upscaleWithStarlight(app, source, effectiveScale, maxOutput, gpuAccel, sharpen);
-                    if (output == null) {
-                        output = fallbackUpscale(source, effectiveScale, maxOutput);
-                    }
-                    if (output == null) {
-                        toast(app, "StarUpscale failed");
-                        return;
-                    }
-                    if (output != source) {
-                        source.recycle();
-                    }
-                    StarlightGlass.status("Saving " + output.getWidth() + "×" + output.getHeight());
-                    StarlightGlass.progress(true, 85);
-                    int jpegQuality = potato ? 95 : 98;
-                    String savedName = save(app, output, info.name, jpegQuality);
-                    output.recycle();
-                    if (savedName == null) {
-                        toast(app, "Could not save upscaled photo");
-                    } else {
-                        if (auto && p.getBoolean(StarlightGlass.KEY_DELETE_ORIG, false)) {
-                            tryDeleteOriginal(app, info.uri);
-                        }
-                        StarlightGlass.progress(true, 100);
-                        toast(app, "StarUpscale saved: " + savedName);
-                        StarlightGlass.status("Saved " + savedName);
-                    }
-                } catch (Throwable t) {
-                    Log.e(TAG, "latestPhoto", t);
-                    toast(app, "StarUpscale error: " + t.getMessage());
-                    StarlightGlass.status("StarUpscale error");
-                } finally {
-                    StarlightGlass.progress(false, 0);
-                    BUSY.set(false);
                 }
+                PhotoInfo info = latestPhotoInfo(app);
+                if (info == null) {
+                    if (!auto) {
+                        toast(app, "No recent photo found");
+                    }
+                    return;
+                }
+                if (auto) {
+                    synchronized (StarlightUpscale.class) {
+                        if (info.id == sLastAutoPhotoId) {
+                            return;
+                        }
+                        sLastAutoPhotoId = info.id;
+                    }
+                }
+                boolean potato = p.getBoolean(StarlightGlass.KEY_POTATO, false);
+                boolean gpuAccel = p.getBoolean(StarlightGlass.KEY_HW_ACCEL, true);
+                float sharpen = clampSharpen(p.getFloat(StarlightGlass.KEY_SHARPEN, DEFAULT_SHARPEN));
+                if (potato) {
+                    sharpen = Math.min(sharpen, 0.25f);
+                }
+                int effectiveScale = potato ? 2 : Math.max(2, Math.min(4, scale));
+                long maxOutput = potato ? 16000000L
+                        : (effectiveScale >= 3 ? VMAX_MAX_OUTPUT_PIXELS : DEFAULT_MAX_OUTPUT_PIXELS);
+
+                StarlightProgressUi.update(app, "StarUpscale " + effectiveScale + "x",
+                        "Decoding " + info.name, 14, gpuAccel);
+                StarlightGlass.progress(true, 14);
+                Bitmap source = decode(app, info.uri);
+                if (source == null) {
+                    toast(app, "Could not decode photo");
+                    return;
+                }
+                source = orient(app, info.uri, info.path, source);
+
+                String dimText = source.getWidth() + "\u00d7" + source.getHeight() + " \u2192 " + effectiveScale + "x";
+                StarlightProgressUi.update(app, "StarUpscale " + effectiveScale + "x",
+                        (gpuAccel ? "Adreno EGL SR · " : "Lanczos3 SR · ") + dimText, 44, gpuAccel);
+                StarlightGlass.progress(true, 44);
+
+                Bitmap output = upscaleWithStarlight(app, source, effectiveScale, maxOutput, gpuAccel, sharpen);
+                if (output == null) {
+                    output = fallbackUpscale(source, effectiveScale, maxOutput);
+                }
+                if (output == null) {
+                    toast(app, "StarUpscale failed");
+                    return;
+                }
+                if (output != source) {
+                    source.recycle();
+                }
+
+                String outDim = output.getWidth() + "\u00d7" + output.getHeight();
+                StarlightProgressUi.update(app, "StarUpscale " + effectiveScale + "x",
+                        "Saving " + outDim + " to DCIM", 86, gpuAccel);
+                StarlightGlass.progress(true, 86);
+
+                int jpegQuality = potato ? 95 : 98;
+                String savedName = save(app, output, info.name, jpegQuality);
+                output.recycle();
+                if (savedName == null) {
+                    toast(app, "Could not save upscaled photo");
+                } else {
+                    if (auto && p.getBoolean(StarlightGlass.KEY_DELETE_ORIG, false)) {
+                        tryDeleteOriginal(app, info.uri);
+                    }
+                    StarlightGlass.progress(true, 100);
+                    StarlightProgressUi.complete(app, outDim + " · " + savedName);
+                    completed = true;
+                    toast(app, "StarUpscale saved: " + savedName);
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "latestPhoto", t);
+                toast(app, "StarUpscale error: " + t.getMessage());
+                StarlightGlass.status("StarUpscale error");
+            } finally {
+                StarlightGlass.progress(false, 0);
+                if (!completed) {
+                    StarlightProgressUi.dismiss(app);
+                }
+                BUSY.set(false);
             }
         });
     }
@@ -182,77 +202,95 @@ final class StarlightUpscale {
             return;
         }
         final Context app = context.getApplicationContext();
-        EXEC.execute(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    VideoInfo info = latestVideoInfo(app);
-                    if (info == null) {
-                        if (!auto) {
-                            toast(app, "No recent video found");
-                        }
-                        return;
+        EXEC.execute(() -> {
+            boolean completed = false;
+            try {
+                SharedPreferences p = StarlightGlass.prefs(app);
+                boolean gpuAccel = p.getBoolean(StarlightGlass.KEY_HW_ACCEL, true);
+                if (p.getBoolean(StarlightGlass.KEY_SYS_ACCEL, true)) {
+                    try {
+                        Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
+                    } catch (Throwable ignored) {
                     }
-                    if (auto) {
-                        synchronized (StarlightUpscale.class) {
-                            if (info.id == sLastAutoVideoId) {
-                                return;
-                            }
-                            sLastAutoVideoId = info.id;
-                        }
+                }
+                VideoInfo info = latestVideoInfo(app);
+                if (info == null) {
+                    if (!auto) {
+                        toast(app, "No recent video found");
                     }
-                    StarlightGlass.status("Video SR: " + info.name);
-                    StarlightGlass.progress(true, 18);
-                    File input = info.file;
-                    boolean copiedToCache = false;
-                    if (input == null || !input.exists() || !input.canRead()) {
-                        input = copyToCache(app, info.uri, info.name);
-                        copiedToCache = true;
-                    }
-                    if (input == null) {
-                        toast(app, "Could not read video");
-                        return;
-                    }
-                    File parent = input.getParentFile();
-                    long started = System.currentTimeMillis();
-                    int scale = Math.max(2, Math.min(4,
-                            StarlightGlass.prefs(app).getInt(StarlightGlass.KEY_SCALE, 2)));
-                    StarlightGlass.progress(true, 45);
-                    boolean ok = processVideo(app, input, scale);
-                    if (!ok) {
-                        toast(app, "Video enhancement failed");
-                        StarlightGlass.status("Video SR failed");
-                        return;
-                    }
-                    File output = newestVideo(parent, started, input);
-                    if (output != null && output.getParentFile() != null
-                            && output.getParentFile().getAbsolutePath().equals(app.getCacheDir().getAbsolutePath())) {
-                        String imported = importVideo(app, output);
-                        output.delete();
-                        if (copiedToCache) {
-                            input.delete();
-                        }
-                        if (imported != null) {
-                            StarlightGlass.progress(true, 100);
-                            toast(app, "Video SR saved: " + imported);
-                            StarlightGlass.status("Saved " + imported);
+                    return;
+                }
+                if (auto) {
+                    synchronized (StarlightUpscale.class) {
+                        if (info.id == sLastAutoVideoId) {
                             return;
                         }
+                        sLastAutoVideoId = info.id;
                     }
+                }
+                StarlightProgressUi.update(app, "Video SR", "Preparing " + info.name, 16, gpuAccel);
+                StarlightGlass.progress(true, 16);
+
+                File input = info.file;
+                boolean copiedToCache = false;
+                if (input == null || !input.exists() || !input.canRead()) {
+                    input = copyToCache(app, info.uri, info.name);
+                    copiedToCache = true;
+                }
+                if (input == null) {
+                    toast(app, "Could not read video");
+                    return;
+                }
+                File parent = input.getParentFile();
+                long started = System.currentTimeMillis();
+                int scale = Math.max(2, Math.min(4, p.getInt(StarlightGlass.KEY_SCALE, 2)));
+                StarlightProgressUi.update(app, "Video SR " + scale + "x",
+                        "GPU MediaCodec GL transcode", 52, gpuAccel);
+                StarlightGlass.progress(true, 52);
+
+                boolean ok = processVideo(app, input, scale);
+                if (!ok) {
+                    toast(app, "Video enhancement failed");
+                    StarlightGlass.status("Video SR failed");
+                    return;
+                }
+                StarlightProgressUi.update(app, "Video SR " + scale + "x",
+                        "Importing enhanced clip", 88, gpuAccel);
+                StarlightGlass.progress(true, 88);
+
+                File output = newestVideo(parent, started, input);
+                if (output != null && output.getParentFile() != null
+                        && output.getParentFile().getAbsolutePath().equals(app.getCacheDir().getAbsolutePath())) {
+                    String imported = importVideo(app, output);
+                    output.delete();
                     if (copiedToCache) {
                         input.delete();
                     }
-                    StarlightGlass.progress(true, 100);
-                    toast(app, "Video enhanced");
-                    StarlightGlass.status("Video SR complete");
-                } catch (Throwable t) {
-                    Log.e(TAG, "latestVideo", t);
-                    toast(app, "Video enhancement error: " + t.getMessage());
-                    StarlightGlass.status("Video SR error");
-                } finally {
-                    StarlightGlass.progress(false, 0);
-                    BUSY.set(false);
+                    if (imported != null) {
+                        StarlightGlass.progress(true, 100);
+                        StarlightProgressUi.complete(app, "Saved " + imported);
+                        completed = true;
+                        toast(app, "Video SR saved: " + imported);
+                        return;
+                    }
                 }
+                if (copiedToCache) {
+                    input.delete();
+                }
+                StarlightGlass.progress(true, 100);
+                StarlightProgressUi.complete(app, "Video enhanced");
+                completed = true;
+                toast(app, "Video enhanced");
+            } catch (Throwable t) {
+                Log.e(TAG, "latestVideo", t);
+                toast(app, "Video enhancement error: " + t.getMessage());
+                StarlightGlass.status("Video SR error");
+            } finally {
+                StarlightGlass.progress(false, 0);
+                if (!completed) {
+                    StarlightProgressUi.dismiss(app);
+                }
+                BUSY.set(false);
             }
         });
     }
@@ -297,7 +335,6 @@ final class StarlightUpscale {
             }
         } catch (Throwable ignored) {
         }
-        // DNG / RAW TIFF orientation fallback via StarlightTiff when ExifInterface returns normal
         if (orientation == ExifInterface.ORIENTATION_NORMAL && path != null && !path.isEmpty()) {
             try {
                 Class<?> tiffCls = Class.forName("com.starlight.camera.StarlightTiff");
@@ -639,13 +676,10 @@ final class StarlightUpscale {
     }
 
     private static void toast(final Context context, final String text) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show();
-                } catch (Throwable ignored) {
-                }
+        MAIN.post(() -> {
+            try {
+                Toast.makeText(context, text, Toast.LENGTH_SHORT).show();
+            } catch (Throwable ignored) {
             }
         });
     }

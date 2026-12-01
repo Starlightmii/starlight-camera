@@ -8,9 +8,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.content.res.Resources;
 import android.database.ContentObserver;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -31,23 +33,21 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Native MIUI Camera 6.1 + ColorOS 17 "Living Flow" Liquid Soft Glass integration.
+ * Native MIUI Camera 6.1 (Compat19) + ColorOS 17 "Living Flow" Liquid Soft Glass Runtime.
  *
- * ZERO floating viewfinder rails:
- * - Photo & picture modes: compact Star (✦) StarUpscale button anchored in the top bar
- *   directly beside the Leica effects indicator (Tap = ON/OFF, Hold = upscale last photo).
- * - Video modes: compact SR toggle injected inside the native Video submenu
- *   (Tap = ON/OFF, Hold = enhance last recorded video).
- * - Live Stream mode: repurposed from MIUI Assist Cam / Friend mode inside the Modes drawer
- *   with a native top broadcast pill (no floating popup dialogs).
- * - Main Camera Settings: all Starlight SR, Liquid Glass, Live Stream (LAN + Online),
- *   and sweet/sweetin options injected directly into MIUI Camera's Main Settings screen.
+ * Key Compat19 guarantees:
+ * - safeFallbackDrawable(): eliminates ge.a.d obfu_res FileNotFoundException crash & white-square Leica icon.
+ * - Star (✦) button: vertically centered via live MainTopBarLayout (0x7f0b07e6) coordinates,
+ *   visible STRICTLY in Photo (163), Portrait (171), and Night (173) — zero Pro JPG overlap.
+ * - Video SR toggle: injected STRICTLY inside FragmentTopMenu.q (0x7f0b07f6) pulled-down Video submenu,
+ *   never floating on top of the live video viewfinder.
+ * - Live Stream mode (0xe2): visible in More Modes drawer, launches native studio header.
+ * - System Stats HUD + Live Upscaling Progress Ring & Android Notification + 4 Anime Sound Packs.
  *
  * Credits: Starlight.
  */
@@ -55,19 +55,31 @@ public final class StarlightGlass {
     private static final String TAG = "StarlightGlass";
     public static final String PREFS = "starlight_glass";
 
-    // Unified Starlight Preferences (controlled from Main Camera Settings)
+    // Unified Starlight Preferences
     public static final String KEY_AUTO = "auto_upscale";
     public static final String KEY_AUTO_VIDEO = "auto_upscale_video";
     public static final String KEY_SCALE = "upscale_scale";
     public static final String KEY_SHARPEN = "upscale_sharpen";
     public static final String KEY_POTATO = "potato_mode";
     public static final String KEY_HW_ACCEL = "hw_accel";
+    public static final String KEY_SYS_ACCEL = "sys_accel";
+    public static final String KEY_LIVE_NOTIF = "live_upscale_notif";
     public static final String KEY_DELETE_ORIG = "delete_original";
     public static final String KEY_COLOR_PROFILE = "starlight_color_profile";
+    public static final String KEY_LEICA_STYLE = "starlight_leica_style";
 
     public static final String KEY_GLASS = "glass_intensity";
     public static final String KEY_COUNTER_GLOW = "luminous_counter_glow";
     public static final String KEY_SPRING_MOTION = "fluid_spring_motion";
+    public static final String KEY_STATS_HUD = "system_stats_hud";
+
+    public static final String KEY_SOUND_PACK = "anime_sound_pack";
+    public static final String KEY_UI_SOUNDS = "anime_ui_sounds";
+
+    public static final String KEY_UNLOCK_4K60 = "unlock_4k60";
+    public static final String KEY_MAX_1080P_FPS = "max_1080p_fps";
+    public static final String KEY_DEVICE_PROFILE = "device_profile";
+    public static final String KEY_VIDEO_FOV = "video_fov_align";
 
     public static final String KEY_STREAM_TRANSPORT = "live_transport"; // lan | online | dual
     public static final String KEY_PORT = "live_port";
@@ -80,32 +92,31 @@ public final class StarlightGlass {
     public static final String KEY_STREAM_FPS = "live_fps";
     public static final String KEY_REMOTE_API = "live_remote_api";
 
-    public static final String KEY_LEICA_STYLE = "leica_style";
-    public static final String KEY_DEVICE_PROFILE = "device_profile";
-    public static final String KEY_VIDEO_FOV = "video_fov_align";
+    // Verified MIUI Camera 6.1 resource IDs (from MainTopBar.smali & FragmentTopMenu.smali)
+    private static final int ID_MAIN_TOP_BAR_LAYOUT = 0x7f0b07e6;
+    private static final int ID_TOP_MENU_CONTAINER = 0x7f0b07f6;
 
-    // MIUI Camera 6.1 mode IDs (standard Capture/Video/Friend-AssistCam)
+    // MIUI Camera 6.1 mode IDs
     public static final int MODE_CAPTURE = 163;
     public static final int MODE_VIDEO = 162;
+    public static final int MODE_PRO = 167;
     public static final int MODE_PORTRAIT = 171;
     public static final int MODE_NIGHT = 173;
     public static final int MODE_ULTRA_PIXEL = 175;
     public static final int MODE_SUPER_MOON = 188;
     public static final int MODE_MOVIE = 211;
-    public static final int MODE_PRO = 167;
-    public static final int MODE_STREET = 225;
     public static final int MODE_ASSIST_CAM_FRIEND = 226;
 
     private static final int REQ_LIVE = 0x5A17;
     private static final int ACCENT_CYAN = 0xFF7CE0FF;
     private static final int ACCENT_LEICA = 0xFFE53935;
     private static final int TEXT = 0xFFF2F7FC;
-    private static final int TEXT_DIM = 0xB39CB0C4;
 
     private static WeakReference<Activity> sActivity;
     private static Context sAppContext;
     private static Handler sMain;
     private static TextView sPhotoStarButton;
+    private static LinearLayout sVideoSubmenuRow;
     private static TextView sVideoSrButton;
     private static LinearLayout sLiveModeBar;
     private static TextView sLiveModeStatus;
@@ -120,6 +131,8 @@ public final class StarlightGlass {
     private static Runnable sAutoPhotoRunnable;
     private static Runnable sAutoVideoRunnable;
     private static volatile int sCurrentModeId = MODE_CAPTURE;
+    private static volatile boolean sTopMenuOpen = false;
+    private static WeakReference<ViewGroup> sLastTopMenuContainer;
     private static final List<GlassDrawable> sActiveGlassDrawables = new ArrayList<>();
 
     private StarlightGlass() {
@@ -138,9 +151,55 @@ public final class StarlightGlass {
         if (isVideoMode(sCurrentModeId)) return "Video";
         if (sCurrentModeId == MODE_PORTRAIT) return "Portrait";
         if (sCurrentModeId == MODE_NIGHT) return "Night";
+        if (sCurrentModeId == MODE_PRO) return "Pro";
         if (sCurrentModeId == MODE_ULTRA_PIXEL) return "Ultra HD";
         if (sCurrentModeId == MODE_SUPER_MOON) return "Supermoon";
         return "Photo";
+    }
+
+    /**
+     * Safe fallback called from patched ge/a.smali whenever obfu_res/ AssetManager.open() throws
+     * FileNotFoundException (e.g. obfu_res/res/drawable/ic_west_coast_princess.webp).
+     * Loads the actual unobfuscated Android drawable cleanly, fixing both the fatal crash
+     * and the solid white-square Leica icon, with a transparent ColorDrawable fallback.
+     */
+    public static Drawable safeFallbackDrawable(Resources res, int resId, Resources.Theme theme) {
+        if (res != null && resId != 0) {
+            try {
+                Drawable d = res.getDrawable(resId, theme);
+                if (d != null) {
+                    return d;
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "safeFallbackDrawable(" + Integer.toHexString(resId) + "): " + t.getMessage());
+            }
+        }
+        return new ColorDrawable(Color.TRANSPARENT);
+    }
+
+    /**
+     * Queried from patched d1/u0.smali (ComponentConfigVideoQuality) to unlock 4K 60fps.
+     */
+    public static boolean is4k60Unlocked() {
+        return is4k60Unlocked(sAppContext);
+    }
+
+    static boolean is4k60Unlocked(Context ctx) {
+        return ctx == null || prefs(ctx).getBoolean(KEY_UNLOCK_4K60, true);
+    }
+
+    /**
+     * Queried from patched d1/u0.smali to unlock 1080p 120fps / high-speed FPS push.
+     */
+    public static boolean isHighFpsUnlocked() {
+        return getTarget1080pMaxFps(sAppContext) >= 120;
+    }
+
+    static int getTarget1080pMaxFps(Context ctx) {
+        if (ctx == null) {
+            return 156;
+        }
+        return prefs(ctx).getInt(KEY_MAX_1080P_FPS, 156);
     }
 
     public static void install(Activity activity) {
@@ -150,22 +209,38 @@ public final class StarlightGlass {
         sActivity = new WeakReference<>(activity);
         sAppContext = activity.getApplicationContext();
         sMain = new Handler(Looper.getMainLooper());
+        StarlightSounds.init(sAppContext);
         registerMediaObservers(sAppContext);
-        activity.getWindow().getDecorView().post(new Runnable() {
-            @Override
-            public void run() {
-                Activity current = currentActivity();
-                if (current != null && !current.isFinishing()) {
-                    attachNativeControls(current);
-                    applyModeVisibility(sCurrentModeId);
-                }
+        activity.getWindow().getDecorView().post(() -> {
+            Activity current = currentActivity();
+            if (current != null && !current.isFinishing()) {
+                attachNativeControls(current);
+                applyModeVisibility(sCurrentModeId);
+                StarlightStatsHud.refresh(current);
             }
         });
     }
 
-    /**
-     * Hooked from ActivityBase.onDestroy to cleanly release MediaStore observers and view refs.
-     */
+    public static void onResume(Activity activity) {
+        if (activity == null || !"com.android.camera.Camera".equals(activity.getClass().getName())) {
+            return;
+        }
+        sActivity = new WeakReference<>(activity);
+        sAppContext = activity.getApplicationContext();
+        StarlightSounds.init(sAppContext);
+        StarlightStatsHud.refresh(sAppContext);
+        if (sMain != null) {
+            sMain.post(() -> {
+                alignPhotoStarToNativeTopBar(activity);
+                applyModeVisibility(sCurrentModeId);
+            });
+        }
+    }
+
+    public static void onPause(Activity activity) {
+        StarlightStatsHud.pause();
+    }
+
     public static void onDestroy(Activity activity) {
         if (activity == null) {
             return;
@@ -175,8 +250,11 @@ public final class StarlightGlass {
             return;
         }
         unregisterMediaObservers(sAppContext);
+        StarlightStatsHud.destroy();
+        StarlightProgressUi.destroy();
         sActiveGlassDrawables.clear();
         sPhotoStarButton = null;
+        sVideoSubmenuRow = null;
         sVideoSrButton = null;
         sLiveModeBar = null;
         sLiveModeStatus = null;
@@ -184,42 +262,59 @@ public final class StarlightGlass {
         sStatusPill = null;
         sProgressTrack = null;
         sProgressFill = null;
+        sLastTopMenuContainer = null;
+        sTopMenuOpen = false;
         sActivity = null;
     }
 
-    /**
-     * Hooked when MIUI Camera switches modes (Photo, Video, Portrait, Assist Cam/Friend, etc.).
-     */
     public static void onModeChanged(final Activity activity, final int modeId) {
         sCurrentModeId = modeId;
+        sTopMenuOpen = false;
         if (sMain == null) {
             return;
         }
-        sMain.post(new Runnable() {
-            @Override
-            public void run() {
-                Activity act = activity != null ? activity : currentActivity();
-                if (act != null && !act.isFinishing()) {
-                    attachNativeControls(act);
-                    applyModeVisibility(modeId);
-                    if (isLiveMode(modeId)) {
-                        status("Starlight Live mode · Assist Cam API ready");
-                    }
+        sMain.post(() -> {
+            Activity act = activity != null ? activity : currentActivity();
+            if (act != null && !act.isFinishing()) {
+                attachNativeControls(act);
+                alignPhotoStarToNativeTopBar(act);
+                applyModeVisibility(modeId);
+                updateVideoSubmenuSr(act, false);
+                StarlightStatsHud.refresh(act);
+                if (isLiveMode(modeId)) {
+                    status("Starlight Live Stream \u00b7 LAN + Online Ready");
                 }
             }
         });
     }
 
     /**
-     * Direct entry point invoked when MIUI Camera's repurposed Assist Cam / Friend mode is selected.
+     * Hooked from FragmentTopMenu (ii() = menu opened/refreshed, dismiss()/onBackEvent() = menu closed).
+     * Ensures the Video SR Liquid Glass toggle appears STRICTLY inside the pulled-down Video submenu
+     * and NEVER floats over the video viewfinder.
      */
+    public static void onTopMenuChanged(final Object fragmentTopMenu, final boolean showing) {
+        sTopMenuOpen = showing;
+        if (sMain == null) {
+            return;
+        }
+        sMain.post(() -> {
+            Activity act = currentActivity();
+            if (act == null || act.isFinishing()) {
+                return;
+            }
+            ViewGroup menuContainer = extractTopMenuContainer(fragmentTopMenu, act);
+            if (menuContainer != null) {
+                sLastTopMenuContainer = new WeakReference<>(menuContainer);
+            }
+            updateVideoSubmenuSr(act, showing);
+        });
+    }
+
     public static void openLiveMode(Activity activity) {
         onModeChanged(activity, MODE_ASSIST_CAM_FRIEND);
     }
 
-    /**
-     * Fixed onActivityResult: properly reports permission denial even when Intent data is null.
-     */
     public static void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode != REQ_LIVE) {
             return;
@@ -238,11 +333,6 @@ public final class StarlightGlass {
         }
     }
 
-    /**
-     * Injects complete Starlight settings directly into MIUI Camera's Main Settings
-     * PreferenceFragment (CameraCommonPreferenceFragment / CameraPreferenceFragment) using
-     * MIUI Camera's native androidx.preference.CheckBoxPreference & Preference classes.
-     */
     public static void injectMainSettings(Object preferenceFragment) {
         if (preferenceFragment == null) {
             return;
@@ -259,108 +349,14 @@ public final class StarlightGlass {
                     screen = f.get(preferenceFragment);
                 }
             }
-            injectMainSettings(preferenceFragment, screen);
+            StarlightSettings.inject(preferenceFragment, screen);
         } catch (Throwable t) {
             Log.w(TAG, "injectMainSettings(1): " + t.getMessage());
         }
     }
 
     public static void injectMainSettings(Object preferenceFragment, Object screen) {
-        if (preferenceFragment == null || screen == null) {
-            return;
-        }
-        try {
-            Context ctx = null;
-            try {
-                ctx = (Context) preferenceFragment.getClass().getMethod("requireActivity").invoke(preferenceFragment);
-            } catch (Throwable ignored) {
-            }
-            if (ctx == null) {
-                try {
-                    ctx = (Context) preferenceFragment.getClass().getMethod("getContext").invoke(preferenceFragment);
-                } catch (Throwable ignored) {
-                }
-            }
-            if (ctx == null) {
-                return;
-            }
-            if (invokeFindPreference(screen, "starlight_category_upscale") != null) {
-                return;
-            }
-            final Context hostCtx = ctx;
-            Class<?> catCls = Class.forName("androidx.preference.PreferenceCategory");
-            Class<?> checkCls = Class.forName("androidx.preference.CheckBoxPreference");
-            Class<?> prefCls = Class.forName("androidx.preference.Preference");
-
-            // 1. StarUpscale & Colour Science Category
-            Object catUp = createCategory(screen, catCls, prefCls, hostCtx,
-                    "starlight_category_upscale", "Starlight \u00b7 StarUpscale & Colour");
-            addCheckPref(catUp, hostCtx, checkCls, prefCls, KEY_AUTO,
-                    "Auto StarUpscale (Photo)", "Deterministic 2x-4x GPU/Lanczos3 photo SR", false);
-            addCheckPref(catUp, hostCtx, checkCls, prefCls, KEY_AUTO_VIDEO,
-                    "Auto Video SR", "2-pass GL hardware MediaCodec video enhancement", false);
-            addActionPref(catUp, hostCtx, prefCls, "sl_scale_picker",
-                    "Upscale Factor", scaleSummary(hostCtx), pref -> showScalePickerDialog(hostCtx, pref));
-            addActionPref(catUp, hostCtx, prefCls, "sl_sharpen_slider",
-                    "Edge Sharpen Strength", sharpenSummary(hostCtx), pref -> showSharpenDialog(hostCtx, pref));
-            addCheckPref(catUp, hostCtx, checkCls, prefCls, KEY_COLOR_PROFILE,
-                    "Starlight Colour Science", "Tensei colour matrix + calibrated edge unsharp", true);
-            addCheckPref(catUp, hostCtx, checkCls, prefCls, KEY_HW_ACCEL,
-                    "Hardware GPU Acceleration", "EGL/GLES tiled readback with Lanczos3 fallback", true);
-            addCheckPref(catUp, hostCtx, checkCls, prefCls, KEY_POTATO,
-                    "Potato Thermal Mode", "Caps 16MP / 2x photo & 0.25 sharpen for cooler runs", false);
-            addCheckPref(catUp, hostCtx, checkCls, prefCls, KEY_DELETE_ORIG,
-                    "Delete Original After Upscale", "Deletes source only after verified MediaStore save", false);
-
-            // 2. ColorOS 17 Living Flow Liquid Glass Category
-            Object catGlass = createCategory(screen, catCls, prefCls, hostCtx,
-                    "starlight_category_glass", "Starlight \u00b7 ColorOS 17 Liquid Glass");
-            addActionPref(catGlass, hostCtx, prefCls, "sl_glass_intensity",
-                    "Liquid Glass Intensity", glassSummary(hostCtx), pref -> showGlassIntensityDialog(hostCtx, pref));
-            addCheckPref(catGlass, hostCtx, checkCls, prefCls, KEY_COUNTER_GLOW,
-                    "Luminous Counter Glow", "Touch-reactive specular halo on glass buttons", true);
-            addCheckPref(catGlass, hostCtx, checkCls, prefCls, KEY_SPRING_MOTION,
-                    "Fluid Spring Motion", "ColorOS 17 damped elastic overshoot animations", true);
-
-            // 3. Assist Cam -> Live Stream & Remote API Category
-            Object catLive = createCategory(screen, catCls, prefCls, hostCtx,
-                    "starlight_category_live", "Starlight \u00b7 Live Stream & Assist Cam API");
-            addActionPref(catLive, hostCtx, prefCls, "sl_live_transport",
-                    "Stream Transport", transportSummary(hostCtx), pref -> showTransportDialog(hostCtx, pref));
-            addActionPref(catLive, hostCtx, prefCls, "sl_live_lan_cfg",
-                    "Local LAN Server & Login", lanSummary(hostCtx), pref -> showLanConfigDialog(hostCtx, pref));
-            addActionPref(catLive, hostCtx, prefCls, "sl_live_online_cfg",
-                    "Online Server (RTMP / HTTP Push)", onlineSummary(hostCtx), pref -> showOnlineConfigDialog(hostCtx, pref));
-            addActionPref(catLive, hostCtx, prefCls, "sl_live_quality",
-                    "Stream Quality & Frame Rate", qualitySummary(hostCtx), pref -> showQualityDialog(hostCtx, pref));
-            addCheckPref(catLive, hostCtx, checkCls, prefCls, KEY_AUTH,
-                    "Require Login (Basic Auth)", "Protect LAN stream with username & password", false);
-            addCheckPref(catLive, hostCtx, checkCls, prefCls, KEY_REMOTE_API,
-                    "Assist Cam Remote Control API", "Capture, record, zoom 0.6x-30x, flip, flash, EV & SR", true);
-
-            // 4. Device Tuning, Diagnostics & Credits
-            Object catDev = createCategory(screen, catCls, prefCls, hostCtx,
-                    "starlight_category_device", "Starlight \u00b7 sweet/sweetin & About");
-            addActionPref(catDev, hostCtx, prefCls, "sl_device_profile",
-                    "Sensor Profile (sweet / sweetin)", deviceSummary(hostCtx), pref -> showDeviceDialog(hostCtx, pref));
-            addCheckPref(catDev, hostCtx, checkCls, prefCls, KEY_VIDEO_FOV,
-                    "Video 1x FOV Alignment", "Aligns video 1x crop & stabilization with Oplus HAL", true);
-            addActionPref(catDev, hostCtx, prefCls, "sl_open_diagnostics",
-                    "MiuiCameraDebug Diagnostics", "View logs, copy/export report, run self-test", pref -> openDiagnostics(hostCtx));
-            addActionPref(catDev, hostCtx, prefCls, "sl_credits",
-                    "Starlight MIUI Camera 6.1 \u00b7 ColorOS 17",
-                    "Credits: Starlight \u00b7 compat18 \u00b7 " + StarlightLiveService.getUrl(hostCtx),
-                    pref -> {
-                        copyToClipboard(hostCtx, StarlightLiveService.getUrl(hostCtx));
-                        toast(hostCtx, "Copied Live URL \u00b7 Credits: Starlight");
-                    });
-        } catch (Throwable t) {
-            Log.w(TAG, "injectMainSettings(2): " + t.getMessage());
-        }
-    }
-
-    private interface PrefClickAction {
-        void onClick(Object pref);
+        StarlightSettings.inject(preferenceFragment, screen);
     }
 
     private static java.lang.reflect.Field findField(Class<?> cls, String name) {
@@ -377,360 +373,26 @@ public final class StarlightGlass {
         return null;
     }
 
-    private static Object createCategory(Object screen, Class<?> catCls, Class<?> prefCls,
-                                         Context ctx, String key, String title) throws Exception {
-        Object category = catCls.getConstructor(Context.class).newInstance(ctx);
-        setPrefMeta(category, key, title, null);
-        try {
-            category.getClass().getMethod("setOrderingAsAdded", boolean.class).invoke(category, true);
-        } catch (Throwable ignored) {
-        }
-        screen.getClass().getMethod("addPreference", prefCls).invoke(screen, category);
-        return category;
-    }
-
-    private static Object invokeFindPreference(Object screen, String key) {
-        try {
-            return screen.getClass().getMethod("findPreference", CharSequence.class).invoke(screen, key);
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static void setPrefMeta(Object pref, String key, String title, String summary) throws Exception {
-        pref.getClass().getMethod("setKey", String.class).invoke(pref, key);
-        pref.getClass().getMethod("setTitle", CharSequence.class).invoke(pref, title);
-        try {
-            pref.getClass().getMethod("setPersistent", boolean.class).invoke(pref, false);
-        } catch (Throwable ignored) {
-        }
-        if (summary != null) {
-            pref.getClass().getMethod("setSummary", CharSequence.class).invoke(pref, summary);
-        }
-    }
-
-    private static void updatePrefSummary(Object pref, String summary) {
-        try {
-            pref.getClass().getMethod("setSummary", CharSequence.class).invoke(pref, summary);
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static void addCheckPref(Object category, final Context ctx, Class<?> checkCls,
-                                     Class<?> prefCls, final String key, String title,
-                                     String summary, boolean defVal) {
-        try {
-            Object cb = checkCls.getConstructor(Context.class).newInstance(ctx);
-            setPrefMeta(cb, "sl_" + key, title, summary);
-            cb.getClass().getMethod("setChecked", boolean.class)
-                    .invoke(cb, prefs(ctx).getBoolean(key, defVal));
-            Class<?> listenerCls = Class.forName("androidx.preference.Preference$OnPreferenceChangeListener");
-            Object proxy = java.lang.reflect.Proxy.newProxyInstance(
-                    listenerCls.getClassLoader(),
-                    new Class<?>[]{listenerCls},
-                    (p, method, args) -> {
-                        if ("onPreferenceChange".equals(method.getName()) && args != null && args.length >= 2) {
-                            boolean checked = Boolean.TRUE.equals(args[1]);
-                            prefs(ctx).edit().putBoolean(key, checked).apply();
-                            applyGlassIntensity(ctx);
-                            refreshToolbarVisuals();
-                            refreshLiveHud();
-                            return true;
-                        }
-                        return true;
-                    });
-            cb.getClass().getMethod("setOnPreferenceChangeListener", listenerCls).invoke(cb, proxy);
-            category.getClass().getMethod("addPreference", prefCls).invoke(category, cb);
-        } catch (Throwable t) {
-            Log.w(TAG, "addCheckPref " + key + ": " + t.getMessage());
-        }
-    }
-
-    private static void addActionPref(Object category, Context ctx, Class<?> prefCls,
-                                      String key, String title, String summary,
-                                      final PrefClickAction action) {
-        try {
-            final Object pref = prefCls.getConstructor(Context.class).newInstance(ctx);
-            setPrefMeta(pref, key, title, summary);
-            Class<?> clickCls = Class.forName("androidx.preference.Preference$OnPreferenceClickListener");
-            Object proxy = java.lang.reflect.Proxy.newProxyInstance(
-                    clickCls.getClassLoader(),
-                    new Class<?>[]{clickCls},
-                    (p, method, args) -> {
-                        if ("onPreferenceClick".equals(method.getName())) {
-                            action.onClick(pref);
-                            return true;
-                        }
-                        return false;
-                    });
-            pref.getClass().getMethod("setOnPreferenceClickListener", clickCls).invoke(pref, proxy);
-            category.getClass().getMethod("addPreference", prefCls).invoke(category, pref);
-        } catch (Throwable t) {
-            Log.w(TAG, "addActionPref " + key + ": " + t.getMessage());
-        }
-    }
-
-    private static String scaleSummary(Context ctx) {
-        int sc = Math.max(2, Math.min(4, prefs(ctx).getInt(KEY_SCALE, 2)));
-        return sc + "x deterministic GPU/Lanczos3 upscale (max " + (sc >= 3 ? "40 MP" : "24 MP") + ")";
-    }
-
-    private static String sharpenSummary(Context ctx) {
-        float sh = prefs(ctx).getFloat(KEY_SHARPEN, 0.45f);
-        return String.format(Locale.US, "%.2f calibrated edge-gated unsharp (default 0.45)", sh);
-    }
-
-    private static String glassSummary(Context ctx) {
-        int pct = Math.round(prefs(ctx).getFloat(KEY_GLASS, 0.85f) * 100f);
-        return pct + "% ColorOS 17 Living Flow translucency";
-    }
-
-    private static String transportSummary(Context ctx) {
-        String tr = prefs(ctx).getString(KEY_STREAM_TRANSPORT, "lan");
-        if ("online".equalsIgnoreCase(tr)) return "Online Server Only (RTMP / HTTP Push)";
-        if ("dual".equalsIgnoreCase(tr)) return "Dual Mode (Local LAN + Online Relay)";
-        return "Local LAN Only (" + StarlightLiveService.getUrl(ctx) + ")";
-    }
-
-    private static String lanSummary(Context ctx) {
-        SharedPreferences p = prefs(ctx);
-        int port = p.getInt(KEY_PORT, 8080);
-        boolean auth = p.getBoolean(KEY_AUTH, false);
-        String user = p.getString(KEY_USER, "starlight");
-        return "http://" + StarlightLiveService.localIp() + ":" + port + "/ \u00b7 "
-                + (auth ? ("Auth: " + user) : "Open access (no password)");
-    }
-
-    private static String onlineSummary(Context ctx) {
-        String url = prefs(ctx).getString(KEY_ONLINE_URL, "").trim();
-        return url.isEmpty() ? "Tap to set RTMP / HTTP push URL & stream key" : url;
-    }
-
-    private static String qualitySummary(Context ctx) {
-        SharedPreferences p = prefs(ctx);
-        return p.getString(KEY_STREAM_QUALITY, "720p") + " \u00b7 " + p.getInt(KEY_STREAM_FPS, 15) + " FPS";
-    }
-
-    private static String deviceSummary(Context ctx) {
-        String dev = prefs(ctx).getString(KEY_DEVICE_PROFILE, "auto");
-        if ("sweet".equalsIgnoreCase(dev)) return "sweet \u00b7 64 MP UltraPixel profile";
-        if ("sweetin".equalsIgnoreCase(dev)) return "sweetin \u00b7 108 MP UltraPixel profile";
-        return "Auto detect (sweet 64 MP / sweetin 108 MP)";
-    }
-
-    private static void showScalePickerDialog(final Context ctx, final Object pref) {
-        final String[] labels = {"2x (24 MP cap)", "3x (40 MP cap)", "4x (40 MP cap)"};
-        final int[] vals = {2, 3, 4};
-        int cur = Math.max(2, Math.min(4, prefs(ctx).getInt(KEY_SCALE, 2))) - 2;
-        new android.app.AlertDialog.Builder(ctx)
-                .setTitle("StarUpscale Factor")
-                .setSingleChoiceItems(labels, cur, (d, which) -> {
-                    prefs(ctx).edit().putInt(KEY_SCALE, vals[which]).apply();
-                    updatePrefSummary(pref, scaleSummary(ctx));
-                    d.dismiss();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private static void showSharpenDialog(final Context ctx, final Object pref) {
-        LinearLayout box = new LinearLayout(ctx);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(ctx, 20), dp(ctx, 14), dp(ctx, 20), dp(ctx, 8));
-        final float initial = prefs(ctx).getFloat(KEY_SHARPEN, 0.45f);
-        final TextView label = new TextView(ctx);
-        label.setText(String.format(Locale.US, "Sharpen: %.2f (recommended 0.45)", initial));
-        box.addView(label);
-        final android.widget.SeekBar bar = new android.widget.SeekBar(ctx);
-        bar.setMax(90); // 0.10 .. 1.00
-        bar.setProgress(Math.max(0, Math.min(90, Math.round((initial - 0.10f) * 100f))));
-        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(android.widget.SeekBar sb, int p, boolean u) {
-                label.setText(String.format(Locale.US, "Sharpen: %.2f (recommended 0.45)", 0.10f + p / 100f));
-            }
-            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) {}
-            @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {}
-        });
-        box.addView(bar);
-        new android.app.AlertDialog.Builder(ctx)
-                .setTitle("Edge Sharpen Strength")
-                .setView(box)
-                .setPositiveButton("Save", (d, w) -> {
-                    float val = 0.10f + bar.getProgress() / 100f;
-                    prefs(ctx).edit().putFloat(KEY_SHARPEN, val).apply();
-                    updatePrefSummary(pref, sharpenSummary(ctx));
-                })
-                .setNeutralButton("Reset 0.45", (d, w) -> {
-                    prefs(ctx).edit().putFloat(KEY_SHARPEN, 0.45f).apply();
-                    updatePrefSummary(pref, sharpenSummary(ctx));
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private static void showGlassIntensityDialog(final Context ctx, final Object pref) {
-        LinearLayout box = new LinearLayout(ctx);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(ctx, 20), dp(ctx, 14), dp(ctx, 20), dp(ctx, 8));
-        final float initial = prefs(ctx).getFloat(KEY_GLASS, 0.85f);
-        final TextView label = new TextView(ctx);
-        label.setText("Liquid Glass Intensity: " + Math.round(initial * 100f) + "%");
-        box.addView(label);
-        final android.widget.SeekBar bar = new android.widget.SeekBar(ctx);
-        bar.setMax(85); // 35% .. 120%
-        bar.setProgress(Math.max(0, Math.min(85, Math.round(initial * 100f) - 35)));
-        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(android.widget.SeekBar sb, int p, boolean u) {
-                label.setText("Liquid Glass Intensity: " + (35 + p) + "%");
-            }
-            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) {}
-            @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {}
-        });
-        box.addView(bar);
-        new android.app.AlertDialog.Builder(ctx)
-                .setTitle("ColorOS 17 Liquid Glass")
-                .setView(box)
-                .setPositiveButton("Apply", (d, w) -> {
-                    float val = (35 + bar.getProgress()) / 100f;
-                    prefs(ctx).edit().putFloat(KEY_GLASS, val).apply();
-                    applyGlassIntensity(ctx);
-                    updatePrefSummary(pref, glassSummary(ctx));
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private static void showTransportDialog(final Context ctx, final Object pref) {
-        final String[] labels = {"Local LAN Only", "Online Server (RTMP/HTTP)", "Dual (LAN + Online)"};
-        final String[] vals = {"lan", "online", "dual"};
-        String cur = prefs(ctx).getString(KEY_STREAM_TRANSPORT, "lan");
-        int idx = "online".equalsIgnoreCase(cur) ? 1 : ("dual".equalsIgnoreCase(cur) ? 2 : 0);
-        new android.app.AlertDialog.Builder(ctx)
-                .setTitle("Live Stream Transport")
-                .setSingleChoiceItems(labels, idx, (d, which) -> {
-                    prefs(ctx).edit().putString(KEY_STREAM_TRANSPORT, vals[which]).apply();
-                    updatePrefSummary(pref, transportSummary(ctx));
-                    refreshLiveHud();
-                    d.dismiss();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private static void showLanConfigDialog(final Context ctx, final Object pref) {
-        SharedPreferences p = prefs(ctx);
-        LinearLayout box = new LinearLayout(ctx);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(ctx, 20), dp(ctx, 12), dp(ctx, 20), dp(ctx, 8));
-        final android.widget.EditText portEd = new android.widget.EditText(ctx);
-        portEd.setHint("Port (1024-65535, default 8080)");
-        portEd.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        portEd.setText(String.valueOf(p.getInt(KEY_PORT, 8080)));
-        final android.widget.EditText userEd = new android.widget.EditText(ctx);
-        userEd.setHint("Username (optional)");
-        userEd.setText(p.getString(KEY_USER, "starlight"));
-        final android.widget.EditText passEd = new android.widget.EditText(ctx);
-        passEd.setHint("Password (leave blank for open access)");
-        passEd.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        passEd.setText(p.getString(KEY_PASS, ""));
-        box.addView(portEd);
-        box.addView(userEd);
-        box.addView(passEd);
-        new android.app.AlertDialog.Builder(ctx)
-                .setTitle("Local LAN Server & Security")
-                .setView(box)
-                .setPositiveButton("Save", (d, w) -> {
-                    int port = 8080;
-                    try {
-                        port = Math.max(1024, Math.min(65535, Integer.parseInt(portEd.getText().toString().trim())));
-                    } catch (Throwable ignored) {
+    private static ViewGroup extractTopMenuContainer(Object fragmentTopMenu, Activity act) {
+        if (fragmentTopMenu != null) {
+            try {
+                java.lang.reflect.Field q = findField(fragmentTopMenu.getClass(), "q");
+                if (q != null) {
+                    Object v = q.get(fragmentTopMenu);
+                    if (v instanceof ViewGroup) {
+                        return (ViewGroup) v;
                     }
-                    String user = userEd.getText().toString().trim();
-                    String pass = passEd.getText().toString();
-                    prefs(ctx).edit()
-                            .putInt(KEY_PORT, port)
-                            .putString(KEY_USER, user.isEmpty() ? "starlight" : user)
-                            .putString(KEY_PASS, pass)
-                            .putBoolean(KEY_AUTH, !pass.isEmpty())
-                            .apply();
-                    updatePrefSummary(pref, lanSummary(ctx));
-                    refreshLiveHud();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private static void showOnlineConfigDialog(final Context ctx, final Object pref) {
-        SharedPreferences p = prefs(ctx);
-        LinearLayout box = new LinearLayout(ctx);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(ctx, 20), dp(ctx, 12), dp(ctx, 20), dp(ctx, 8));
-        final android.widget.EditText urlEd = new android.widget.EditText(ctx);
-        urlEd.setHint("rtmp://a.rtmp.youtube.com/live2 or https://...");
-        urlEd.setText(p.getString(KEY_ONLINE_URL, ""));
-        final android.widget.EditText keyEd = new android.widget.EditText(ctx);
-        keyEd.setHint("Stream Key (optional)");
-        keyEd.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        keyEd.setText(p.getString(KEY_ONLINE_KEY, ""));
-        box.addView(urlEd);
-        box.addView(keyEd);
-        new android.app.AlertDialog.Builder(ctx)
-                .setTitle("Online Server (RTMP / HTTP Push)")
-                .setView(box)
-                .setPositiveButton("Save", (d, w) -> {
-                    prefs(ctx).edit()
-                            .putString(KEY_ONLINE_URL, urlEd.getText().toString().trim())
-                            .putString(KEY_ONLINE_KEY, keyEd.getText().toString().trim())
-                            .apply();
-                    updatePrefSummary(pref, onlineSummary(ctx));
-                    refreshLiveHud();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private static void showQualityDialog(final Context ctx, final Object pref) {
-        final String[] labels = {"480p \u00b7 12 FPS (Low Bandwidth)", "720p \u00b7 15 FPS (Balanced)",
-                "720p \u00b7 24 FPS (Smooth)", "1080p \u00b7 24 FPS (High Detail)"};
-        final String[] quals = {"480p", "720p", "720p", "1080p"};
-        final int[] fpsVals = {12, 15, 24, 24};
-        new android.app.AlertDialog.Builder(ctx)
-                .setTitle("Live Stream Quality")
-                .setItems(labels, (d, which) -> {
-                    prefs(ctx).edit()
-                            .putString(KEY_STREAM_QUALITY, quals[which])
-                            .putInt(KEY_STREAM_FPS, fpsVals[which])
-                            .apply();
-                    updatePrefSummary(pref, qualitySummary(ctx));
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private static void showDeviceDialog(final Context ctx, final Object pref) {
-        final String[] labels = {"Auto (sweet / sweetin)", "sweet (Redmi Note 10 Pro \u00b7 64 MP)",
-                "sweetin (Redmi Note 10 Pro Max \u00b7 108 MP)"};
-        final String[] vals = {"auto", "sweet", "sweetin"};
-        String cur = prefs(ctx).getString(KEY_DEVICE_PROFILE, "auto");
-        int idx = "sweet".equalsIgnoreCase(cur) ? 1 : ("sweetin".equalsIgnoreCase(cur) ? 2 : 0);
-        new android.app.AlertDialog.Builder(ctx)
-                .setTitle("Device Sensor Profile")
-                .setSingleChoiceItems(labels, idx, (d, which) -> {
-                    prefs(ctx).edit().putString(KEY_DEVICE_PROFILE, vals[which]).apply();
-                    updatePrefSummary(pref, deviceSummary(ctx));
-                    d.dismiss();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private static void openDiagnostics(Context ctx) {
-        try {
-            Class<?> diag = Class.forName("com.starlight.camera.debug.CameraDiagnostics");
-            diag.getMethod("showDialog", Context.class).invoke(null, ctx);
-        } catch (Throwable t) {
-            toast(ctx, "MiuiCameraDebug: " + t.getMessage());
+                }
+            } catch (Throwable ignored) {
+            }
         }
+        if (act != null) {
+            View found = act.findViewById(ID_TOP_MENU_CONTAINER);
+            if (found instanceof ViewGroup) {
+                return (ViewGroup) found;
+            }
+        }
+        return sLastTopMenuContainer == null ? null : sLastTopMenuContainer.get();
     }
 
     public static void applyGlassIntensity(Context context) {
@@ -765,7 +427,7 @@ public final class StarlightGlass {
             }
             if (sVideoSrButton != null) {
                 boolean active = p.getBoolean(KEY_AUTO_VIDEO, false);
-                styleNativeTopChip(ctx, sVideoSrButton, active, "SR");
+                styleNativeTopChip(ctx, sVideoSrButton, active, active ? "SR ON" : "SR OFF");
             }
         });
     }
@@ -782,14 +444,14 @@ public final class StarlightGlass {
             boolean live = StarlightLiveService.isRunning();
             int viewers = StarlightLiveService.getClientCount();
             if (live) {
-                sLiveModeStatus.setText("LIVE · " + StarlightLiveService.getUrl(ctx)
-                        + " · " + viewers + " viewer" + (viewers == 1 ? "" : "s"));
+                sLiveModeStatus.setText("LIVE \u00b7 " + StarlightLiveService.getUrl(ctx)
+                        + " \u00b7 " + viewers + " viewer" + (viewers == 1 ? "" : "s"));
                 sLiveToggleButton.setText("STOP");
                 sLiveToggleButton.setTextColor(0xFFFFFFFF);
                 sLiveToggleButton.setBackground(makeGlassBg(ctx, dp(ctx, 16), 0xE6E53935, 0xCCB71C1C, 0xFF8A80));
             } else {
                 String mode = prefs(ctx).getString(KEY_STREAM_TRANSPORT, "lan").toUpperCase(Locale.US);
-                sLiveModeStatus.setText("Assist Cam Live (" + mode + ") · Tap GO LIVE");
+                sLiveModeStatus.setText("Live Stream (" + mode + ") \u00b7 Tap GO LIVE");
                 sLiveToggleButton.setText("GO LIVE");
                 sLiveToggleButton.setTextColor(0xFF06131C);
                 sLiveToggleButton.setBackground(makeGlassBg(ctx, dp(ctx, 16), 0xE87CE0FF, 0xD04FB6E8, 0x7CE0FF));
@@ -846,7 +508,7 @@ public final class StarlightGlass {
                     }).start();
                 }
             };
-            sMain.postDelayed(sHideStatus, 3600L);
+            sMain.postDelayed(sHideStatus, 3400L);
         });
     }
 
@@ -913,13 +575,6 @@ public final class StarlightGlass {
         sObserversRegistered = false;
     }
 
-    /**
-     * Attaches ONLY native-aligned toolbar controls (NO floating left-side rail!):
-     * 1. Top-bar Star (✦) icon positioned right next to MIUI Camera's Leica effects badge (Photo modes only).
-     * 2. Video submenu SR pill anchored inside the Video top/extra menu row (Video modes only).
-     * 3. Native Live Stream HUD strip when Assist Cam / Live Stream mode is active.
-     * 4. Non-blocking slim top status pill & SR progress hairline.
-     */
     private static void attachNativeControls(final Activity activity) {
         try {
             ViewGroup content = activity.findViewById(android.R.id.content);
@@ -927,6 +582,7 @@ public final class StarlightGlass {
                 content = (ViewGroup) activity.getWindow().getDecorView();
             }
             if (content.findViewWithTag("starlight_native_host") != null) {
+                alignPhotoStarToNativeTopBar(activity);
                 refreshToolbarVisuals();
                 refreshLiveHud();
                 return;
@@ -936,89 +592,55 @@ public final class StarlightGlass {
             host.setTag("starlight_native_host");
             host.setClickable(false);
             host.setFocusable(false);
-            host.setClipChildren(false);
-            host.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
 
-            int topInset = statusBarHeight(activity) + dp(activity, 8);
+            int topInset = statusBarHeight(activity) + dp(activity, 20);
 
-            // 1. Photo-mode Star (✦) button anchored cleanly in the top bar next to Leica badge
-            TextView starBtn = makeNativeToolbarButton(activity, "\u2726", 17.0f, 38, 38);
-            starBtn.setTag("starlight_top_star_btn");
-            starBtn.setContentDescription("StarUpscale toggle (hold to upscale last photo)");
+            // 1. Photo-only StarUpscale (✦) chip aligned dynamically to MainTopBarLayout centerY
+            TextView starBtn = makeNativeToolbarButton(activity, "\u2726", 15.5f, 34, 34);
+            starBtn.setTag("starlight_photo_star_btn");
+            starBtn.setContentDescription("StarUpscale photo toggle (hold to upscale last photo)");
             styleNativeTopChip(activity, starBtn, prefs(activity).getBoolean(KEY_AUTO, false), "\u2726");
             starBtn.setOnClickListener(v -> {
                 haptic(v);
+                StarlightSounds.playUiClick(activity);
                 boolean next = !prefs(activity).getBoolean(KEY_AUTO, false);
                 prefs(activity).edit().putBoolean(KEY_AUTO, next).apply();
                 styleNativeTopChip(activity, starBtn, next, "\u2726");
-                int sc = Math.max(2, Math.min(4, prefs(activity).getInt(KEY_SCALE, 2)));
-                status(next ? ("StarUpscale ON (" + sc + "x)") : "StarUpscale OFF");
+                StarlightStatsHud.refresh(activity);
+                status(next ? "StarUpscale ON (GPU)" : "StarUpscale OFF");
             });
             starBtn.setOnLongClickListener(v -> {
                 haptic(v);
-                int sc = Math.max(2, Math.min(4, prefs(activity).getInt(KEY_SCALE, 2)));
-                StarlightUpscale.latestPhoto(activity, sc);
+                StarlightSounds.playUiClick(activity);
+                int scale = prefs(activity).getInt(KEY_SCALE, 2);
+                StarlightUpscale.latestPhoto(activity, scale);
                 return true;
             });
 
-            // Try anchoring into MIUI Camera's native top bar right beside Leica badge first
-            ViewGroup nativeTopBar = findNativeContainer(content,
-                    new String[]{"top_config", "top_bar", "leica", "cv_lens"});
-            if (nativeTopBar instanceof LinearLayout) {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(activity, 38), dp(activity, 38));
-                lp.gravity = Gravity.CENTER_VERTICAL;
-                lp.leftMargin = dp(activity, 6);
-                lp.rightMargin = dp(activity, 6);
-                nativeTopBar.addView(starBtn, Math.max(0, nativeTopBar.getChildCount() - 1), lp);
-            } else {
-                // Clean top-bar fallback aligned beside Leica top-right slot (never floating in viewfinder)
-                FrameLayout.LayoutParams starLp = new FrameLayout.LayoutParams(
-                        dp(activity, 38), dp(activity, 38), Gravity.TOP | Gravity.END);
-                starLp.topMargin = topInset;
-                starLp.rightMargin = dp(activity, 64);
-                host.addView(starBtn, starLp);
-            }
+            FrameLayout.LayoutParams starLp = new FrameLayout.LayoutParams(
+                    dp(activity, 34), dp(activity, 34), Gravity.TOP | Gravity.END);
+            starLp.topMargin = topInset;
+            starLp.rightMargin = dp(activity, 68);
+            host.addView(starBtn, starLp);
             sPhotoStarButton = starBtn;
 
-            // 2. Video-mode SR toggle pill anchored inside the Video submenu strip
-            TextView videoSr = makeNativeToolbarButton(activity, "SR", 11.5f, 44, 34);
-            videoSr.setTag("starlight_video_sr_btn");
-            videoSr.setContentDescription("Video SR toggle (hold to enhance last video)");
-            styleNativeTopChip(activity, videoSr, prefs(activity).getBoolean(KEY_AUTO_VIDEO, false), "SR");
-            videoSr.setOnClickListener(v -> {
-                haptic(v);
-                if (prefs(activity).getBoolean(KEY_POTATO, false)) {
-                    status("Potato mode disables Auto Video SR");
-                    return;
-                }
-                boolean next = !prefs(activity).getBoolean(KEY_AUTO_VIDEO, false);
-                prefs(activity).edit().putBoolean(KEY_AUTO_VIDEO, next).apply();
-                styleNativeTopChip(activity, videoSr, next, "SR");
-                status(next ? "Video SR ON" : "Video SR OFF");
-            });
-            videoSr.setOnLongClickListener(v -> {
-                haptic(v);
-                StarlightUpscale.latestVideo(activity);
-                return true;
-            });
-
-            ViewGroup videoSubmenu = findNativeContainer(content,
-                    new String[]{"top_config_extra", "video_submenu", "top_alert"});
-            if (videoSubmenu instanceof LinearLayout) {
-                LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(dp(activity, 44), dp(activity, 34));
-                vLp.gravity = Gravity.CENTER_VERTICAL;
-                vLp.leftMargin = dp(activity, 8);
-                videoSubmenu.addView(videoSr, vLp);
-            } else {
-                FrameLayout.LayoutParams vLp = new FrameLayout.LayoutParams(
-                        dp(activity, 44), dp(activity, 34), Gravity.TOP | Gravity.END);
-                vLp.topMargin = topInset + dp(activity, 46);
-                vLp.rightMargin = dp(activity, 16);
-                host.addView(videoSr, vLp);
+            // Attach live layout observer onto MIUI's real MainTopBarLayout (0x7f0b07e6)
+            View nativeTopBar = activity.findViewById(ID_MAIN_TOP_BAR_LAYOUT);
+            if (nativeTopBar != null) {
+                nativeTopBar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or2, ob) ->
+                        alignPhotoStarToNativeTopBar(activity));
             }
-            sVideoSrButton = videoSr;
+            alignPhotoStarToNativeTopBar(activity);
 
-            // 3. Native Live Stream mode top studio pill (shown ONLY when Assist Cam -> Live Stream mode is active)
+            // 2. Live System Stats HUD (GCam-style thermal, RAM, GPU, Mode/FPS)
+            TextView hudView = StarlightStatsHud.createView(activity);
+            host.addView(hudView, StarlightStatsHud.createLayoutParams(activity, topInset + dp(activity, 52)));
+
+            // 3. On-screen ColorOS 17 Liquid Glass Processing Ring Capsule
+            LinearLayout progressCapsule = StarlightProgressUi.createOverlayView(activity);
+            host.addView(progressCapsule, StarlightProgressUi.createLayoutParams(activity, topInset + dp(activity, 80)));
+
+            // 4. Native Live Stream mode top studio pill (shown ONLY in Live Stream mode 0xe2)
             LinearLayout liveBar = new LinearLayout(activity);
             liveBar.setOrientation(LinearLayout.HORIZONTAL);
             liveBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -1042,6 +664,7 @@ public final class StarlightGlass {
             liveStatus.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             liveStatus.setSingleLine(true);
             liveStatus.setOnClickListener(v -> {
+                StarlightSounds.playUiClick(activity);
                 copyToClipboard(activity, StarlightLiveService.getUrl(activity));
                 status("Copied live URL");
             });
@@ -1052,6 +675,7 @@ public final class StarlightGlass {
             TextView liveBtn = makeNativeToolbarButton(activity, "GO LIVE", 10.5f, 70, 32);
             liveBtn.setOnClickListener(v -> {
                 haptic(v);
+                StarlightSounds.playUiClick(activity);
                 if (StarlightLiveService.isRunning()) {
                     StarlightLiveService.stop(activity);
                     status("Live stream stopped");
@@ -1064,7 +688,7 @@ public final class StarlightGlass {
 
             FrameLayout.LayoutParams liveBarLp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
-            liveBarLp.topMargin = topInset + dp(activity, 48);
+            liveBarLp.topMargin = topInset + dp(activity, 50);
             liveBarLp.leftMargin = dp(activity, 14);
             liveBarLp.rightMargin = dp(activity, 14);
             host.addView(liveBar, liveBarLp);
@@ -1072,7 +696,7 @@ public final class StarlightGlass {
             sLiveModeStatus = liveStatus;
             sLiveToggleButton = liveBtn;
 
-            // 4. Slim non-blocking luminous status pill & progress hairline
+            // 5. Slim non-blocking status pill & top hairline progress indicator
             TextView pill = new TextView(activity);
             pill.setTextColor(TEXT);
             pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.0f);
@@ -1113,23 +737,158 @@ public final class StarlightGlass {
         }
     }
 
+    /**
+     * Dynamically aligns Star (✦) to the exact vertical center of MIUI's MainTopBarLayout (0x7f0b07e6)
+     * and keeps HUD / processing capsule cleanly below the top bar.
+     */
+    private static void alignPhotoStarToNativeTopBar(Activity activity) {
+        if (activity == null || sPhotoStarButton == null) {
+            return;
+        }
+        try {
+            View topBar = activity.findViewById(ID_MAIN_TOP_BAR_LAYOUT);
+            View content = activity.findViewById(android.R.id.content);
+            if (topBar == null || topBar.getHeight() <= 0 || content == null) {
+                return;
+            }
+            int[] barLoc = new int[2];
+            int[] contentLoc = new int[2];
+            topBar.getLocationInWindow(barLoc);
+            content.getLocationInWindow(contentLoc);
+            int relTop = barLoc[1] - contentLoc[1];
+            int barH = topBar.getHeight();
+            int btnH = dp(activity, 34);
+            int centeredTop = Math.max(statusBarHeight(activity), relTop + (barH - btnH) / 2);
+
+            if (sPhotoStarButton.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) sPhotoStarButton.getLayoutParams();
+                if (lp.topMargin != centeredTop) {
+                    lp.topMargin = centeredTop;
+                    sPhotoStarButton.setLayoutParams(lp);
+                }
+            }
+            int belowBar = relTop + barH + dp(activity, 8);
+            StarlightStatsHud.updateTopMargin(belowBar);
+            StarlightProgressUi.updateTopMargin(belowBar + dp(activity, 30));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Injects & toggles the ColorOS 17 Liquid Glass Video SR control STRICTLY inside
+     * FragmentTopMenu.q (0x7f0b07f6) when Video mode's pulled-down submenu is open.
+     * ZERO floating pill over the video viewfinder!
+     */
+    private static void updateVideoSubmenuSr(final Activity activity, boolean showing) {
+        boolean shouldShow = showing && isVideoMode(sCurrentModeId);
+        ViewGroup container = extractTopMenuContainer(null, activity);
+        if (!shouldShow) {
+            if (sVideoSubmenuRow != null) {
+                sVideoSubmenuRow.setVisibility(View.GONE);
+            }
+            return;
+        }
+        if (container == null) {
+            return;
+        }
+        if (sVideoSubmenuRow == null || sVideoSubmenuRow.getParent() != container) {
+            if (sVideoSubmenuRow != null && sVideoSubmenuRow.getParent() instanceof ViewGroup) {
+                ((ViewGroup) sVideoSubmenuRow.getParent()).removeView(sVideoSubmenuRow);
+            }
+            LinearLayout row = new LinearLayout(activity);
+            row.setTag("starlight_video_submenu_sr_row");
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(activity, 14), dp(activity, 8), dp(activity, 14), dp(activity, 8));
+            row.setBackground(makeGlassBg(activity, dp(activity, 16), 0xD8101C2B, 0xC4070E18, 0x7CE0FF));
+
+            TextView label = new TextView(activity);
+            label.setText("Starlight Video SR \u00b7 GPU");
+            label.setTextColor(TEXT);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.0f);
+            label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+            row.addView(label, lblLp);
+
+            TextView srBtn = makeNativeToolbarButton(activity, "SR OFF", 11.0f, 64, 32);
+            srBtn.setTag("starlight_video_sr_btn");
+            srBtn.setContentDescription("Video SR toggle (hold to enhance last recorded video)");
+            boolean active = prefs(activity).getBoolean(KEY_AUTO_VIDEO, false);
+            styleNativeTopChip(activity, srBtn, active, active ? "SR ON" : "SR OFF");
+            srBtn.setOnClickListener(v -> {
+                haptic(v);
+                StarlightSounds.playUiClick(activity);
+                if (prefs(activity).getBoolean(KEY_POTATO, false)) {
+                    status("Potato mode disables Auto Video SR");
+                    return;
+                }
+                boolean next = !prefs(activity).getBoolean(KEY_AUTO_VIDEO, false);
+                prefs(activity).edit().putBoolean(KEY_AUTO_VIDEO, next).apply();
+                styleNativeTopChip(activity, srBtn, next, next ? "SR ON" : "SR OFF");
+                status(next ? "Video SR ON (GPU)" : "Video SR OFF");
+            });
+            srBtn.setOnLongClickListener(v -> {
+                haptic(v);
+                StarlightSounds.playUiClick(activity);
+                StarlightUpscale.latestVideo(activity);
+                return true;
+            });
+            row.addView(srBtn, new LinearLayout.LayoutParams(dp(activity, 68), dp(activity, 32)));
+
+            ViewGroup.LayoutParams rowLp;
+            if (container instanceof FrameLayout) {
+                FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+                flp.leftMargin = dp(activity, 16);
+                flp.rightMargin = dp(activity, 16);
+                flp.bottomMargin = dp(activity, 10);
+                rowLp = flp;
+            } else if (container instanceof LinearLayout) {
+                LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                llp.leftMargin = dp(activity, 16);
+                llp.rightMargin = dp(activity, 16);
+                llp.topMargin = dp(activity, 6);
+                llp.bottomMargin = dp(activity, 8);
+                rowLp = llp;
+            } else {
+                ViewGroup.MarginLayoutParams mlp = new ViewGroup.MarginLayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                mlp.leftMargin = dp(activity, 16);
+                mlp.rightMargin = dp(activity, 16);
+                rowLp = mlp;
+            }
+            container.addView(row, rowLp);
+            sVideoSubmenuRow = row;
+            sVideoSrButton = srBtn;
+        }
+        sVideoSubmenuRow.setVisibility(View.VISIBLE);
+        refreshToolbarVisuals();
+    }
+
     private static void applyModeVisibility(int modeId) {
-        boolean photo = isPhotoLikeMode(modeId);
-        boolean video = isVideoMode(modeId);
+        boolean showStar = isStarUpscalePhotoMode(modeId);
         boolean live = isLiveMode(modeId);
         if (sPhotoStarButton != null) {
-            sPhotoStarButton.setVisibility(photo ? View.VISIBLE : View.GONE);
-        }
-        if (sVideoSrButton != null) {
-            sVideoSrButton.setVisibility(video ? View.VISIBLE : View.GONE);
+            sPhotoStarButton.setVisibility(showStar ? View.VISIBLE : View.GONE);
         }
         if (sLiveModeBar != null) {
             sLiveModeBar.setVisibility(live ? View.VISIBLE : View.GONE);
         }
+        if (sVideoSubmenuRow != null && (!isVideoMode(modeId) || !sTopMenuOpen)) {
+            sVideoSubmenuRow.setVisibility(View.GONE);
+        }
     }
 
-    private static boolean isPhotoLikeMode(int modeId) {
-        return !isVideoMode(modeId) && !isLiveMode(modeId);
+    /**
+     * Confirmed user choice: Star (✦) ONLY appears in Photo (163), Portrait (171), and Night (173).
+     * Never appears in Pro (167), Fastshot/Street, Document, Video, or Live Stream!
+     */
+    private static boolean isStarUpscalePhotoMode(int modeId) {
+        return modeId == MODE_CAPTURE
+                || modeId == MODE_PORTRAIT
+                || modeId == MODE_NIGHT;
     }
 
     private static boolean isVideoMode(int modeId) {
@@ -1151,10 +910,10 @@ public final class StarlightGlass {
         view.setText(label);
         if (active) {
             view.setTextColor(0xFF06131C);
-            view.setBackground(makeGlassBg(context, dp(context, 19), 0xEB7CE0FF, 0xD94FB6E8, 0x7CE0FF));
+            view.setBackground(makeGlassBg(context, dp(context, 18), 0xEB7CE0FF, 0xD94FB6E8, 0x7CE0FF));
         } else {
             view.setTextColor(TEXT);
-            view.setBackground(makeGlassBg(context, dp(context, 19), 0xB8141E2B, 0x990A101A, 0x7CE0FF));
+            view.setBackground(makeGlassBg(context, dp(context, 18), 0xC4141E2B, 0xA80A101A, 0x7CE0FF));
         }
     }
 
@@ -1171,25 +930,22 @@ public final class StarlightGlass {
         view.setMinHeight(dp(activity, minHeightDp));
         view.setClickable(true);
         view.setFocusable(true);
-        view.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                boolean spring = prefs(activity).getBoolean(KEY_SPRING_MOTION, true);
-                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                    if (spring) {
-                        v.animate().scaleX(0.90f).scaleY(0.90f).setDuration(80)
-                                .setInterpolator(new DecelerateInterpolator()).start();
-                    }
-                    triggerCounterGlow(v, event.getX(), event.getY());
-                } else if (event.getActionMasked() == MotionEvent.ACTION_UP
-                        || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-                    if (spring) {
-                        v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(220)
-                                .setInterpolator(new OvershootInterpolator(1.6f)).start();
-                    }
+        view.setOnTouchListener((v, event) -> {
+            boolean spring = prefs(activity).getBoolean(KEY_SPRING_MOTION, true);
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                if (spring) {
+                    v.animate().scaleX(0.90f).scaleY(0.90f).setDuration(80)
+                            .setInterpolator(new DecelerateInterpolator()).start();
                 }
-                return false;
+                triggerCounterGlow(v, event.getX(), event.getY());
+            } else if (event.getActionMasked() == MotionEvent.ACTION_UP
+                    || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                if (spring) {
+                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(220)
+                            .setInterpolator(new OvershootInterpolator(1.6f)).start();
+                }
             }
+            return false;
         });
         return view;
     }
@@ -1221,8 +977,8 @@ public final class StarlightGlass {
         anim.start();
     }
 
-    private static Drawable makeGlassBg(Context context, float radiusPx, int topColor, int bottomColor, int accentRgb) {
-        GlassDrawable glass = new GlassDrawable(radiusPx, topColor, bottomColor, 0x3DFFFFFF, 0x36FFFFFF);
+    static Drawable makeGlassBg(Context context, float radiusPx, int topColor, int bottomColor, int accentRgb) {
+        GlassDrawable glass = new GlassDrawable(radiusPx, topColor, bottomColor, 0x45FFFFFF, 0x3DFFFFFF);
         glass.setAccentGlowRgb(accentRgb);
         glass.setIntensity(prefs(context).getFloat(KEY_GLASS, 0.85f));
         sActiveGlassDrawables.add(glass);
@@ -1244,17 +1000,6 @@ public final class StarlightGlass {
                     return found;
                 }
             }
-        }
-        return null;
-    }
-
-    private static ViewGroup findNativeContainer(View root, String[] hints) {
-        View found = findViewByNameHint(root, hints);
-        if (found instanceof ViewGroup) {
-            return (ViewGroup) found;
-        }
-        if (found != null && found.getParent() instanceof ViewGroup) {
-            return (ViewGroup) found.getParent();
         }
         return null;
     }
@@ -1293,7 +1038,7 @@ public final class StarlightGlass {
         }
     }
 
-    private static void copyToClipboard(Context context, String text) {
+    static void copyToClipboard(Context context, String text) {
         try {
             ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
@@ -1315,7 +1060,7 @@ public final class StarlightGlass {
         }
     }
 
-    private static void toast(Context context, String text) {
+    static void toast(Context context, String text) {
         try {
             Toast.makeText(context, text, Toast.LENGTH_SHORT).show();
         } catch (Throwable ignored) {

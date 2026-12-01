@@ -2,74 +2,57 @@
 
 **Credits: Starlight**
 
-Native ColorOS 17 "Living Flow" soft liquid glass, deterministic StarUpscale, Assist Cam–rebuilt Live Stream (Local LAN + Online Server + Remote Control API), `MiuiCameraDebug` diagnostics, and Android 17 compatibility overhaul for MIUI Camera `6.1.000360.0` (`com.android.camera`) on Redmi Note 10 Pro / Pro Max (`sweet` / `sweetin`).
+All-in-one flashable KernelSU `priv-app` module and full signed APK (`compat19`, `vc 1502307085`) for MIUI Camera `6.1.000360.0` (`com.android.camera`) on Redmi Note 10 Pro / Pro Max (`sweet` / `sweetin`) running ColorOS 17 (Android 17 / SDK 37).
 
-## Ready-to-Install Artifact (`compat18`)
+## Ready-to-Flash Artifacts (`compat19`)
 
-- **APK**: `artifacts/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk`
-- **Checksum**: `artifacts/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk.sha256`
-- **Package / Version**: `com.android.camera` `6.1.000360.0` (`versionCode 1502307084`, `minSdk 29`, `targetSdk 34`, 4K-aligned `.so`, 4-byte-aligned `resources.arsc`)
-- **Freshly Compiled DEX**: `files/dex/classes8.dex` (ColorOS 17 Liquid Glass + Native UI + StarUpscale + Live Stream + Remote Control API) alongside `classes7.dex` (`MiuiCameraDebug` / `CameraDiagnostics`) and `classes9.dex` (`StarlightSR` / `StarlightVideoTranscoder`)
+- **All-in-One KernelSU Module (Flash & Reboot — Recommended)**:
+  `artifacts/Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip` (`153.65 MB`)
+  - SHA-256: `3167fb6c664bc12b70245f8a11035f672a584bea676e3222d49d3811b69875a5`
+  - Installs MIUI Camera 6.1 systemlessly into `/system/priv-app/MiuiCamera/MiuiCamera.apk` (uncompressed `ZIP_STORED`), grants `privapp-permissions` and `hiddenapi` whitelist, includes a 3-strike anti-bootloop guard, and provides an optional `system/vendor/lib64/` drop-in slot. Stock `com.oplus.camera` is never touched.
+- **Standalone Signed APK**:
+  `artifacts/MiuiCamera-6.1-compat19-glass-vc1502307085-signed.apk` (`161,106,504` bytes)
+  - SHA-256: `1e1d554d5c81d65730cb6145b03495d7613143a3cbc0f90a1c29c39279d6ad3a`
+  - `com.android.camera` `6.1.000360.0` (`versionCode 1502307085`, `minSdk 29`, `targetSdk 34`, APK Signature Scheme v3, 4K-aligned `.so`, 4-byte-aligned `resources.arsc`)
+- **GitHub Releases**: Pushing to `main` automatically builds and publishes both full binaries directly under **GitHub Releases → `miui-6.1-compat19`** (zero Git LFS pointer issues).
 
-## Current APK
+## What Changed in `compat19`
 
-[`artifacts/MiuiCamera-6.1-compat17-glass-vc1502307083-signed.apk`](artifacts/MiuiCamera-6.1-compat17-glass-vc1502307083-signed.apk)
+1. **Fatal Crash, Main Settings & White-Square Leica Icon Fixed (`ge/a.smali`)**:
+   - Patched both `ge/a;->c` and `ge/a;->d` (`DrawableManager`) so missing `obfu_res/` assets (including `obfu_res/res/drawable/ic_west_coast_princess.webp`) safely fall back via `StarlightGlass.safeFallbackDrawable()` to the real unobfuscated `res/drawable/` resource.
+   - Restores Main Camera Settings (`CameraCommonPreferenceFragment`) and the top-right Leica icon with zero crashes on Android 17.
+   - Removed the compat18 `StreetModuleEntry` force-enable that caused Fastshot `"Can't connect to the camera"`.
+2. **Exact Native Button Alignment & Zero Overlap**:
+   - **Star (`✦`)**: Vertically aligned in real time to `MainTopBarLayout` (`0x7f0b07e6`) and shown **strictly in Photo (`163`), Portrait (`171`), and Night (`173`)** — never overlaps Pro `JPG` or Video controls.
+   - **Video `SR`**: Embedded **strictly inside the pulled-down Video submenu (`FragmentTopMenu.q`, `0x7f0b07f6`)** across Video modes — never floats over the live viewfinder.
+3. **Live Stream Mode Surfaced in Extra / More Modes (`0xe2`)**:
+   - Added `FriendModuleEntry.getModeItem()` labeled `"Live Stream"` and appended `0xe2` into `g1/n.smali` so **Live Stream** appears directly inside MIUI Camera's **More Modes** drawer, launching the Local LAN + Online RTMP/HTTP + Remote Control API studio.
+4. **ColorOS 17 "Living Flow" Liquid Soft Glass & 4 Anime Sound Packs**:
+   - Upgraded `GlassDrawable.java` with multi-layer obsidian frost, diagonal refraction tint, top-edge acrylic sheen, touch-reactive Luminous Counter Glow, and Android 12–17 `RenderEffect` backdrop blur helper.
+   - Added `StarlightSounds.java` hooked into `MiuiCameraSound` (`a0/d6.smali`) with 4 selectable sound packs in Main Camera Settings (with live preview): **Sakura Chime**, **Cyber Mecha**, **Crystal**, and **Stock**.
+5. **GCam-Style System Stats HUD, GPU Acceleration & Live Upscaling UI**:
+   - Added `StarlightStatsHud.java` displaying live SoC/CPU temperature (°C), free/total RAM, GPU/EGL + System Acceleration status, and active mode/FPS/SR badge.
+   - Added `StarlightProgressUi.java` providing both a live ongoing Android progress notification (`Notification.Builder.setProgress`) and an animated ColorOS 17 Liquid Glass circular progress ring during upscaling/SR processing.
+   - Enabled GPU EGL hardware upscaling + high-priority system thread acceleration (`Process.THREAD_PRIORITY_DISPLAY`).
+6. **`sweet` / `sweetin` Hardware Tuning & Video FPS Unlock (`d1/u0.smali`)**:
+   - Unlocks **4K 60fps** (`s()` gate) and **1080p 120fps / 156fps+ HAL Push** (`0x678` entry) with dedicated `sweet` (108MP HM2) and `sweetin` (64MP GW3) Snapdragon 732G (`sm6150`) profiles selectable in Main Camera Settings.
 
-- versionCode `1502307083`, versionName `6.1.000360.0`, minSdk `29`, targetSdk `34`
-- sha256 `978c39bce9fa068b36e2418f18df3edc2363728f45fa658301287fcf2bbf78a5`
-- signed with `~/.starlight-keys/starlight.jks`
-- installed on `dd89fda1`; glass rail verified. This is the compat17 artifact; the compat18 source in this tree is newer and has no signed artifact here yet.
+## Install Instructions
 
-## What Changed in `compat18`
+### Option 1: Single Flashable KernelSU Module (Recommended)
 
-1. **Zero Floating Viewfinder Overlays — Native MIUI Camera Chrome**:
-   - Removed the floating left-edge glass rail (`✦ / SR / LIVE`) over the viewfinder completely.
-   - **Photo & picture modes**: Anchors a single compact **Star (`✦`)** StarUpscale icon cleanly in MIUI Camera's top toolbar next to the **Leica Vibrant / Authentic** badge (Tap = toggle Auto StarUpscale ON/OFF; Hold = upscale the last captured photo).
-   - **Video modes** (`Video`, `Pro Video`, `SlowMo`, `FastMotion`, `Dual Video`, `Vlog`, `Movie`): Injects a compact **SR** pill inside the native **Video submenu** (Tap = toggle Auto Video SR ON/OFF; Hold = enhance the last recorded video).
-   - **Camera Modes → Live Stream (Assist Cam Rebuilt)**: Unlocks and hooks MIUI Camera's built-in **Assist Cam / Friend Mode (`0xe2` / `226`)** directly into **Starlight Live Stream Mode** (bypassing Xiaomi's two-phone Wi-Fi Direct wizard) with a ColorOS 17 Liquid Glass top broadcast pill.
-   - **Unified Main Camera Settings**: Hooks `CameraCommonPreferenceFragment` directly to inject native MIUI `CheckBoxPreference` toggles and interactive modal editors for **all** StarUpscale, ColorOS 17 Liquid Glass, Live Stream (Local LAN + Online RTMP/HTTP + Auth), `sweet`/`sweetin` profile, and `MiuiCameraDebug` controls inside Main Camera Settings.
+1. Download `Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip` from **GitHub Releases → `miui-6.1-compat19`** (or `miui-camera-port/artifacts/`).
+2. Flash in **KernelSU Manager → Modules → Install** and reboot once.
+3. MIUI Camera (`com.android.camera`) appears immediately in your launcher with full `priv-app` permissions; stock Oplus Camera remains untouched.
 
-2. **ColorOS 17 "Living Flow" Soft Liquid Glass**:
-   - `GlassDrawable.java` wires live `glass_intensity` (`35%–120%`), soft specular top-edge acrylic sheen, luminous gradient hairline rims, elastic overshoot spring physics, and touch-reactive **Luminous Counter Glow**.
-
-3. **Verified Android 17 & MIUI 6.1 Bytecode Fixes**:
-   - **Real Mode-Change Hook (`BaseModule.onActive`)**: Automatically notifies `StarlightGlass.onModeChanged(activity, modeId)` across every MIUI mode transition.
-   - **Lifecycle Cleanup (`ActivityBase.onDestroy` + `onActivityResult`)**: Unregisters MediaStore observers on destroy and fixes screen-capture denial handling when `data == null`.
-   - **Android 17 Safety**: All `CaptureRequest.containsTarget(Surface)` calls routed through `CameraDebug.containsTarget`; verified `b$b` non-null capture guard (`if-nez p1`), `AudioParaManger` bypass, `FragmentBeauty` crash safety, and enabled `Street` / `Polaroid` / `Friend (Live Stream)` mode entries on `sweet`/`sweetin`.
-   - **Oversharpening Fix (`StarlightUpscale.java`)**: Replaced hardcoded `2.0f` sharpen with calibrated `0.45f` default (`0.10–1.00`), added `StarlightTiff` DNG orientation fallback, fixed `latestVideoInfo()` scanning past already-enhanced clips, and added Potato thermal caps.
-   - **Stream Drop Fix (`StarlightLiveService.java`)**: Cleared the 15-second client socket timeout (`setSoTimeout(0)`) before entering `/stream.mjpg`, upgraded Basic Auth to constant-time comparison, added Online RTMP/HTTP push relay support, and upgraded the `/` browser UI to a ColorOS 17 Liquid Glass remote dashboard.
-   - **Expanded Assist Cam Remote Control API (`StarlightControl.java`)**: Fixed `1.0x` zoom clamp to support `0.6x–30x`, plus `/control/record`, `/control/switch`, `/control/flash`, `/control/ev`, `/control/leica`, `/control/sr`, and `/control/status`.
-
-## Install & Optional Re-Sign Commands
-
-### Silent Root Install (ColorOS 17 — bypasses live installer prompt)
+### Option 2: Local One-Command Rebuild (APK + KSU Module)
 
 ```bash
-adb push miui-camera-port/artifacts/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk /data/local/tmp/miuicamera-silent.apk
-adb shell 'su -c "pm install -r -d -g --user 0 /data/local/tmp/miuicamera-silent.apk"'
-adb shell rm -f /data/local/tmp/miuicamera-silent.apk
-adb shell pm enable --user 0 com.android.camera
+bash miui-camera-port/scripts/rebuild_from_base.sh
 ```
 
-### Optional: Re-Sign with Your Local `starlight.jks` (for in-place update without uninstalling `compat17`)
+### Host Debug Collector (`MiuiCameraDebug`)
 
 ```bash
-apksigner sign \
-  --ks /home/starlight/.starlight-keys/starlight.jks \
-  --ks-pass pass:starlight --key-pass pass:starlight \
-  --alignment-preserved true --min-sdk-version 29 \
-  --out MiuiCamera-6.1-compat18-glass-vc1502307084-local-signed.apk \
-  miui-camera-port/artifacts/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk
-```
-
-### Host Debug Collector (`MiuiCameraDebug`) & Safe Vendor-Only KernelSU Module
-
-```bash
-# Collect live MiuiCameraDebug + DropBox logs
 bash miui-camera-port/scripts/collect_debug_logs.sh
-
-# Build vendor-only KernelSU engine module (no /system overlay, anti-bootloop guard, no auto-reboot)
-python3 miui-camera-port/scripts/build_ksu_vendor_module.py \
-  --stage /path/to/mialgo_stage/arm64 \
-  --out starlight-miui61-vendor-ksu.zip
 ```

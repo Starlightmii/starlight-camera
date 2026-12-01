@@ -1,36 +1,44 @@
-name: miuicamera-glass-live-compat18
-date: 2026-12-02
+name: miuicamera-glass-live-compat19
+date: 2026-12-01
 credits: Starlight
-device: dd89fda1
+device: OnePlus CPH2573 / sweet / sweetin (sm6150)
 rom: ColorOS 17 (CPH2573_17.0.0.198(EX01), Android 17 / SDK 37, sweet/sweetin)
 package: com.android.camera
 version_name: 6.1.000360.0
-version_code: 1502307084
+version_code: 1502307085
 base_version_code: 1502307083
-artifact: artifacts/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk
-artifact_sha256: 1a435b9d0d59a6ab0d7bdc90f9423bda0477cf41272d5a6a847fff5b001e9309
-artifact_size_bytes: 161094216
+artifact: artifacts/MiuiCamera-6.1-compat19-glass-vc1502307085-signed.apk
+artifact_sha256: 1e1d554d5c81d65730cb6145b03495d7613143a3cbc0f90a1c29c39279d6ad3a
+artifact_size_bytes: 161106504
+ksu_module: artifacts/Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip
+ksu_module_sha256: 3167fb6c664bc12b70245f8a11035f672a584bea676e3222d49d3811b69875a5
 summary: >
-  Full signed compat18 rebuild of Starlight MIUI Camera 6.1 for ColorOS 17 (sweet/sweetin)
-  with zero floating viewfinder overlays: top-bar Star (✦) StarUpscale button beside the
-  Leica badge in photo modes, SR toggle inside the Video submenu across all video modes,
-  Assist Cam / Friend Mode (0xe2) repurposed into native Live Stream mode (Local LAN MJPEG
-  with infinite socket timeout + constant-time Basic Auth + Online RTMP/HTTP push +
-  0.6x-30x Remote Control API), full Main Camera Settings preference injection using native
-  MIUI CheckBoxPreference & dialogs, ColorOS 17 Living Flow soft liquid glass with live
-  intensity & Counter Glow, oversharpening fix (2.0f -> 0.45f), BaseModule.onActive live
-  mode tracking, ActivityBase.onDestroy cleanup, MiuiCameraDebug host collector, and safe
-  vendor-only KernelSU module packaging.
+  Full signed compat19 rebuild and single flashable ColorOS 17 KernelSU priv-app module
+  for Starlight MIUI Camera 6.1 (sweet/sweetin). Fixes fatal ge/a.smali obfu_res
+  FileNotFoundException crash (ic_west_coast_princess.webp), restores Main Camera Settings
+  and Leica top-right icon, removes broken Street/Fastshot force-enable, aligns Star (✦)
+  inline in MainTopBarLayout strictly for Photo/Portrait/Night, embeds Video SR strictly
+  inside FragmentTopMenu pulled-down Video submenu, surfaces Live Stream (0xe2) in More
+  Modes, upgrades ColorOS 17 Living Flow Liquid Soft Glass, adds 4 Anime/Stock sound packs
+  (Sakura Chime, Cyber Mecha, Crystal, Stock) hooked into MiuiCameraSound, adds GCam-style
+  System Stats HUD, live Android progress notification + on-screen glass progress ring,
+  GPU EGL + System Acceleration, and unlocks 4K 60fps + 1080p 120fps+ video modes.
 files:
   artifacts:
-    - artifacts/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk
-    - artifacts/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk.sha256
+    - artifacts/Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip
+    - artifacts/Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip.sha256
+    - artifacts/MiuiCamera-6.1-compat19-glass-vc1502307085-signed.apk
+    - artifacts/MiuiCamera-6.1-compat19-glass-vc1502307085-signed.apk.sha256
   dex:
     - files/dex/classes8.dex
     - files/dex/classes9.dex
   sources:
     - files/src/com/starlight/camera/GlassDrawable.java
     - files/src/com/starlight/camera/StarlightGlass.java
+    - files/src/com/starlight/camera/StarlightSettings.java
+    - files/src/com/starlight/camera/StarlightSounds.java
+    - files/src/com/starlight/camera/StarlightStatsHud.java
+    - files/src/com/starlight/camera/StarlightProgressUi.java
     - files/src/com/starlight/camera/StarlightUpscale.java
     - files/src/com/starlight/camera/StarlightLiveService.java
     - files/src/com/starlight/camera/StarlightControl.java
@@ -41,7 +49,9 @@ files:
   scripts:
     - scripts/patch_miui_a17.py
     - scripts/build_miui_apk.py
+    - scripts/build_ksu_allinone_module.py
     - scripts/build_ksu_vendor_module.py
+    - scripts/rebuild_from_base.sh
     - scripts/collect_debug_logs.sh
     - scripts/align_zip.py
     - scripts/axml_patch.py

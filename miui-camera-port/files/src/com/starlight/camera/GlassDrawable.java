@@ -7,19 +7,24 @@ import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 
 /**
- * ColorOS 17 "Living Flow" soft liquid glass drawable with dynamic intensity,
- * specular top-edge sheen, hairline luminous rim, and touch-reactive Counter Glow.
+ * ColorOS 17 "Living Flow" soft liquid glass drawable with layered specular refraction,
+ * adaptive translucency intensity, dual-stop luminous rim, touch-reactive Counter Glow,
+ * and Android 12-17 RenderEffect surface frost helper.
  * Credits: Starlight.
  */
 final class GlassDrawable extends Drawable {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint frostTint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bottomRefract = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint counterGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -44,7 +49,7 @@ final class GlassDrawable extends Drawable {
         this.strokeColor = strokeColor;
         this.sheenColor = sheenColor;
         stroke.setStyle(Paint.Style.STROKE);
-        stroke.setStrokeWidth(1.25f);
+        stroke.setStrokeWidth(1.45f);
         glow.setStyle(Paint.Style.STROKE);
     }
 
@@ -85,25 +90,48 @@ final class GlassDrawable extends Drawable {
         int top = Color.argb(aTop, Color.red(topColor), Color.green(topColor), Color.blue(topColor));
         int bottom = Color.argb(aBottom, Color.red(bottomColor), Color.green(bottomColor), Color.blue(bottomColor));
 
+        // 1. Deep smoked translucent obsidian base
         fill.setShader(new LinearGradient(0.0f, rect.top, 0.0f, rect.bottom, top, bottom, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(rect, r, r, fill);
 
-        // Soft top-edge specular liquid acrylic reflection
-        int sheenAlpha = clampAlpha((int) (Color.alpha(sheenColor) * (0.65f + 0.35f * intensity)));
+        // 2. Subtle frosted liquid dispersion gradient across diagonal axis
+        int tintA = clampAlpha((int) (26 * intensity));
+        int tintStart = Color.argb(
+                tintA,
+                (accentGlowRgb >> 16) & 0xFF,
+                (accentGlowRgb >> 8) & 0xFF,
+                accentGlowRgb & 0xFF);
+        frostTint.setShader(new LinearGradient(
+                rect.left, rect.top, rect.right, rect.bottom,
+                tintStart, Color.TRANSPARENT, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(rect, r, r, frostTint);
+
+        // 3. ColorOS 17 top-edge specular liquid acrylic reflection
+        int sheenAlpha = clampAlpha((int) (Color.alpha(sheenColor) * (0.72f + 0.35f * intensity)));
         sheen.setShader(new LinearGradient(
                 0.0f, rect.top,
-                0.0f, rect.top + rect.height() * 0.54f,
-                Color.argb(sheenAlpha, 255, 255, 255),
+                0.0f, rect.top + rect.height() * 0.50f,
+                Color.argb(sheenAlpha, 245, 251, 255),
                 Color.TRANSPARENT,
                 Shader.TileMode.CLAMP));
         canvas.drawRoundRect(rect, r, r, sheen);
 
-        // Touch-reactive Luminous Counter Glow
+        // 4. Lower optical edge bounce (refraction lift at bottom 28%)
+        int bounceA = clampAlpha((int) (22 * intensity));
+        bottomRefract.setShader(new LinearGradient(
+                0.0f, rect.bottom,
+                0.0f, rect.bottom - rect.height() * 0.28f,
+                Color.argb(bounceA, (accentGlowRgb >> 16) & 0xFF, (accentGlowRgb >> 8) & 0xFF, accentGlowRgb & 0xFF),
+                Color.TRANSPARENT,
+                Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(rect, r, r, bottomRefract);
+
+        // 5. Touch-reactive Luminous Counter Glow
         if (counterGlowAlpha > 0.01f) {
             float cx = rect.left + rect.width() * counterGlowX;
             float cy = rect.top + rect.height() * counterGlowY;
-            float glowRadius = Math.max(rect.width(), rect.height()) * 0.72f;
-            int cAlpha = clampAlpha((int) (96 * counterGlowAlpha));
+            float glowRadius = Math.max(rect.width(), rect.height()) * 0.78f;
+            int cAlpha = clampAlpha((int) (112 * counterGlowAlpha));
             int glowColor = Color.argb(
                     cAlpha,
                     (accentGlowRgb >> 16) & 0xFF,
@@ -115,29 +143,49 @@ final class GlassDrawable extends Drawable {
             canvas.drawRoundRect(rect, r, r, counterGlow);
         }
 
-        // Luminous gradient hairline rim (brighter top, icy cyan bottom)
+        // 6. Hairline luminous specular rim (crisp frost top -> starlight cyan bottom)
         int rimTop = Color.argb(
-                clampAlpha((int) (Color.alpha(strokeColor) * (0.7f + 0.3f * intensity))),
+                clampAlpha((int) (Color.alpha(strokeColor) * (0.85f + 0.30f * intensity))),
                 Color.red(strokeColor), Color.green(strokeColor), Color.blue(strokeColor));
         int rimBottom = Color.argb(
-                clampAlpha((int) (Color.alpha(strokeColor) * 0.45f)),
+                clampAlpha((int) (Color.alpha(strokeColor) * 0.52f)),
                 (accentGlowRgb >> 16) & 0xFF,
                 (accentGlowRgb >> 8) & 0xFF,
                 accentGlowRgb & 0xFF);
         stroke.setShader(new LinearGradient(0.0f, rect.top, 0.0f, rect.bottom, rimTop, rimBottom, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(rect, r, r, stroke);
+        insetRect.set(rect.left + 0.75f, rect.top + 0.75f, rect.right - 0.75f, rect.bottom - 0.75f);
+        canvas.drawRoundRect(insetRect, Math.max(0f, r - 0.75f), Math.max(0f, r - 0.75f), stroke);
 
-        // Subtle soft inner depth halo
-        float inset = Math.max(1.2f, r * 0.11f);
+        // 7. Inner depth halo
+        float inset = Math.max(1.6f, r * 0.12f);
         if (rect.width() > inset * 2.5f && rect.height() > inset * 2.5f) {
             glow.setStrokeWidth(Math.max(1.0f, r * 0.04f));
             glow.setColor(Color.argb(
-                    clampAlpha((int) (24 * intensity)),
+                    clampAlpha((int) (26 * intensity)),
                     (accentGlowRgb >> 16) & 0xFF,
                     (accentGlowRgb >> 8) & 0xFF,
                     accentGlowRgb & 0xFF));
             insetRect.set(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset);
             canvas.drawRoundRect(insetRect, Math.max(0f, r - inset), Math.max(0f, r - inset), glow);
+        }
+    }
+
+    /**
+     * Applies Android 12-17 RenderEffect blur strictly to a dedicated background frost layer
+     * (never directly to text containers so labels stay razor sharp).
+     */
+    static void applyBackdropFrost(View frostLayer, float blurRadiusPx) {
+        if (frostLayer == null || Build.VERSION.SDK_INT < 31) {
+            return;
+        }
+        try {
+            if (blurRadiusPx > 0.5f) {
+                frostLayer.setRenderEffect(RenderEffect.createBlurEffect(
+                        blurRadiusPx, blurRadiusPx, Shader.TileMode.CLAMP));
+            } else {
+                frostLayer.setRenderEffect(null);
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -148,7 +196,9 @@ final class GlassDrawable extends Drawable {
     @Override
     public void setAlpha(int alpha) {
         fill.setAlpha(alpha);
+        frostTint.setAlpha(alpha);
         sheen.setAlpha(alpha);
+        bottomRefract.setAlpha(alpha);
         stroke.setAlpha(alpha);
         glow.setAlpha(alpha);
         counterGlow.setAlpha(alpha);
@@ -158,7 +208,9 @@ final class GlassDrawable extends Drawable {
     @Override
     public void setColorFilter(android.graphics.ColorFilter colorFilter) {
         fill.setColorFilter(colorFilter);
+        frostTint.setColorFilter(colorFilter);
         sheen.setColorFilter(colorFilter);
+        bottomRefract.setColorFilter(colorFilter);
         stroke.setColorFilter(colorFilter);
         glow.setColorFilter(colorFilter);
         counterGlow.setColorFilter(colorFilter);

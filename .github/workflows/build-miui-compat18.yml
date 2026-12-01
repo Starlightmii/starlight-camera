@@ -1,4 +1,4 @@
-name: Build MIUI Camera 6.1 Compat18 APK
+name: Build MIUI Camera 6.1 Compat19 APK & KernelSU Module
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 jobs:
-  build-compat18:
+  build-compat19:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository (with Git LFS)
@@ -26,7 +26,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Build, patch, 4K-align, sign, and verify MIUI Camera 6.1 Compat18 APK
+      - name: Build, patch, 4K-align, sign Compat19 APK & All-in-One KernelSU ZIP
         env:
           STARLIGHT_KEYSTORE_BASE64: ${{ secrets.STARLIGHT_KEYSTORE_BASE64 }}
           STARLIGHT_KS_ALIAS: ${{ secrets.STARLIGHT_KS_ALIAS }}
@@ -59,14 +59,14 @@ jobs:
           echo "Downloading apktool 3.0.3..."
           curl -fL "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" -o "$WORK/apktool.jar"
 
-          echo "Compiling Starlight Compat18 Java -> classes8.dex..."
+          echo "Compiling Starlight Compat19 Java -> classes8.dex..."
           javac --release 11 -cp "$ANDROID_JAR" -d "$WORK/cls8" miui-camera-port/files/src/com/starlight/camera/*.java
           "$BT/d8" --min-api 29 --lib "$ANDROID_JAR" --output "$WORK/dex8" $(find "$WORK/cls8" -name "*.class")
 
           echo "Decompiling base MIUI Camera 6.1 APK (raw resources preserved)..."
           java -Xmx4g -jar "$WORK/apktool.jar" d -r -f "$BASE_APK" -o "$WORK/smali_out"
 
-          echo "Applying Compat18 Android 17 & Native UI smali patches..."
+          echo "Applying Compat19 Android 17, obfu_res fix, UI, Anime Sound, Live Mode & 4K60/120fps smali patches..."
           python3 miui-camera-port/scripts/patch_miui_a17.py "$WORK/smali_out"
           find "$WORK/smali_out" -name "*.starlight.bak" -delete
           rm -rf "$WORK/smali_out/smali_classes8"
@@ -74,56 +74,70 @@ jobs:
           echo "Rebuilding patched APK..."
           java -Xmx4g -jar "$WORK/apktool.jar" b "$WORK/smali_out" -o "$WORK/rebuilt-raw.apk"
 
-          KS_PATH="$WORK/starlight-compat18.jks"
+          KS_PATH="$WORK/starlight-compat19.jks"
           KS_ALIAS="${STARLIGHT_KS_ALIAS:-starlight}"
           KS_PASS="${STARLIGHT_KS_PASS:-starlight}"
           if [ -n "${STARLIGHT_KEYSTORE_BASE64:-}" ]; then
             echo "$STARLIGHT_KEYSTORE_BASE64" | base64 -d > "$KS_PATH"
           fi
 
-          OUT_APK="$WORK/out/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk"
+          OUT_APK="$WORK/out/MiuiCamera-6.1-compat19-glass-vc1502307085-signed.apk"
           python3 miui-camera-port/scripts/build_miui_apk.py \
             --in-apk "$WORK/rebuilt-raw.apk" \
             --classes8 "$WORK/dex8/classes.dex" \
             --out-apk "$OUT_APK" \
-            --version-code 1502307084 \
+            --version-code 1502307085 \
             --keystore "$KS_PATH" \
             --ks-alias "$KS_ALIAS" \
             --ks-pass "$KS_PASS"
+
+          OUT_KSU="$WORK/out/Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip"
+          python3 miui-camera-port/scripts/build_ksu_allinone_module.py \
+            --apk "$OUT_APK" \
+            --out "$OUT_KSU"
 
           cp "$WORK/dex8/classes.dex" "$WORK/out/classes8.dex"
           rm -f "$OUT_APK.idsig"
           ls -lh "$WORK/out/"
           "$BT/zipalign" -c -p 4 "$OUT_APK"
           "$BT/apksigner" verify --verbose "$OUT_APK"
+          python3 -c "import zipfile; z=zipfile.ZipFile('$OUT_KSU'); assert z.testzip() is None; print('KSU ZIP verified:', len(z.namelist()), 'entries')"
 
-      - name: Upload Compat18 APK as GitHub Actions Artifact
+      - name: Upload Compat19 APK & KernelSU Module as GitHub Actions Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MiuiCamera-6.1-compat18-glass-vc1502307084-signed
+          name: Starlight-MiuiCamera-6.1-compat19-vc1502307085
           path: |
-            /tmp/miui_ci/out/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk
-            /tmp/miui_ci/out/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk.sha256
+            /tmp/miui_ci/out/Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip
+            /tmp/miui_ci/out/Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip.sha256
+            /tmp/miui_ci/out/MiuiCamera-6.1-compat19-glass-vc1502307085-signed.apk
+            /tmp/miui_ci/out/MiuiCamera-6.1-compat19-glass-vc1502307085-signed.apk.sha256
             /tmp/miui_ci/out/classes8.dex
           retention-days: 90
 
-      - name: Publish full signed APK to GitHub Release (miui-6.1-compat18)
+      - name: Publish KernelSU Module & Signed APK to GitHub Release (miui-6.1-compat19)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG="miui-6.1-compat18"
-          APK="/tmp/miui_ci/out/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk"
-          SHA="/tmp/miui_ci/out/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk.sha256"
+          TAG="miui-6.1-compat19"
+          KSU="/tmp/miui_ci/out/Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip"
+          KSU_SHA="/tmp/miui_ci/out/Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip.sha256"
+          APK="/tmp/miui_ci/out/MiuiCamera-6.1-compat19-glass-vc1502307085-signed.apk"
+          SHA="/tmp/miui_ci/out/MiuiCamera-6.1-compat19-glass-vc1502307085-signed.apk.sha256"
           DEX="/tmp/miui_ci/out/classes8.dex"
-          NOTES="Starlight MIUI Camera 6.1 Compat18 (vc 1502307084) for ColorOS 17 (sweet/sweetin).
-          Zero floating overlays: top-bar Star beside Leica, Video submenu SR, Assist Cam -> Live Stream mode (LAN + Online + Remote Control API), ColorOS 17 Liquid Soft Glass, unified Main Camera Settings, and Android 17 fixes.
+          NOTES="Starlight MIUI Camera 6.1 Compat19 (vc 1502307085) for ColorOS 17 (sweet/sweetin).
+          - Flash Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip in KernelSU and reboot (all-in-one priv-app module; stock Oplus Camera untouched).
+          - Fixes fatal obfu_res FileNotFoundException crash (ic_west_coast_princess.webp), restores Main Settings & top-right Leica icon.
+          - Star (✦) button centered inline in top bar (Photo/Portrait/Night only); Video SR strictly inside pulled-down Video submenu.
+          - Live Stream mode surfaced in Extra/More Modes (LAN + Online RTMP/HTTP + Remote Control API).
+          - ColorOS 17 Liquid Soft Glass, 4 Anime/Stock sound packs (Sakura Chime, Cyber Mecha, Crystal, Stock), GCam-style System Stats HUD, GPU EGL upscaling + Live Android progress notification & processing ring, and 4K 60fps + 1080p 120fps+ video unlock.
           Credits: Starlight."
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" "$SHA" "$DEX" --clobber
+            gh release upload "$TAG" "$KSU" "$KSU_SHA" "$APK" "$SHA" "$DEX" --clobber
           else
-            gh release create "$TAG" "$APK" "$SHA" "$DEX" \
-              --title "MIUI Camera 6.1 Compat18 (ColorOS 17 · sweet/sweetin)" \
+            gh release create "$TAG" "$KSU" "$KSU_SHA" "$APK" "$SHA" "$DEX" \
+              --title "MIUI Camera 6.1 Compat19 + All-in-One KSU Module (ColorOS 17 · sweet/sweetin)" \
               --notes "$NOTES"
           fi
