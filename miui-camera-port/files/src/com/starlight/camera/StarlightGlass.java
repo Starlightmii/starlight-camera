@@ -239,55 +239,154 @@ public final class StarlightGlass {
     }
 
     /**
-     * Injects Starlight settings categories directly into MIUI Camera's Main Settings
-     * PreferenceFragment (CameraCommonPreferenceFragment / CameraPreferenceFragment) via reflection
-     * so every StarUpscale, Liquid Glass, and Live Stream option lives natively in Main Camera Settings.
+     * Injects complete Starlight settings directly into MIUI Camera's Main Settings
+     * PreferenceFragment (CameraCommonPreferenceFragment / CameraPreferenceFragment) using
+     * MIUI Camera's native androidx.preference.CheckBoxPreference & Preference classes.
      */
     public static void injectMainSettings(Object preferenceFragment) {
         if (preferenceFragment == null) {
             return;
         }
         try {
-            Method getScreen = preferenceFragment.getClass().getMethod("getPreferenceScreen");
-            Object screen = getScreen.invoke(preferenceFragment);
-            Method getCtx = preferenceFragment.getClass().getMethod("getContext");
-            Context ctx = (Context) getCtx.invoke(preferenceFragment);
-            if (screen == null || ctx == null) {
+            Object screen = null;
+            try {
+                screen = preferenceFragment.getClass().getMethod("getPreferenceScreen").invoke(preferenceFragment);
+            } catch (Throwable ignored) {
+            }
+            if (screen == null) {
+                java.lang.reflect.Field f = findField(preferenceFragment.getClass(), "q");
+                if (f != null) {
+                    screen = f.get(preferenceFragment);
+                }
+            }
+            injectMainSettings(preferenceFragment, screen);
+        } catch (Throwable t) {
+            Log.w(TAG, "injectMainSettings(1): " + t.getMessage());
+        }
+    }
+
+    public static void injectMainSettings(Object preferenceFragment, Object screen) {
+        if (preferenceFragment == null || screen == null) {
+            return;
+        }
+        try {
+            Context ctx = null;
+            try {
+                ctx = (Context) preferenceFragment.getClass().getMethod("requireActivity").invoke(preferenceFragment);
+            } catch (Throwable ignored) {
+            }
+            if (ctx == null) {
+                try {
+                    ctx = (Context) preferenceFragment.getClass().getMethod("getContext").invoke(preferenceFragment);
+                } catch (Throwable ignored) {
+                }
+            }
+            if (ctx == null) {
                 return;
             }
-            if (invokeFindPreference(screen, "starlight_category_root") != null) {
+            if (invokeFindPreference(screen, "starlight_category_upscale") != null) {
                 return;
             }
+            final Context hostCtx = ctx;
             Class<?> catCls = Class.forName("androidx.preference.PreferenceCategory");
-            Class<?> switchCls = Class.forName("androidx.preference.SwitchPreferenceCompat");
+            Class<?> checkCls = Class.forName("androidx.preference.CheckBoxPreference");
             Class<?> prefCls = Class.forName("androidx.preference.Preference");
 
-            Object category = catCls.getConstructor(Context.class).newInstance(ctx);
-            setPrefMeta(category, "starlight_category_root", "Starlight · ColorOS 17 Glass & Live", null);
-            screen.getClass().getMethod("addPreference", prefCls).invoke(screen, category);
-
-            addSwitchPref(category, ctx, switchCls, prefCls, KEY_AUTO,
+            // 1. StarUpscale & Colour Science Category
+            Object catUp = createCategory(screen, catCls, prefCls, hostCtx,
+                    "starlight_category_upscale", "Starlight \u00b7 StarUpscale & Colour");
+            addCheckPref(catUp, hostCtx, checkCls, prefCls, KEY_AUTO,
                     "Auto StarUpscale (Photo)", "Deterministic 2x-4x GPU/Lanczos3 photo SR", false);
-            addSwitchPref(category, ctx, switchCls, prefCls, KEY_AUTO_VIDEO,
+            addCheckPref(catUp, hostCtx, checkCls, prefCls, KEY_AUTO_VIDEO,
                     "Auto Video SR", "2-pass GL hardware MediaCodec video enhancement", false);
-            addSwitchPref(category, ctx, switchCls, prefCls, KEY_COLOR_PROFILE,
-                    "Starlight Colour Science", "Tensei color matrix + calibrated 0.45 edge unsharp", true);
-            addSwitchPref(category, ctx, switchCls, prefCls, KEY_COUNTER_GLOW,
-                    "ColorOS 17 Liquid Glass & Counter Glow", "Soft liquid acrylic surfaces with spring feedback", true);
-            addSwitchPref(category, ctx, switchCls, prefCls, KEY_AUTH,
-                    "Live Stream Require Login", "Protect local LAN stream with username & password", false);
-            addSwitchPref(category, ctx, switchCls, prefCls, KEY_REMOTE_API,
-                    "Assist Cam Remote Control API", "Allow capture, zoom (0.6x-30x), lens & EV over HTTP", true);
-            addSwitchPref(category, ctx, switchCls, prefCls, KEY_POTATO,
-                    "Potato Thermal Mode", "Caps 16MP/2x photo & 1080p30 video for cooler runs", false);
+            addActionPref(catUp, hostCtx, prefCls, "sl_scale_picker",
+                    "Upscale Factor", scaleSummary(hostCtx), pref -> showScalePickerDialog(hostCtx, pref));
+            addActionPref(catUp, hostCtx, prefCls, "sl_sharpen_slider",
+                    "Edge Sharpen Strength", sharpenSummary(hostCtx), pref -> showSharpenDialog(hostCtx, pref));
+            addCheckPref(catUp, hostCtx, checkCls, prefCls, KEY_COLOR_PROFILE,
+                    "Starlight Colour Science", "Tensei colour matrix + calibrated edge unsharp", true);
+            addCheckPref(catUp, hostCtx, checkCls, prefCls, KEY_HW_ACCEL,
+                    "Hardware GPU Acceleration", "EGL/GLES tiled readback with Lanczos3 fallback", true);
+            addCheckPref(catUp, hostCtx, checkCls, prefCls, KEY_POTATO,
+                    "Potato Thermal Mode", "Caps 16MP / 2x photo & 0.25 sharpen for cooler runs", false);
+            addCheckPref(catUp, hostCtx, checkCls, prefCls, KEY_DELETE_ORIG,
+                    "Delete Original After Upscale", "Deletes source only after verified MediaStore save", false);
 
-            Object credits = prefCls.getConstructor(Context.class).newInstance(ctx);
-            setPrefMeta(credits, "starlight_credits", "Starlight Camera Port · v6.1 ColorOS 17",
-                    "Credits: Starlight · sweet / sweetin · Live: " + StarlightLiveService.getUrl(ctx));
-            category.getClass().getMethod("addPreference", prefCls).invoke(category, credits);
+            // 2. ColorOS 17 Living Flow Liquid Glass Category
+            Object catGlass = createCategory(screen, catCls, prefCls, hostCtx,
+                    "starlight_category_glass", "Starlight \u00b7 ColorOS 17 Liquid Glass");
+            addActionPref(catGlass, hostCtx, prefCls, "sl_glass_intensity",
+                    "Liquid Glass Intensity", glassSummary(hostCtx), pref -> showGlassIntensityDialog(hostCtx, pref));
+            addCheckPref(catGlass, hostCtx, checkCls, prefCls, KEY_COUNTER_GLOW,
+                    "Luminous Counter Glow", "Touch-reactive specular halo on glass buttons", true);
+            addCheckPref(catGlass, hostCtx, checkCls, prefCls, KEY_SPRING_MOTION,
+                    "Fluid Spring Motion", "ColorOS 17 damped elastic overshoot animations", true);
+
+            // 3. Assist Cam -> Live Stream & Remote API Category
+            Object catLive = createCategory(screen, catCls, prefCls, hostCtx,
+                    "starlight_category_live", "Starlight \u00b7 Live Stream & Assist Cam API");
+            addActionPref(catLive, hostCtx, prefCls, "sl_live_transport",
+                    "Stream Transport", transportSummary(hostCtx), pref -> showTransportDialog(hostCtx, pref));
+            addActionPref(catLive, hostCtx, prefCls, "sl_live_lan_cfg",
+                    "Local LAN Server & Login", lanSummary(hostCtx), pref -> showLanConfigDialog(hostCtx, pref));
+            addActionPref(catLive, hostCtx, prefCls, "sl_live_online_cfg",
+                    "Online Server (RTMP / HTTP Push)", onlineSummary(hostCtx), pref -> showOnlineConfigDialog(hostCtx, pref));
+            addActionPref(catLive, hostCtx, prefCls, "sl_live_quality",
+                    "Stream Quality & Frame Rate", qualitySummary(hostCtx), pref -> showQualityDialog(hostCtx, pref));
+            addCheckPref(catLive, hostCtx, checkCls, prefCls, KEY_AUTH,
+                    "Require Login (Basic Auth)", "Protect LAN stream with username & password", false);
+            addCheckPref(catLive, hostCtx, checkCls, prefCls, KEY_REMOTE_API,
+                    "Assist Cam Remote Control API", "Capture, record, zoom 0.6x-30x, flip, flash, EV & SR", true);
+
+            // 4. Device Tuning, Diagnostics & Credits
+            Object catDev = createCategory(screen, catCls, prefCls, hostCtx,
+                    "starlight_category_device", "Starlight \u00b7 sweet/sweetin & About");
+            addActionPref(catDev, hostCtx, prefCls, "sl_device_profile",
+                    "Sensor Profile (sweet / sweetin)", deviceSummary(hostCtx), pref -> showDeviceDialog(hostCtx, pref));
+            addCheckPref(catDev, hostCtx, checkCls, prefCls, KEY_VIDEO_FOV,
+                    "Video 1x FOV Alignment", "Aligns video 1x crop & stabilization with Oplus HAL", true);
+            addActionPref(catDev, hostCtx, prefCls, "sl_open_diagnostics",
+                    "MiuiCameraDebug Diagnostics", "View logs, copy/export report, run self-test", pref -> openDiagnostics(hostCtx));
+            addActionPref(catDev, hostCtx, prefCls, "sl_credits",
+                    "Starlight MIUI Camera 6.1 \u00b7 ColorOS 17",
+                    "Credits: Starlight \u00b7 compat18 \u00b7 " + StarlightLiveService.getUrl(hostCtx),
+                    pref -> {
+                        copyToClipboard(hostCtx, StarlightLiveService.getUrl(hostCtx));
+                        toast(hostCtx, "Copied Live URL \u00b7 Credits: Starlight");
+                    });
         } catch (Throwable t) {
-            Log.w(TAG, "injectMainSettings reflection fallback: " + t.getMessage());
+            Log.w(TAG, "injectMainSettings(2): " + t.getMessage());
         }
+    }
+
+    private interface PrefClickAction {
+        void onClick(Object pref);
+    }
+
+    private static java.lang.reflect.Field findField(Class<?> cls, String name) {
+        Class<?> cur = cls;
+        while (cur != null) {
+            try {
+                java.lang.reflect.Field f = cur.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (NoSuchFieldException ignored) {
+                cur = cur.getSuperclass();
+            }
+        }
+        return null;
+    }
+
+    private static Object createCategory(Object screen, Class<?> catCls, Class<?> prefCls,
+                                         Context ctx, String key, String title) throws Exception {
+        Object category = catCls.getConstructor(Context.class).newInstance(ctx);
+        setPrefMeta(category, key, title, null);
+        try {
+            category.getClass().getMethod("setOrderingAsAdded", boolean.class).invoke(category, true);
+        } catch (Throwable ignored) {
+        }
+        screen.getClass().getMethod("addPreference", prefCls).invoke(screen, category);
+        return category;
     }
 
     private static Object invokeFindPreference(Object screen, String key) {
@@ -301,19 +400,30 @@ public final class StarlightGlass {
     private static void setPrefMeta(Object pref, String key, String title, String summary) throws Exception {
         pref.getClass().getMethod("setKey", String.class).invoke(pref, key);
         pref.getClass().getMethod("setTitle", CharSequence.class).invoke(pref, title);
+        try {
+            pref.getClass().getMethod("setPersistent", boolean.class).invoke(pref, false);
+        } catch (Throwable ignored) {
+        }
         if (summary != null) {
             pref.getClass().getMethod("setSummary", CharSequence.class).invoke(pref, summary);
         }
     }
 
-    private static void addSwitchPref(Object category, final Context ctx, Class<?> switchCls,
-                                      Class<?> prefCls, final String key, String title,
-                                      String summary, boolean defVal) {
+    private static void updatePrefSummary(Object pref, String summary) {
         try {
-            Object sw = switchCls.getConstructor(Context.class).newInstance(ctx);
-            setPrefMeta(sw, "sl_" + key, title, summary);
-            sw.getClass().getMethod("setChecked", boolean.class)
-                    .invoke(sw, prefs(ctx).getBoolean(key, defVal));
+            pref.getClass().getMethod("setSummary", CharSequence.class).invoke(pref, summary);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void addCheckPref(Object category, final Context ctx, Class<?> checkCls,
+                                     Class<?> prefCls, final String key, String title,
+                                     String summary, boolean defVal) {
+        try {
+            Object cb = checkCls.getConstructor(Context.class).newInstance(ctx);
+            setPrefMeta(cb, "sl_" + key, title, summary);
+            cb.getClass().getMethod("setChecked", boolean.class)
+                    .invoke(cb, prefs(ctx).getBoolean(key, defVal));
             Class<?> listenerCls = Class.forName("androidx.preference.Preference$OnPreferenceChangeListener");
             Object proxy = java.lang.reflect.Proxy.newProxyInstance(
                     listenerCls.getClassLoader(),
@@ -324,14 +434,302 @@ public final class StarlightGlass {
                             prefs(ctx).edit().putBoolean(key, checked).apply();
                             applyGlassIntensity(ctx);
                             refreshToolbarVisuals();
+                            refreshLiveHud();
                             return true;
                         }
                         return true;
                     });
-            sw.getClass().getMethod("setOnPreferenceChangeListener", listenerCls).invoke(sw, proxy);
-            category.getClass().getMethod("addPreference", prefCls).invoke(category, sw);
+            cb.getClass().getMethod("setOnPreferenceChangeListener", listenerCls).invoke(cb, proxy);
+            category.getClass().getMethod("addPreference", prefCls).invoke(category, cb);
         } catch (Throwable t) {
-            Log.w(TAG, "addSwitchPref " + key + ": " + t.getMessage());
+            Log.w(TAG, "addCheckPref " + key + ": " + t.getMessage());
+        }
+    }
+
+    private static void addActionPref(Object category, Context ctx, Class<?> prefCls,
+                                      String key, String title, String summary,
+                                      final PrefClickAction action) {
+        try {
+            final Object pref = prefCls.getConstructor(Context.class).newInstance(ctx);
+            setPrefMeta(pref, key, title, summary);
+            Class<?> clickCls = Class.forName("androidx.preference.Preference$OnPreferenceClickListener");
+            Object proxy = java.lang.reflect.Proxy.newProxyInstance(
+                    clickCls.getClassLoader(),
+                    new Class<?>[]{clickCls},
+                    (p, method, args) -> {
+                        if ("onPreferenceClick".equals(method.getName())) {
+                            action.onClick(pref);
+                            return true;
+                        }
+                        return false;
+                    });
+            pref.getClass().getMethod("setOnPreferenceClickListener", clickCls).invoke(pref, proxy);
+            category.getClass().getMethod("addPreference", prefCls).invoke(category, pref);
+        } catch (Throwable t) {
+            Log.w(TAG, "addActionPref " + key + ": " + t.getMessage());
+        }
+    }
+
+    private static String scaleSummary(Context ctx) {
+        int sc = Math.max(2, Math.min(4, prefs(ctx).getInt(KEY_SCALE, 2)));
+        return sc + "x deterministic GPU/Lanczos3 upscale (max " + (sc >= 3 ? "40 MP" : "24 MP") + ")";
+    }
+
+    private static String sharpenSummary(Context ctx) {
+        float sh = prefs(ctx).getFloat(KEY_SHARPEN, 0.45f);
+        return String.format(Locale.US, "%.2f calibrated edge-gated unsharp (default 0.45)", sh);
+    }
+
+    private static String glassSummary(Context ctx) {
+        int pct = Math.round(prefs(ctx).getFloat(KEY_GLASS, 0.85f) * 100f);
+        return pct + "% ColorOS 17 Living Flow translucency";
+    }
+
+    private static String transportSummary(Context ctx) {
+        String tr = prefs(ctx).getString(KEY_STREAM_TRANSPORT, "lan");
+        if ("online".equalsIgnoreCase(tr)) return "Online Server Only (RTMP / HTTP Push)";
+        if ("dual".equalsIgnoreCase(tr)) return "Dual Mode (Local LAN + Online Relay)";
+        return "Local LAN Only (" + StarlightLiveService.getUrl(ctx) + ")";
+    }
+
+    private static String lanSummary(Context ctx) {
+        SharedPreferences p = prefs(ctx);
+        int port = p.getInt(KEY_PORT, 8080);
+        boolean auth = p.getBoolean(KEY_AUTH, false);
+        String user = p.getString(KEY_USER, "starlight");
+        return "http://" + StarlightLiveService.localIp() + ":" + port + "/ \u00b7 "
+                + (auth ? ("Auth: " + user) : "Open access (no password)");
+    }
+
+    private static String onlineSummary(Context ctx) {
+        String url = prefs(ctx).getString(KEY_ONLINE_URL, "").trim();
+        return url.isEmpty() ? "Tap to set RTMP / HTTP push URL & stream key" : url;
+    }
+
+    private static String qualitySummary(Context ctx) {
+        SharedPreferences p = prefs(ctx);
+        return p.getString(KEY_STREAM_QUALITY, "720p") + " \u00b7 " + p.getInt(KEY_STREAM_FPS, 15) + " FPS";
+    }
+
+    private static String deviceSummary(Context ctx) {
+        String dev = prefs(ctx).getString(KEY_DEVICE_PROFILE, "auto");
+        if ("sweet".equalsIgnoreCase(dev)) return "sweet \u00b7 64 MP UltraPixel profile";
+        if ("sweetin".equalsIgnoreCase(dev)) return "sweetin \u00b7 108 MP UltraPixel profile";
+        return "Auto detect (sweet 64 MP / sweetin 108 MP)";
+    }
+
+    private static void showScalePickerDialog(final Context ctx, final Object pref) {
+        final String[] labels = {"2x (24 MP cap)", "3x (40 MP cap)", "4x (40 MP cap)"};
+        final int[] vals = {2, 3, 4};
+        int cur = Math.max(2, Math.min(4, prefs(ctx).getInt(KEY_SCALE, 2))) - 2;
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("StarUpscale Factor")
+                .setSingleChoiceItems(labels, cur, (d, which) -> {
+                    prefs(ctx).edit().putInt(KEY_SCALE, vals[which]).apply();
+                    updatePrefSummary(pref, scaleSummary(ctx));
+                    d.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static void showSharpenDialog(final Context ctx, final Object pref) {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(ctx, 20), dp(ctx, 14), dp(ctx, 20), dp(ctx, 8));
+        final float initial = prefs(ctx).getFloat(KEY_SHARPEN, 0.45f);
+        final TextView label = new TextView(ctx);
+        label.setText(String.format(Locale.US, "Sharpen: %.2f (recommended 0.45)", initial));
+        box.addView(label);
+        final android.widget.SeekBar bar = new android.widget.SeekBar(ctx);
+        bar.setMax(90); // 0.10 .. 1.00
+        bar.setProgress(Math.max(0, Math.min(90, Math.round((initial - 0.10f) * 100f))));
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar sb, int p, boolean u) {
+                label.setText(String.format(Locale.US, "Sharpen: %.2f (recommended 0.45)", 0.10f + p / 100f));
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {}
+        });
+        box.addView(bar);
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("Edge Sharpen Strength")
+                .setView(box)
+                .setPositiveButton("Save", (d, w) -> {
+                    float val = 0.10f + bar.getProgress() / 100f;
+                    prefs(ctx).edit().putFloat(KEY_SHARPEN, val).apply();
+                    updatePrefSummary(pref, sharpenSummary(ctx));
+                })
+                .setNeutralButton("Reset 0.45", (d, w) -> {
+                    prefs(ctx).edit().putFloat(KEY_SHARPEN, 0.45f).apply();
+                    updatePrefSummary(pref, sharpenSummary(ctx));
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static void showGlassIntensityDialog(final Context ctx, final Object pref) {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(ctx, 20), dp(ctx, 14), dp(ctx, 20), dp(ctx, 8));
+        final float initial = prefs(ctx).getFloat(KEY_GLASS, 0.85f);
+        final TextView label = new TextView(ctx);
+        label.setText("Liquid Glass Intensity: " + Math.round(initial * 100f) + "%");
+        box.addView(label);
+        final android.widget.SeekBar bar = new android.widget.SeekBar(ctx);
+        bar.setMax(85); // 35% .. 120%
+        bar.setProgress(Math.max(0, Math.min(85, Math.round(initial * 100f) - 35)));
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar sb, int p, boolean u) {
+                label.setText("Liquid Glass Intensity: " + (35 + p) + "%");
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {}
+        });
+        box.addView(bar);
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("ColorOS 17 Liquid Glass")
+                .setView(box)
+                .setPositiveButton("Apply", (d, w) -> {
+                    float val = (35 + bar.getProgress()) / 100f;
+                    prefs(ctx).edit().putFloat(KEY_GLASS, val).apply();
+                    applyGlassIntensity(ctx);
+                    updatePrefSummary(pref, glassSummary(ctx));
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static void showTransportDialog(final Context ctx, final Object pref) {
+        final String[] labels = {"Local LAN Only", "Online Server (RTMP/HTTP)", "Dual (LAN + Online)"};
+        final String[] vals = {"lan", "online", "dual"};
+        String cur = prefs(ctx).getString(KEY_STREAM_TRANSPORT, "lan");
+        int idx = "online".equalsIgnoreCase(cur) ? 1 : ("dual".equalsIgnoreCase(cur) ? 2 : 0);
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("Live Stream Transport")
+                .setSingleChoiceItems(labels, idx, (d, which) -> {
+                    prefs(ctx).edit().putString(KEY_STREAM_TRANSPORT, vals[which]).apply();
+                    updatePrefSummary(pref, transportSummary(ctx));
+                    refreshLiveHud();
+                    d.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static void showLanConfigDialog(final Context ctx, final Object pref) {
+        SharedPreferences p = prefs(ctx);
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(ctx, 20), dp(ctx, 12), dp(ctx, 20), dp(ctx, 8));
+        final android.widget.EditText portEd = new android.widget.EditText(ctx);
+        portEd.setHint("Port (1024-65535, default 8080)");
+        portEd.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        portEd.setText(String.valueOf(p.getInt(KEY_PORT, 8080)));
+        final android.widget.EditText userEd = new android.widget.EditText(ctx);
+        userEd.setHint("Username (optional)");
+        userEd.setText(p.getString(KEY_USER, "starlight"));
+        final android.widget.EditText passEd = new android.widget.EditText(ctx);
+        passEd.setHint("Password (leave blank for open access)");
+        passEd.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        passEd.setText(p.getString(KEY_PASS, ""));
+        box.addView(portEd);
+        box.addView(userEd);
+        box.addView(passEd);
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("Local LAN Server & Security")
+                .setView(box)
+                .setPositiveButton("Save", (d, w) -> {
+                    int port = 8080;
+                    try {
+                        port = Math.max(1024, Math.min(65535, Integer.parseInt(portEd.getText().toString().trim())));
+                    } catch (Throwable ignored) {
+                    }
+                    String user = userEd.getText().toString().trim();
+                    String pass = passEd.getText().toString();
+                    prefs(ctx).edit()
+                            .putInt(KEY_PORT, port)
+                            .putString(KEY_USER, user.isEmpty() ? "starlight" : user)
+                            .putString(KEY_PASS, pass)
+                            .putBoolean(KEY_AUTH, !pass.isEmpty())
+                            .apply();
+                    updatePrefSummary(pref, lanSummary(ctx));
+                    refreshLiveHud();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static void showOnlineConfigDialog(final Context ctx, final Object pref) {
+        SharedPreferences p = prefs(ctx);
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(ctx, 20), dp(ctx, 12), dp(ctx, 20), dp(ctx, 8));
+        final android.widget.EditText urlEd = new android.widget.EditText(ctx);
+        urlEd.setHint("rtmp://a.rtmp.youtube.com/live2 or https://...");
+        urlEd.setText(p.getString(KEY_ONLINE_URL, ""));
+        final android.widget.EditText keyEd = new android.widget.EditText(ctx);
+        keyEd.setHint("Stream Key (optional)");
+        keyEd.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        keyEd.setText(p.getString(KEY_ONLINE_KEY, ""));
+        box.addView(urlEd);
+        box.addView(keyEd);
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("Online Server (RTMP / HTTP Push)")
+                .setView(box)
+                .setPositiveButton("Save", (d, w) -> {
+                    prefs(ctx).edit()
+                            .putString(KEY_ONLINE_URL, urlEd.getText().toString().trim())
+                            .putString(KEY_ONLINE_KEY, keyEd.getText().toString().trim())
+                            .apply();
+                    updatePrefSummary(pref, onlineSummary(ctx));
+                    refreshLiveHud();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static void showQualityDialog(final Context ctx, final Object pref) {
+        final String[] labels = {"480p \u00b7 12 FPS (Low Bandwidth)", "720p \u00b7 15 FPS (Balanced)",
+                "720p \u00b7 24 FPS (Smooth)", "1080p \u00b7 24 FPS (High Detail)"};
+        final String[] quals = {"480p", "720p", "720p", "1080p"};
+        final int[] fpsVals = {12, 15, 24, 24};
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("Live Stream Quality")
+                .setItems(labels, (d, which) -> {
+                    prefs(ctx).edit()
+                            .putString(KEY_STREAM_QUALITY, quals[which])
+                            .putInt(KEY_STREAM_FPS, fpsVals[which])
+                            .apply();
+                    updatePrefSummary(pref, qualitySummary(ctx));
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static void showDeviceDialog(final Context ctx, final Object pref) {
+        final String[] labels = {"Auto (sweet / sweetin)", "sweet (Redmi Note 10 Pro \u00b7 64 MP)",
+                "sweetin (Redmi Note 10 Pro Max \u00b7 108 MP)"};
+        final String[] vals = {"auto", "sweet", "sweetin"};
+        String cur = prefs(ctx).getString(KEY_DEVICE_PROFILE, "auto");
+        int idx = "sweet".equalsIgnoreCase(cur) ? 1 : ("sweetin".equalsIgnoreCase(cur) ? 2 : 0);
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("Device Sensor Profile")
+                .setSingleChoiceItems(labels, idx, (d, which) -> {
+                    prefs(ctx).edit().putString(KEY_DEVICE_PROFILE, vals[which]).apply();
+                    updatePrefSummary(pref, deviceSummary(ctx));
+                    d.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static void openDiagnostics(Context ctx) {
+        try {
+            Class<?> diag = Class.forName("com.starlight.camera.debug.CameraDiagnostics");
+            diag.getMethod("showDialog", Context.class).invoke(null, ctx);
+        } catch (Throwable t) {
+            toast(ctx, "MiuiCameraDebug: " + t.getMessage());
         }
     }
 
@@ -735,7 +1133,14 @@ public final class StarlightGlass {
     }
 
     private static boolean isVideoMode(int modeId) {
-        return modeId == MODE_VIDEO || modeId == MODE_MOVIE;
+        return modeId == MODE_VIDEO
+                || modeId == 169 // FastMotion / Time-lapse
+                || modeId == 172 // SlowMotion
+                || modeId == 180 // Pro Video
+                || modeId == 204 // Dual Video
+                || modeId == 209 // Vlog
+                || modeId == MODE_MOVIE
+                || modeId == 214; // Pro Rec / Cinemaster
     }
 
     private static boolean isLiveMode(int modeId) {

@@ -7,18 +7,27 @@ package: com.android.camera
 version_name: 6.1.000360.0
 version_code: 1502307084
 base_version_code: 1502307083
-target_artifact: MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk
+artifact: artifacts/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk
+artifact_sha256: 1a435b9d0d59a6ab0d7bdc90f9423bda0477cf41272d5a6a847fff5b001e9309
+artifact_size_bytes: 161094216
 summary: >
-  Rebuilds Starlight MIUI Camera 6.1 for ColorOS 17 (sweet/sweetin) with native
-  camera-chrome integration (removing the floating viewfinder rail completely):
-  top-bar Star (✦) StarUpscale button beside the Leica badge in photo modes,
-  SR toggle inside the Video submenu, Assist Cam / Friend mode repurposed into
-  native Live Stream mode (Local LAN MJPEG + Online RTMP/HTTP push + expanded
-  Remote Control API), unified Main Camera Settings preference injection,
-  ColorOS 17 Living Flow soft liquid glass with live intensity & Counter Glow,
-  oversharpening fix (2.0f -> 0.45f), 15s stream timeout fix, and automated
-  Android 17 compatibility & safe vendor-only KernelSU module scripts.
+  Full signed compat18 rebuild of Starlight MIUI Camera 6.1 for ColorOS 17 (sweet/sweetin)
+  with zero floating viewfinder overlays: top-bar Star (✦) StarUpscale button beside the
+  Leica badge in photo modes, SR toggle inside the Video submenu across all video modes,
+  Assist Cam / Friend Mode (0xe2) repurposed into native Live Stream mode (Local LAN MJPEG
+  with infinite socket timeout + constant-time Basic Auth + Online RTMP/HTTP push +
+  0.6x-30x Remote Control API), full Main Camera Settings preference injection using native
+  MIUI CheckBoxPreference & dialogs, ColorOS 17 Living Flow soft liquid glass with live
+  intensity & Counter Glow, oversharpening fix (2.0f -> 0.45f), BaseModule.onActive live
+  mode tracking, ActivityBase.onDestroy cleanup, MiuiCameraDebug host collector, and safe
+  vendor-only KernelSU module packaging.
 files:
+  artifacts:
+    - artifacts/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk
+    - artifacts/MiuiCamera-6.1-compat18-glass-vc1502307084-signed.apk.sha256
+  dex:
+    - files/dex/classes8.dex
+    - files/dex/classes9.dex
   sources:
     - files/src/com/starlight/camera/GlassDrawable.java
     - files/src/com/starlight/camera/StarlightGlass.java
@@ -31,7 +40,9 @@ files:
     - files/patches/apktool.version.patch
   scripts:
     - scripts/patch_miui_a17.py
+    - scripts/build_miui_apk.py
     - scripts/build_ksu_vendor_module.py
+    - scripts/collect_debug_logs.sh
     - scripts/align_zip.py
     - scripts/axml_patch.py
     - scripts/axml_vc.py
