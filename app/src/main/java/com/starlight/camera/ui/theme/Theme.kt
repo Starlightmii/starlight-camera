@@ -35,40 +35,67 @@ val JetBrainsMonoFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.SemiBold)
 )
 
+/**
+ * ColorOS 17 "Living Flow" Luminous Soft Glass & Leica Optical Dark Theme Tokens.
+ * Credits: Starlight.
+ */
 object StarlightColors {
-    val PureBlack = Color(0xFF000000)
-    val ObsidianSurface = Color(0xFF14161B)
-    val ElevatedSurface = Color(0xFF1C2029)
-    val GlassSurface = Color(0xA6141926)
-    val GlassBorder = Color(0x52C4D6FF)
-    val GlassHighlight = Color(0x28FFFFFF)
+    val PureBlack = Color(0xFF05070B)
+    val ObsidianSurface = Color(0xFF0B0F17)
+    val ElevatedSurface = Color(0xFF141B27)
+    val GlassSurface = Color(0x9E141D2A)
+    val GlassSurfaceDeep = Color(0xB80A0F18)
+    val GlassBorder = Color(0x3DFFFFFF)
+    val GlassBorderCyan = Color(0x477CE0FF)
+    val GlassHighlight = Color(0x36FFFFFF)
 
+    val LuminousCyan = Color(0xFF7CE0FF)
+    val OnLuminousCyan = Color(0xFF051822)
     val Periwinkle = Color(0xFFB8C9F8)
     val OnPeriwinkle = Color(0xFF0D1B38)
-    val StarlightCyan = Color(0xFF93E5F8)
+    val StarlightCyan = Color(0xFF7CE0FF)
     val OnStarlightCyan = Color(0xFF04202C)
 
-    val TelemetryCpu = Color(0xFF8AB4F8)
-    val TelemetryGpu = Color(0xFF6DD58C)
-    val TelemetryMem = Color(0xFFF5C451)
-    val TelemetryBat = Color(0xFFE6EDF7)
-    val TelemetryFree = Color(0xFFA7B5CC)
+    val LeicaCrimson = Color(0xFFE53935)
+    val ChampagneGold = Color(0xFFF5C77A)
+    val OnChampagneGold = Color(0xFF211706)
 
-    val RecordRed = Color(0xFFFF453A)
-    val DividerSubtle = Color(0xFF262A34)
-    val TextPrimary = Color(0xFFF2F5FA)
-    val TextSecondary = Color(0xFF9BA4B5)
+    val TelemetryCpu = Color(0xFF7CE0FF)
+    val TelemetryGpu = Color(0xFF6DD58C)
+    val TelemetryMem = Color(0xFFF5C77A)
+    val TelemetryBat = Color(0xFFE6EDF7)
+    val TelemetryFree = Color(0xFF9CB0C4)
+
+    val RecordRed = Color(0xFFE53935)
+    val DividerSubtle = Color(0x1EFFFFFF)
+    val TextPrimary = Color(0xFFF2F7FC)
+    val TextSecondary = Color(0xFF9CB0C4)
+
+    fun glassTop(intensity: Float): Color {
+        val a = (0.64f * intensity.coerceIn(0.35f, 1.25f)).coerceIn(0.22f, 0.88f)
+        return Color(0x14 / 255f, 0x1D / 255f, 0x2A / 255f, a)
+    }
+
+    fun glassBottom(intensity: Float): Color {
+        val a = (0.48f * intensity.coerceIn(0.35f, 1.25f)).coerceIn(0.16f, 0.78f)
+        return Color(0x0A / 255f, 0x0F / 255f, 0x18 / 255f, a)
+    }
+
+    fun glassRimTop(intensity: Float): Color {
+        val a = (0.26f * (0.65f + 0.35f * intensity.coerceIn(0.35f, 1.25f))).coerceIn(0.10f, 0.42f)
+        return Color(1f, 1f, 1f, a)
+    }
 }
 
 private val StarlightDarkColorScheme = darkColorScheme(
-    primary = StarlightColors.Periwinkle,
-    onPrimary = StarlightColors.OnPeriwinkle,
-    primaryContainer = Color(0xFF233252),
-    onPrimaryContainer = Color(0xFFDAE4FF),
-    secondary = StarlightColors.StarlightCyan,
-    onSecondary = StarlightColors.OnStarlightCyan,
-    secondaryContainer = Color(0xFF143542),
-    onSecondaryContainer = Color(0xFFC9F4FF),
+    primary = StarlightColors.LuminousCyan,
+    onPrimary = StarlightColors.OnLuminousCyan,
+    primaryContainer = Color(0xFF143140),
+    onPrimaryContainer = Color(0xFFCFF4FF),
+    secondary = StarlightColors.ChampagneGold,
+    onSecondary = StarlightColors.OnChampagneGold,
+    secondaryContainer = Color(0xFF332610),
+    onSecondaryContainer = Color(0xFFFFE5B4),
     tertiary = StarlightColors.TelemetryGpu,
     onTertiary = Color(0xFF072914),
     background = StarlightColors.ObsidianSurface,
@@ -77,9 +104,9 @@ private val StarlightDarkColorScheme = darkColorScheme(
     onSurface = StarlightColors.TextPrimary,
     surfaceVariant = StarlightColors.ElevatedSurface,
     onSurfaceVariant = StarlightColors.TextSecondary,
-    outline = Color(0xFF394152),
+    outline = Color(0xFF334154),
     outlineVariant = StarlightColors.DividerSubtle,
-    error = StarlightColors.RecordRed,
+    error = StarlightColors.LeicaCrimson,
     onError = Color.White
 )
 
@@ -106,8 +133,8 @@ private val StarlightTypography = Typography(
     titleMedium = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp
+        fontSize = 15.5.sp,
+        lineHeight = 21.sp
     ),
     bodyLarge = TextStyle(
         fontFamily = PlusJakartaSansFamily,
@@ -118,8 +145,8 @@ private val StarlightTypography = Typography(
     bodyMedium = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 19.sp
+        fontSize = 12.5.sp,
+        lineHeight = 18.sp
     ),
     labelLarge = TextStyle(
         fontFamily = SpaceGroteskFamily,
@@ -145,8 +172,8 @@ private val StarlightTypography = Typography(
 )
 
 private val StarlightShapes = Shapes(
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(20.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(22.dp),
     large = RoundedCornerShape(28.dp)
 )
 

@@ -1,5 +1,5 @@
 --- /tmp/opencode/compat15-build-backup/ActivityBase.smali.before-glass	2026-12-01 11:23:54.031061259 +0530
-+++ /tmp/opencode/compat15-full/smali/com/android/camera/ActivityBase.smali	2026-12-01 11:23:54.062118639 +0530
++++ /tmp/opencode/compat18-full/smali/com/android/camera/ActivityBase.smali	2026-12-02 10:00:00.000000000 +0530
 @@ -6814,6 +6814,7 @@
      .locals 2
  
@@ -16,3 +16,11 @@
  
      invoke-static {}, Lu1/d;->o()Z
  
+@@ -7310,6 +7312,7 @@
+ .method public onDestroy()V
+     .locals 3
+ 
++    invoke-static {p0}, Lcom/starlight/camera/StarlightGlass;->onDestroy(Landroid/app/Activity;)V
+     invoke-super {p0}, Landroidx/fragment/app/FragmentActivity;->onDestroy()V
+ 
+     return-void

@@ -2,7 +2,15 @@ package com.starlight.camera.ui.screens
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageFormat
+import android.graphics.Rect
+import android.graphics.YuvImage
 import android.os.Build
 import android.util.Log
 import android.view.MotionEvent
@@ -11,8 +19,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FileOutputOptions
@@ -37,7 +47,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,24 +60,22 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Camera
 import androidx.compose.material.icons.rounded.Cameraswitch
-import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.FlashAuto
 import androidx.compose.material.icons.rounded.FlashOff
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.LocalFlorist
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -77,7 +84,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -94,7 +100,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -106,24 +111,40 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.starlight.camera.R
-import com.starlight.camera.ui.components.LiquidGlassQuickDrawer
+import com.starlight.camera.data.LeicaStyle
+import com.starlight.camera.data.VideoFovAlignment
+import com.starlight.camera.data.VideoStabilizationMode
+import com.starlight.camera.ui.components.AssistLiveModeHud
+import com.starlight.camera.ui.components.LiquidGlassModesDrawer
 import com.starlight.camera.ui.components.StarlightRainbowBar
-import com.starlight.camera.ui.components.StarlightUpscaleChip
 import com.starlight.camera.ui.components.TelemetryGlassPill
+import com.starlight.camera.ui.components.TopBarLeicaAndStarPair
+import com.starlight.camera.ui.components.VideoSubmenuTray
+import com.starlight.camera.ui.components.liquidGlassSurface
 import com.starlight.camera.ui.theme.JetBrainsMonoFamily
 import com.starlight.camera.ui.theme.SpaceGroteskFamily
 import com.starlight.camera.ui.theme.StarlightColors
 import com.starlight.camera.viewmodel.CaptureMode
 import com.starlight.camera.viewmodel.FlashOption
-import com.starlight.camera.viewmodel.LensProfile
 import com.starlight.camera.viewmodel.StarlightUiState
 import com.starlight.camera.viewmodel.StarlightViewModel
 import kotlinx.coroutines.delay
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
+/**
+ * Native MIUI Camera 6.1 + ColorOS 17 "Living Flow" Liquid Soft Glass Camera Screen.
+ * Zero floating viewfinder rails:
+ * - Photo/picture modes: compact Star (✦) button sits cleanly beside the top Leica badge.
+ * - Video modes: SR button sits cleanly inside the expandable Video Submenu.
+ * - Live Stream mode: first-class mode (Assist Cam rebuilt) inside the Mode carousel & Modes sheet.
+ * - Main Camera Settings gear controls every Starlight option from one unified screen.
+ * Credits: Starlight.
+ */
 @Composable
 fun CameraScreen(
     viewModel: StarlightViewModel,
@@ -174,7 +195,6 @@ fun CameraScreen(
         }
     }
 
-    // Auto-clear transient toast banners
     LaunchedEffect(state.bannerMessage) {
         if (state.bannerMessage != null) {
             delay(2400L)
@@ -182,7 +202,6 @@ fun CameraScreen(
         }
     }
 
-    var countdownRemaining by remember { mutableIntStateOf(0) }
     var flashShutterOverlay by remember { mutableStateOf(false) }
     var focusTapOffset by remember { mutableStateOf<Offset?>(null) }
 
@@ -195,7 +214,7 @@ fun CameraScreen(
 
     LaunchedEffect(flashShutterOverlay) {
         if (flashShutterOverlay) {
-            delay(120L)
+            delay(110L)
             flashShutterOverlay = false
         }
     }
@@ -206,6 +225,7 @@ fun CameraScreen(
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         }
     }
+    val streamExecutor = remember { Executors.newSingleThreadExecutor() }
 
     var boundCamera by remember { mutableStateOf<Camera?>(null) }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
@@ -213,8 +233,13 @@ fun CameraScreen(
     var activeRecording by remember { mutableStateOf<Recording?>(null) }
     var cameraBindError by remember { mutableStateOf<String?>(null) }
 
-    // Bind CameraX whenever lens facing, mode, or permission changes
-    LaunchedEffect(hasCameraPermission, state.isFrontCamera, state.captureMode) {
+    val bindModeKey = when {
+        state.captureMode.isLiveMode -> "LIVE"
+        state.captureMode.isVideoLike -> "VIDEO"
+        else -> "PHOTO"
+    }
+
+    LaunchedEffect(hasCameraPermission, state.isFrontCamera, bindModeKey, state.videoResolution4k) {
         if (!hasCameraPermission) return@LaunchedEffect
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener({
@@ -243,16 +268,36 @@ fun CameraScreen(
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
                     .build()
 
+                val targetQuality = if (state.videoResolution4k) Quality.UHD else Quality.FHD
                 val recorder = Recorder.Builder()
-                    .setQualitySelector(QualitySelector.from(Quality.FHD))
+                    .setQualitySelector(QualitySelector.from(targetQuality))
                     .build()
                 val vidCap = VideoCapture.withOutput(recorder)
 
+                val analysis = ImageAnalysis.Builder()
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .build().also { analyzer ->
+                        analyzer.setAnalyzer(streamExecutor) { proxy ->
+                            try {
+                                if (viewModel.liveStreamEngine.isRunning()) {
+                                    val quality = viewModel.uiState.value.settings.streamQuality
+                                    val jpeg = imageProxyToJpeg(proxy, quality.maxWidth, quality.jpegQuality)
+                                    if (jpeg != null) {
+                                        viewModel.pushLivePreviewJpeg(jpeg)
+                                    }
+                                }
+                            } catch (_: Throwable) {
+                            } finally {
+                                proxy.close()
+                            }
+                        }
+                    }
+
                 cameraProvider.unbindAll()
-                val camera = if (state.captureMode == CaptureMode.VIDEO) {
-                    cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, vidCap)
-                } else {
-                    cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, imgCap)
+                val camera = when (bindModeKey) {
+                    "VIDEO" -> cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, vidCap)
+                    "LIVE" -> cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, imgCap, analysis)
+                    else -> cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, imgCap)
                 }
                 boundCamera = camera
                 imageCapture = imgCap
@@ -260,7 +305,7 @@ fun CameraScreen(
                 cameraBindError = null
             } catch (t: Throwable) {
                 Log.w("StarlightCamera", "CameraX bind failed: ${t.message}")
-                cameraBindError = "Camera preview unavailable — open Studio to upscale photos"
+                cameraBindError = "Camera preview unavailable — open Studio to run StarUpscale"
             }
         }, ContextCompat.getMainExecutor(context))
     }
@@ -271,10 +316,10 @@ fun CameraScreen(
                 activeRecording?.stop()
             } catch (_: Throwable) {
             }
+            streamExecutor.shutdown()
         }
     }
 
-    // Apply zoom ratio & exposure bias to CameraX
     LaunchedEffect(boundCamera, state.zoomRatio) {
         val cam = boundCamera ?: return@LaunchedEffect
         val zoomState = cam.cameraInfo.zoomState.value
@@ -293,7 +338,6 @@ fun CameraScreen(
         }
     }
 
-    // Apply flash mode to ImageCapture
     LaunchedEffect(imageCapture, state.flashOption) {
         imageCapture?.flashMode = when (state.flashOption) {
             FlashOption.OFF -> ImageCapture.FLASH_MODE_OFF
@@ -305,7 +349,7 @@ fun CameraScreen(
     fun executePhotoCapture() {
         val cap = imageCapture
         if (cap == null) {
-            viewModel.showBanner("Camera not ready yet")
+            viewModel.showBanner("Camera initializing...")
             return
         }
         val outFile = viewModel.createNextCaptureFile(isVideo = false)
@@ -325,6 +369,13 @@ fun CameraScreen(
                 }
             }
         )
+    }
+
+    // Respond to Assist Cam HTTP /control/capture remote triggers
+    LaunchedEffect(state.remoteCaptureTick) {
+        if (state.remoteCaptureTick > 0) {
+            executePhotoCapture()
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -349,9 +400,7 @@ fun CameraScreen(
         }
         activeRecording = pending.start(ContextCompat.getMainExecutor(context)) { event ->
             when (event) {
-                is VideoRecordEvent.Start -> {
-                    viewModel.setRecordingState(true, 0)
-                }
+                is VideoRecordEvent.Start -> viewModel.setRecordingState(true, 0)
                 is VideoRecordEvent.Status -> {
                     val secs = TimeUnit.NANOSECONDS.toSeconds(event.recordingStats.recordedDurationNanos).toInt()
                     viewModel.setRecordingState(true, secs)
@@ -362,22 +411,9 @@ fun CameraScreen(
                     if (!event.hasError()) {
                         viewModel.onVideoCaptured(outFile)
                     } else {
-                        viewModel.showBanner("Video recording error (${event.error})")
+                        viewModel.showBanner("Video error (${event.error})")
                     }
                 }
-            }
-        }
-    }
-
-    // Countdown timer effect before capture
-    LaunchedEffect(countdownRemaining) {
-        if (countdownRemaining > 0) {
-            delay(1000L)
-            if (countdownRemaining == 1) {
-                countdownRemaining = 0
-                executePhotoCapture()
-            } else {
-                countdownRemaining -= 1
             }
         }
     }
@@ -389,7 +425,7 @@ fun CameraScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        // 1. TOP TELEMETRY & QUICK CONTROLS BAR
+        // 1. NATIVE MIUI 6.1 TOP BAR (Leica + Star ✦ in photo modes, Video Submenu trigger in video modes, Live pill in Live mode)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -400,30 +436,32 @@ fun CameraScreen(
                 TelemetryGlassPill(
                     telemetry = state.telemetry,
                     glassEnabled = state.settings.glassUi,
+                    glassIntensity = state.settings.glassIntensity,
                     isProcessingSr = state.isProcessingSr
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
             }
 
-            TopQuickControlsRow(
+            NativeMiuiTopBar(
                 state = state,
                 onCycleFlash = viewModel::cycleFlash,
-                onToggleAwb = viewModel::toggleAwb,
-                onOpenSettings = onOpenSettings,
-                onToggleDrawer = { viewModel.setQuickDrawerOpen(!state.quickDrawerOpen) },
                 onToggleHdr = viewModel::toggleHdrNet,
+                onToggleLeica = viewModel::toggleLeicaStyle,
+                onTapPhotoStar = viewModel::togglePhotoStarUpscale,
+                onHoldPhotoStar = { viewModel.triggerHoldUpscale(forceVideo = false) },
+                onToggleVideoSubmenu = { viewModel.setVideoSubmenuOpen(!state.videoSubmenuOpen) },
                 onToggleGrid = viewModel::toggleGrid,
-                onSelectMacro = { viewModel.setLensProfile(LensProfile.MACRO) }
+                onOpenSettings = onOpenSettings
             )
         }
 
-        // 2. VIEWFINDER CANVAS WITH FLOATING LIQUID GLASS OVERLAYS
+        // 2. CLEAN FULL-BLEED VIEWFINDER (NO FLOATING SIDE RAILS!)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xFF090B10))
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color(0xFF070A10))
         ) {
             if (hasCameraPermission && cameraBindError == null) {
                 AndroidView(
@@ -431,8 +469,7 @@ fun CameraScreen(
                         previewView.setOnTouchListener { view, event ->
                             if (event.action == MotionEvent.ACTION_UP) {
                                 focusTapOffset = Offset(event.x, event.y)
-                                val factory = previewView.meteringPointFactory
-                                val point = factory.createPoint(event.x, event.y)
+                                val point = previewView.meteringPointFactory.createPoint(event.x, event.y)
                                 val action = FocusMeteringAction.Builder(point)
                                     .setAutoCancelDuration(3, TimeUnit.SECONDS)
                                     .build()
@@ -460,43 +497,112 @@ fun CameraScreen(
                 )
             }
 
-            // Optional rule-of-thirds grid overlay
             if (state.gridEnabled) {
                 RuleOfThirdsGrid(modifier = Modifier.fillMaxSize())
             }
 
-            // Leica subtle vignette look
-            if (state.leicaLookEnabled) {
+            // Leica Authentic subtle optical vignette (zero white preview bug!)
+            if (state.captureMode.isPhotoLike && state.settings.leicaStyle == LeicaStyle.AUTHENTIC) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
                             Brush.radialGradient(
-                                colors = listOf(Color.Transparent, Color(0x70000000))
+                                colors = listOf(Color.Transparent, Color(0x52000000))
                             )
                         )
                 )
             }
 
-            // Tap-to-focus reticle
+            // Movie Effects 2.39:1 subtle cinema bars preview
+            if (state.captureMode == CaptureMode.MOVIE_EFFECTS) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(34.dp)
+                        .align(Alignment.TopCenter)
+                        .background(Color(0xCC000000))
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(34.dp)
+                        .align(Alignment.BottomCenter)
+                        .background(Color(0xCC000000))
+                )
+            }
+
+            // Tap-to-focus luminous reticle
             focusTapOffset?.let { tap ->
                 Box(
                     modifier = Modifier
                         .offset { IntOffset((tap.x - 36).roundToInt(), (tap.y - 36).roundToInt()) }
                         .size(72.dp)
-                        .border(1.5.dp, StarlightColors.StarlightCyan, CircleShape)
+                        .border(1.5.dp, StarlightColors.LuminousCyan, CircleShape)
                 )
             }
 
-            // Recording indicator badge
+            // Expandable Video Submenu (contains Video SR toggle — Video modes ONLY!)
+            if (state.captureMode.isVideoLike) {
+                VideoSubmenuTray(
+                    visible = state.videoSubmenuOpen,
+                    state = state,
+                    onToggleResolution = viewModel::toggleVideoResolution,
+                    onToggleFps = viewModel::toggleVideoFps,
+                    onCycleStab = {
+                        val all = VideoStabilizationMode.entries
+                        val next = all[(all.indexOf(state.settings.videoStabilization) + 1) % all.size]
+                        viewModel.setStabilization(next)
+                    },
+                    onToggleFov = {
+                        val next = if (state.settings.videoFovAlignment == VideoFovAlignment.OPLUS_MATCH) {
+                            VideoFovAlignment.NATIVE
+                        } else {
+                            VideoFovAlignment.OPLUS_MATCH
+                        }
+                        viewModel.setVideoFovAlignment(next)
+                    },
+                    onTapVideoSr = viewModel::toggleVideoSr,
+                    onHoldVideoSr = { viewModel.triggerHoldUpscale(forceVideo = true) },
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .widthIn(max = 460.dp)
+                )
+            }
+
+            // Assist Cam -> Live Stream Mode HUD (Live Stream mode ONLY!)
+            if (state.captureMode.isLiveMode) {
+                AssistLiveModeHud(
+                    stats = state.liveStats,
+                    transport = state.settings.streamTransport,
+                    port = state.settings.livePort,
+                    authEnabled = state.settings.liveAuthEnabled,
+                    remoteApiEnabled = state.settings.remoteControlEnabled,
+                    glassEnabled = state.settings.glassUi,
+                    glassIntensity = state.settings.glassIntensity,
+                    onCopyUrl = { url ->
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        cm?.setPrimaryClip(ClipData.newPlainText("Starlight Live URL", url))
+                        viewModel.showBanner("Copied $url")
+                    },
+                    onOpenSettings = onOpenSettings,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .widthIn(max = 460.dp)
+                )
+            }
+
+            // Video Recording badge
             if (state.isRecording) {
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 12.dp)
                         .clip(CircleShape)
-                        .background(Color(0xCC1A0909))
-                        .border(1.dp, StarlightColors.RecordRed, CircleShape)
+                        .background(Color(0xD91A0909))
+                        .border(1.dp, StarlightColors.LeicaCrimson, CircleShape)
                         .padding(horizontal = 12.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -505,7 +611,7 @@ fun CameraScreen(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(StarlightColors.RecordRed)
+                            .background(StarlightColors.LeicaCrimson)
                     )
                     Text(
                         text = String.format(
@@ -522,7 +628,7 @@ fun CameraScreen(
                 }
             }
 
-            // Transient Starlight toast banner / SR status pill
+            // Slim luminous status toast pill
             val activeNotice = state.srStatusText ?: state.bannerMessage
             androidx.compose.animation.AnimatedVisibility(
                 visible = activeNotice != null,
@@ -530,354 +636,344 @@ fun CameraScreen(
                 exit = fadeOut(),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = if (state.isRecording) 48.dp else 14.dp)
+                    .padding(top = if (state.captureMode.isLiveMode || state.videoSubmenuOpen) 118.dp else 14.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(Color(0xCC111622))
-                        .border(1.dp, StarlightColors.GlassBorder, CircleShape)
+                        .liquidGlassSurface(
+                            enabled = state.settings.glassUi,
+                            intensity = state.settings.glassIntensity,
+                            shape = CircleShape
+                        )
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text(
                         text = activeNotice.orEmpty(),
                         fontFamily = SpaceGroteskFamily,
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = StarlightColors.TextPrimary
                     )
                 }
             }
 
-            // Countdown display
-            if (countdownRemaining > 0) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "$countdownRemaining",
-                        fontFamily = SpaceGroteskFamily,
-                        fontSize = 84.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White.copy(alpha = 0.9f)
-                    )
-                }
-            }
-
-            // Left Vertical Controls + Circular Starlight Upscale Chip
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 10.dp, bottom = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (state.captureMode != CaptureMode.VIDEO) {
-                    LeftGlassStack(
-                        state = state,
-                        onToggleHdr = viewModel::toggleHdrNet,
-                        onToggleLeica = viewModel::toggleLeicaLook,
-                        onTogglePro = viewModel::toggleProExposure,
-                        onToggleLib = viewModel::toggleLibProfile,
-                        onToggleRes = viewModel::toggleHighRes
-                    )
-                }
-                if (state.settings.showUpscaleButton) {
-                    val isVideo = state.captureMode == CaptureMode.VIDEO
-                    StarlightUpscaleChip(
-                        enabled = if (isVideo) state.settings.autoUpscaleVideo else state.settings.autoUpscalePhoto,
-                        isVideoMode = isVideo,
-                        scaleFactor = state.settings.upscaleScale,
-                        isProcessing = state.isProcessingSr,
-                        glassEnabled = state.settings.glassUi,
-                        onTap = viewModel::toggleUpscaleChip,
-                        onHold = viewModel::triggerHoldUpscale
-                    )
-                }
-            }
-
-            // Right Vertical Lens / Profile Stack (B&W, Macro, DSLR, Wide, 108MP)
-            RightLensStack(
-                selected = state.lensProfile,
-                glassEnabled = state.settings.glassUi,
-                onSelect = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    viewModel.setLensProfile(it)
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 10.dp, bottom = 16.dp)
-            )
-
-            // PRO Exposure Compensation Slider
+            // Pro mode EV compensation slider
             androidx.compose.animation.AnimatedVisibility(
                 visible = state.proExposureVisible,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 58.dp, start = 76.dp, end = 76.dp)
+                    .padding(bottom = 60.dp, start = 48.dp, end = 48.dp)
             ) {
                 Row(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(Color(0xCC121622))
-                        .border(1.dp, StarlightColors.GlassBorder, CircleShape)
-                        .padding(horizontal = 12.dp, vertical = 2.dp),
+                        .liquidGlassSurface(
+                            enabled = state.settings.glassUi,
+                            intensity = state.settings.glassIntensity,
+                            shape = CircleShape
+                        )
+                        .padding(horizontal = 14.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "EV ${if (state.exposureIndex > 0) "+" else ""}${state.exposureIndex}",
                         fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        color = StarlightColors.Periwinkle
+                        fontSize = 10.5.sp,
+                        color = StarlightColors.LuminousCyan
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(8.dp))
                     Slider(
                         value = state.exposureIndex.toFloat(),
                         onValueChange = { viewModel.setExposureIndex(it.roundToInt()) },
                         valueRange = -6f..6f,
                         colors = SliderDefaults.colors(
-                            thumbColor = StarlightColors.Periwinkle,
-                            activeTrackColor = StarlightColors.StarlightCyan
+                            thumbColor = StarlightColors.LuminousCyan,
+                            activeTrackColor = StarlightColors.LuminousCyan
                         ),
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
 
-            // Bottom Center Zoom Pill (0.6 · 1 · 2× · 5)
+            // Bottom Center Zoom Pill (0.6× · 1× · 2× · 5×)
             ZoomPillSelector(
                 currentZoom = state.zoomRatio,
                 glassEnabled = state.settings.glassUi,
+                glassIntensity = state.settings.glassIntensity,
                 onSelectZoom = viewModel::setZoomRatio,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 14.dp)
             )
 
-            // Expandable Liquid Glass Quick Controls Drawer
-            LiquidGlassQuickDrawer(
-                visible = state.quickDrawerOpen,
-                state = state,
-                onDismiss = { viewModel.setQuickDrawerOpen(false) },
-                onToggleOverlay = {
-                    viewModel.updateSettings { it.copy(cpuGpuOverlay = !it.cpuGpuOverlay) }
-                },
-                onCycleStab = {
-                    val modes = com.starlight.camera.data.VideoStabilizationMode.entries
-                    val next = modes[(modes.indexOf(state.settings.videoStabilization) + 1) % modes.size]
-                    viewModel.setStabilization(next)
-                },
-                onToggleHdr = viewModel::toggleHdrNet,
-                onCycleFlash = viewModel::cycleFlash,
-                onCycleTimer = viewModel::cycleTimer,
-                onOpenSettings = {
-                    viewModel.setQuickDrawerOpen(false)
-                    onOpenSettings()
-                },
-                onSelectLens = {
-                    viewModel.setLensProfile(it)
-                    viewModel.setQuickDrawerOpen(false)
-                },
-                onSelectZoom = {
-                    viewModel.setZoomRatio(it)
-                    viewModel.setQuickDrawerOpen(false)
-                },
+            // ColorOS 17 Liquid Glass Camera Modes Drawer (Supermoon, Movie Effects, Live Stream, 108MP, etc.)
+            LiquidGlassModesDrawer(
+                visible = state.modesDrawerOpen,
+                selectedMode = state.captureMode,
+                highResLabel = state.settings.deviceProfile.highResLabel,
+                glassEnabled = state.settings.glassUi,
+                glassIntensity = state.settings.glassIntensity,
+                onSelectMode = viewModel::setCaptureMode,
+                onDismiss = { viewModel.setModesDrawerOpen(false) },
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
+                    .align(Alignment.BottomCenter)
                     .padding(12.dp)
-                    .widthIn(max = 460.dp)
+                    .widthIn(max = 520.dp)
             )
 
-            // Crisp shutter flash animation
             if (flashShutterOverlay) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.White.copy(alpha = 0.45f))
+                        .background(Color.White.copy(alpha = 0.42f))
                 )
             }
         }
 
-        // 3. BOTTOM SHUTTER DOCK, MODE SWITCHER & RAINBOW PROCESSING BAR
+        // 3. BOTTOM SHUTTER DOCK, NATIVE MODE CAROUSEL & SLIM PROCESSING BAR
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(StarlightColors.PureBlack)
-                .padding(top = 14.dp, bottom = 6.dp),
+                .padding(top = 12.dp, bottom = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            PrimaryModeStrip(
+                selectedMode = state.captureMode,
+                highResLabel = state.settings.deviceProfile.highResLabel,
+                modesDrawerOpen = state.modesDrawerOpen,
+                onSelectMode = viewModel::setCaptureMode,
+                onToggleMore = { viewModel.setModesDrawerOpen(!state.modesDrawerOpen) }
+            )
+
+            Spacer(Modifier.height(14.dp))
+
             ShutterDockRow(
-                isVideoMode = state.captureMode == CaptureMode.VIDEO,
+                mode = state.captureMode,
                 isRecording = state.isRecording,
+                isLiveStreaming = state.liveStats.isLive,
                 latestThumbnail = state.mediaItems.firstOrNull()?.file,
                 isProcessingSr = state.isProcessingSr,
+                glassEnabled = state.settings.glassUi,
+                glassIntensity = state.settings.glassIntensity,
                 onSwitchCamera = viewModel::toggleFrontCamera,
                 onShutterClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    if (state.captureMode == CaptureMode.VIDEO) {
-                        toggleVideoRecording()
-                    } else if (state.timerSeconds > 0 && countdownRemaining == 0) {
-                        countdownRemaining = state.timerSeconds
-                    } else {
-                        executePhotoCapture()
+                    when {
+                        state.captureMode.isLiveMode -> viewModel.toggleLiveStream()
+                        state.captureMode.isVideoLike -> toggleVideoRecording()
+                        else -> executePhotoCapture()
                     }
                 },
                 onOpenStudio = onOpenStudio
             )
 
-            Spacer(Modifier.height(14.dp))
-
-            ModeSwitcherRow(
-                selectedMode = state.captureMode,
-                onSelectMode = viewModel::setCaptureMode,
-                onOpenStudio = onOpenStudio
-            )
-
             Spacer(Modifier.height(8.dp))
 
-            // Authentic StarlightProcessingBar custom Java View at the very bottom
             StarlightRainbowBar(
                 isRunning = state.isProcessingSr,
                 progress = state.srProgress,
-                modifier = Modifier.padding(horizontal = 20.dp)
+                modifier = Modifier.padding(horizontal = 24.dp)
             )
         }
     }
 }
 
 @Composable
-private fun TopQuickControlsRow(
+private fun NativeMiuiTopBar(
     state: StarlightUiState,
     onCycleFlash: () -> Unit,
-    onToggleAwb: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onToggleDrawer: () -> Unit,
     onToggleHdr: () -> Unit,
+    onToggleLeica: () -> Unit,
+    onTapPhotoStar: () -> Unit,
+    onHoldPhotoStar: () -> Unit,
+    onToggleVideoSubmenu: () -> Unit,
     onToggleGrid: () -> Unit,
-    onSelectMacro: () -> Unit
+    onOpenSettings: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TopCircleBadge(
-            active = state.flashOption != FlashOption.OFF,
-            onClick = onCycleFlash,
-            tag = "top_flash_button"
-        ) {
-            val icon = when (state.flashOption) {
-                FlashOption.OFF -> Icons.Rounded.FlashOff
-                FlashOption.AUTO -> Icons.Rounded.FlashAuto
-                FlashOption.ON -> Icons.Rounded.FlashOn
-            }
-            Icon(
-                imageVector = icon,
-                contentDescription = stringResource(R.string.cd_flash),
-                tint = if (state.flashOption != FlashOption.OFF) StarlightColors.OnPeriwinkle else Color.White,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-
-        TopCircleBadge(
-            active = state.awbEnabled,
-            onClick = onToggleAwb,
-            tag = "top_awb_button"
-        ) {
-            Text(
-                text = "AWB",
-                fontFamily = SpaceGroteskFamily,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (state.awbEnabled) StarlightColors.OnPeriwinkle else Color.White
-            )
-        }
-
-        // Center pill: Settings gear + Liquid Glass drawer arrow (matches ui-camera.jpg)
+        // Left: Flash + HDR
         Row(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(if (state.settings.glassUi) Color(0xFF1F2430) else Color(0xFF1A1C22))
-                .border(1.dp, StarlightColors.GlassBorder.copy(alpha = 0.5f), CircleShape),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            IconButton(
+            TopBarCircleButton(
+                active = state.flashOption != FlashOption.OFF,
+                glassEnabled = state.settings.glassUi,
+                glassIntensity = state.settings.glassIntensity,
+                onClick = onCycleFlash,
+                tag = "top_flash_button"
+            ) {
+                val icon = when (state.flashOption) {
+                    FlashOption.OFF -> Icons.Rounded.FlashOff
+                    FlashOption.AUTO -> Icons.Rounded.FlashAuto
+                    FlashOption.ON -> Icons.Rounded.FlashOn
+                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = stringResource(R.string.cd_flash),
+                    tint = if (state.flashOption != FlashOption.OFF) StarlightColors.OnLuminousCyan else Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            TopBarCircleButton(
+                active = state.hdrNetEnabled,
+                glassEnabled = state.settings.glassUi,
+                glassIntensity = state.settings.glassIntensity,
+                onClick = onToggleHdr,
+                tag = "top_hdr_button"
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.WbSunny,
+                    contentDescription = stringResource(R.string.cd_hdr),
+                    tint = if (state.hdrNetEnabled) StarlightColors.OnLuminousCyan else Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        // Center: Mode-native control group
+        when {
+            state.captureMode.isPhotoLike -> {
+                TopBarLeicaAndStarPair(
+                    leicaStyle = state.settings.leicaStyle,
+                    showStarButton = state.settings.showUpscaleButton,
+                    starAutoEnabled = state.settings.autoUpscalePhoto,
+                    scaleFactor = state.settings.upscaleScale,
+                    glassEnabled = state.settings.glassUi,
+                    glassIntensity = state.settings.glassIntensity,
+                    counterGlow = state.settings.luminousCounterGlow,
+                    springMotion = state.settings.fluidSpringMotion,
+                    onToggleLeica = onToggleLeica,
+                    onTapStar = onTapPhotoStar,
+                    onHoldStar = onHoldPhotoStar
+                )
+            }
+
+            state.captureMode.isVideoLike -> {
+                Row(
+                    modifier = Modifier
+                        .testTag("video_submenu_toggle_button")
+                        .height(36.dp)
+                        .liquidGlassSurface(
+                            enabled = state.settings.glassUi,
+                            intensity = state.settings.glassIntensity,
+                            shape = CircleShape,
+                            accentBorder = if (state.settings.autoUpscaleVideo) StarlightColors.LuminousCyan else StarlightColors.GlassBorder
+                        )
+                        .clickable(onClick = onToggleVideoSubmenu)
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "${if (state.videoResolution4k) "4K" else "1080p"} · ${state.videoFps}",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = StarlightColors.TextPrimary
+                    )
+                    if (state.settings.autoUpscaleVideo && !state.settings.potatoMode) {
+                        Text(
+                            text = "SR",
+                            fontFamily = SpaceGroteskFamily,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = StarlightColors.LuminousCyan
+                        )
+                    }
+                    Icon(
+                        imageVector = if (state.videoSubmenuOpen) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = stringResource(R.string.cd_video_submenu),
+                        tint = StarlightColors.LuminousCyan,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            else -> {
+                // Live Stream Mode top indicator
+                Row(
+                    modifier = Modifier
+                        .height(36.dp)
+                        .liquidGlassSurface(
+                            enabled = state.settings.glassUi,
+                            intensity = state.settings.glassIntensity,
+                            shape = CircleShape,
+                            accentBorder = StarlightColors.LeicaCrimson
+                        )
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Sensors,
+                        contentDescription = null,
+                        tint = if (state.liveStats.isLive) StarlightColors.LeicaCrimson else StarlightColors.LuminousCyan,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = if (state.liveStats.isLive) "ON AIR" else "ASSIST LIVE",
+                        fontFamily = SpaceGroteskFamily,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = StarlightColors.TextPrimary
+                    )
+                }
+            }
+        }
+
+        // Right: Grid + Main Camera Settings gear (unified hub for everything)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TopBarCircleButton(
+                active = state.gridEnabled,
+                glassEnabled = state.settings.glassUi,
+                glassIntensity = state.settings.glassIntensity,
+                onClick = onToggleGrid,
+                tag = "top_grid_button"
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.GridOn,
+                    contentDescription = "Toggle grid",
+                    tint = if (state.gridEnabled) StarlightColors.OnLuminousCyan else Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            TopBarCircleButton(
+                active = false,
+                glassEnabled = state.settings.glassUi,
+                glassIntensity = state.settings.glassIntensity,
                 onClick = onOpenSettings,
-                modifier = Modifier
-                    .testTag("settings_button")
-                    .size(44.dp)
+                tag = "settings_button"
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Settings,
                     contentDescription = stringResource(R.string.cd_settings),
                     tint = Color.White,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(19.dp)
                 )
             }
-            IconButton(
-                onClick = onToggleDrawer,
-                modifier = Modifier
-                    .testTag("quick_drawer_button")
-                    .size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = stringResource(R.string.cd_quick_drawer),
-                    tint = StarlightColors.Periwinkle,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-
-        TopCircleBadge(
-            active = state.hdrNetEnabled,
-            onClick = onToggleHdr,
-            tag = "top_hdr_button"
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.WbSunny,
-                contentDescription = "Toggle HDR+",
-                tint = if (state.hdrNetEnabled) StarlightColors.OnPeriwinkle else Color.White,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-
-        TopCircleBadge(
-            active = state.gridEnabled,
-            onClick = onToggleGrid,
-            tag = "top_grid_button"
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.GridOn,
-                contentDescription = "Toggle composition grid",
-                tint = if (state.gridEnabled) StarlightColors.OnPeriwinkle else Color.White,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-
-        TopCircleBadge(
-            active = state.lensProfile == LensProfile.MACRO,
-            onClick = onSelectMacro,
-            tag = "top_macro_button"
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.LocalFlorist,
-                contentDescription = "Macro focus preset",
-                tint = if (state.lensProfile == LensProfile.MACRO) StarlightColors.OnPeriwinkle else Color.White,
-                modifier = Modifier.size(18.dp)
-            )
         }
     }
 }
 
 @Composable
-private fun TopCircleBadge(
+private fun TopBarCircleButton(
     active: Boolean,
+    glassEnabled: Boolean,
+    glassIntensity: Float,
     onClick: () -> Unit,
     tag: String,
     content: @Composable () -> Unit
@@ -887,7 +983,17 @@ private fun TopCircleBadge(
             .testTag(tag)
             .size(36.dp)
             .clip(CircleShape)
-            .background(if (active) StarlightColors.Periwinkle else Color(0xFF1D212B))
+            .then(
+                if (active) {
+                    Modifier.background(StarlightColors.LuminousCyan)
+                } else {
+                    Modifier.liquidGlassSurface(
+                        enabled = glassEnabled,
+                        intensity = glassIntensity,
+                        shape = CircleShape
+                    )
+                }
+            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -896,85 +1002,88 @@ private fun TopCircleBadge(
 }
 
 @Composable
-private fun LeftGlassStack(
-    state: StarlightUiState,
-    onToggleHdr: () -> Unit,
-    onToggleLeica: () -> Unit,
-    onTogglePro: () -> Unit,
-    onToggleLib: () -> Unit,
-    onToggleRes: () -> Unit
+private fun PrimaryModeStrip(
+    selectedMode: CaptureMode,
+    highResLabel: String,
+    modesDrawerOpen: Boolean,
+    onSelectMode: (CaptureMode) -> Unit,
+    onToggleMore: () -> Unit
 ) {
-    Column(
+    val primaryModes = listOf(
+        CaptureMode.PRO,
+        CaptureMode.PORTRAIT,
+        CaptureMode.PHOTO,
+        CaptureMode.VIDEO,
+        CaptureMode.LIVE_STREAM
+    )
+    val isExtraSelected = !selectedMode.inPrimaryStrip
+    Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(if (state.settings.glassUi) StarlightColors.GlassSurface else Color(0xCC16181F))
-            .border(1.dp, StarlightColors.GlassBorder.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
-            .padding(vertical = 4.dp, horizontal = 3.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        StackPillItem("HDR+\nNET", state.hdrNetEnabled, onToggleHdr, tag = "stack_hdr_button")
-        StackPillItem("Leica", state.leicaLookEnabled, onToggleLeica, italic = true, tag = "stack_leica_button")
-        StackPillItem("PRO", state.proExposureVisible, onTogglePro, tag = "stack_pro_button")
-        StackPillItem("LIB", state.libProfileActive, onToggleLib, tag = "stack_lib_button")
-        StackPillItem("RES", state.highResActive, onToggleRes, tag = "stack_res_button")
-    }
-}
+        primaryModes.forEach { mode ->
+            val selected = selectedMode == mode && !modesDrawerOpen
+            Column(
+                modifier = Modifier
+                    .testTag("mode_tab_${mode.name.lowercase()}")
+                    .clip(CircleShape)
+                    .clickable { onSelectMode(mode) }
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = mode.label,
+                    fontFamily = SpaceGroteskFamily,
+                    fontSize = 12.5.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = when {
+                        selected && mode.isLiveMode -> StarlightColors.LeicaCrimson
+                        selected -> StarlightColors.ChampagneGold
+                        else -> StarlightColors.TextSecondary
+                    }
+                )
+                Spacer(Modifier.height(3.dp))
+                Box(
+                    modifier = Modifier
+                        .size(if (selected) 5.dp else 0.dp)
+                        .clip(CircleShape)
+                        .background(if (mode.isLiveMode) StarlightColors.LeicaCrimson else StarlightColors.ChampagneGold)
+                )
+            }
+        }
 
-@Composable
-private fun RightLensStack(
-    selected: LensProfile,
-    glassEnabled: Boolean,
-    onSelect: (LensProfile) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(if (glassEnabled) StarlightColors.GlassSurface else Color(0xCC16181F))
-            .border(1.dp, StarlightColors.GlassBorder.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
-            .padding(vertical = 4.dp, horizontal = 3.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        LensProfile.entries.forEach { profile ->
-            StackPillItem(
-                label = profile.label,
-                active = selected == profile,
-                onClick = { onSelect(profile) },
-                tag = "lens_${profile.name.lowercase(Locale.US)}_button"
+        // More Modes drawer trigger (Supermoon, Movie Effects, 108MP/64MP, Street, Vlog, etc.)
+        val moreLabel = if (isExtraSelected) {
+            if (selectedMode == CaptureMode.ULTRA_RES) highResLabel else selectedMode.label
+        } else {
+            stringResource(R.string.mode_more)
+        }
+        Column(
+            modifier = Modifier
+                .testTag("mode_tab_more")
+                .clip(CircleShape)
+                .clickable(onClick = onToggleMore)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = moreLabel,
+                fontFamily = SpaceGroteskFamily,
+                fontSize = 12.5.sp,
+                fontWeight = if (modesDrawerOpen || isExtraSelected) FontWeight.Bold else FontWeight.Medium,
+                color = if (modesDrawerOpen || isExtraSelected) StarlightColors.LuminousCyan else StarlightColors.TextSecondary
+            )
+            Spacer(Modifier.height(3.dp))
+            Box(
+                modifier = Modifier
+                    .size(if (modesDrawerOpen || isExtraSelected) 5.dp else 0.dp)
+                    .clip(CircleShape)
+                    .background(StarlightColors.LuminousCyan)
             )
         }
-    }
-}
-
-@Composable
-private fun StackPillItem(
-    label: String,
-    active: Boolean,
-    onClick: () -> Unit,
-    italic: Boolean = false,
-    tag: String
-) {
-    Box(
-        modifier = Modifier
-            .testTag(tag)
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(if (active) StarlightColors.Periwinkle else Color.Transparent)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            fontFamily = SpaceGroteskFamily,
-            fontSize = 9.5.sp,
-            lineHeight = 10.5.sp,
-            fontWeight = FontWeight.Bold,
-            fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
-            color = if (active) StarlightColors.OnPeriwinkle else Color.White,
-            textAlign = TextAlign.Center
-        )
     }
 }
 
@@ -982,15 +1091,18 @@ private fun StackPillItem(
 private fun ZoomPillSelector(
     currentZoom: Float,
     glassEnabled: Boolean,
+    glassIntensity: Float,
     onSelectZoom: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val stops = listOf(0.6f, 1.0f, 2.0f, 5.0f)
     Row(
         modifier = modifier
-            .clip(CircleShape)
-            .background(if (glassEnabled) StarlightColors.GlassSurface else Color(0xCC1A1D24))
-            .border(1.dp, StarlightColors.GlassBorder.copy(alpha = 0.45f), CircleShape)
+            .liquidGlassSurface(
+                enabled = glassEnabled,
+                intensity = glassIntensity,
+                shape = CircleShape
+            )
             .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -998,7 +1110,7 @@ private fun ZoomPillSelector(
         stops.forEach { stop ->
             val selected = kotlin.math.abs(currentZoom - stop) < 0.25f
             val text = when {
-                stop == 0.6f -> ".6"
+                stop == 0.6f -> if (selected) ".6×" else ".6"
                 selected -> "${stop.toInt()}×"
                 else -> "${stop.toInt()}"
             }
@@ -1007,7 +1119,7 @@ private fun ZoomPillSelector(
                     .testTag("zoom_${stop}_button")
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(if (selected) Color(0x805C6B8A) else Color.Transparent)
+                    .background(if (selected) Color(0x477CE0FF) else Color.Transparent)
                     .clickable { onSelectZoom(stop) },
                 contentAlignment = Alignment.Center
             ) {
@@ -1016,7 +1128,7 @@ private fun ZoomPillSelector(
                     fontFamily = SpaceGroteskFamily,
                     fontSize = 11.5.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    color = Color.White
+                    color = if (selected) StarlightColors.ChampagneGold else Color.White
                 )
             }
         }
@@ -1025,17 +1137,20 @@ private fun ZoomPillSelector(
 
 @Composable
 private fun ShutterDockRow(
-    isVideoMode: Boolean,
+    mode: CaptureMode,
     isRecording: Boolean,
+    isLiveStreaming: Boolean,
     latestThumbnail: File?,
     isProcessingSr: Boolean,
+    glassEnabled: Boolean,
+    glassIntensity: Float,
     onSwitchCamera: () -> Unit,
     onShutterClick: () -> Unit,
     onOpenStudio: () -> Unit
 ) {
     val shutterScale by animateFloatAsState(
-        targetValue = if (isRecording) 0.92f else 1.0f,
-        animationSpec = spring(dampingRatio = 0.6f),
+        targetValue = if (isRecording || isLiveStreaming) 0.93f else 1.0f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = 380f),
         label = "shutterScale"
     )
 
@@ -1046,58 +1161,99 @@ private fun ShutterDockRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Switch camera
+        // Gallery / Starlight Studio Thumbnail
         Box(
             modifier = Modifier
-                .testTag("switch_camera_button")
-                .size(54.dp)
+                .testTag("gallery_studio_button")
+                .size(52.dp)
                 .clip(CircleShape)
-                .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape)
-                .clickable(onClick = onSwitchCamera),
+                .liquidGlassSurface(
+                    enabled = glassEnabled,
+                    intensity = glassIntensity,
+                    shape = CircleShape,
+                    accentBorder = if (isProcessingSr) StarlightColors.LuminousCyan else StarlightColors.GlassBorder
+                )
+                .clickable(onClick = onOpenStudio),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Cameraswitch,
-                contentDescription = stringResource(R.string.cd_switch_camera),
-                tint = Color.White,
-                modifier = Modifier.size(26.dp)
-            )
+            if (latestThumbnail != null && latestThumbnail.exists()) {
+                AsyncImage(
+                    model = latestThumbnail,
+                    contentDescription = stringResource(R.string.cd_gallery_preview),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.PhotoLibrary,
+                    contentDescription = stringResource(R.string.cd_gallery_preview),
+                    tint = StarlightColors.TextPrimary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
 
-        // Main Shutter / Video Record Button
+        // Main Shutter / Video / Go Live Button
         Box(
             modifier = Modifier
                 .testTag("shutter_button")
-                .size(78.dp)
+                .size(76.dp)
                 .scale(shutterScale)
                 .clip(CircleShape)
-                .border(3.5.dp, Color.White, CircleShape)
+                .border(
+                    width = 3.5.dp,
+                    color = when {
+                        mode.isLiveMode && isLiveStreaming -> StarlightColors.LeicaCrimson
+                        mode.isLiveMode -> StarlightColors.LuminousCyan
+                        else -> Color.White
+                    },
+                    shape = CircleShape
+                )
                 .clickable(onClick = onShutterClick),
             contentAlignment = Alignment.Center
         ) {
             when {
-                isRecording -> {
+                isRecording || isLiveStreaming -> {
                     Box(
                         modifier = Modifier
                             .size(30.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(StarlightColors.RecordRed),
+                            .background(StarlightColors.LeicaCrimson),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Stop,
-                            contentDescription = stringResource(R.string.cd_shutter_video_stop),
+                            contentDescription = if (mode.isLiveMode) stringResource(R.string.cd_shutter_live_stop)
+                            else stringResource(R.string.cd_shutter_video_stop),
                             tint = Color.White,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
-                isVideoMode -> {
+                mode.isLiveMode -> {
                     Box(
                         modifier = Modifier
-                            .size(24.dp)
+                            .size(62.dp)
                             .clip(CircleShape)
-                            .background(StarlightColors.RecordRed)
+                            .background(StarlightColors.LeicaCrimson),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "LIVE",
+                            fontFamily = SpaceGroteskFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            letterSpacing = 1.sp,
+                            color = Color.White
+                        )
+                    }
+                }
+                mode.isVideoLike -> {
+                    Box(
+                        modifier = Modifier
+                            .size(60.dp)
+                            .clip(CircleShape)
+                            .background(StarlightColors.LeicaCrimson)
                     )
                 }
                 else -> {
@@ -1111,90 +1267,24 @@ private fun ShutterDockRow(
             }
         }
 
-        // Preview Thumbnail / Studio Entry
+        // Switch Front/Rear Camera
         Box(
             modifier = Modifier
-                .testTag("gallery_thumbnail_button")
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF1A1F2B))
-                .border(
-                    width = if (isProcessingSr) 2.5.dp else 2.dp,
-                    color = if (isProcessingSr) StarlightColors.StarlightCyan else StarlightColors.Periwinkle,
+                .testTag("switch_camera_button")
+                .size(52.dp)
+                .liquidGlassSurface(
+                    enabled = glassEnabled,
+                    intensity = glassIntensity,
                     shape = CircleShape
                 )
-                .clickable(onClick = onOpenStudio),
+                .clickable(onClick = onSwitchCamera),
             contentAlignment = Alignment.Center
         ) {
-            if (latestThumbnail != null) {
-                AsyncImage(
-                    model = latestThumbnail,
-                    contentDescription = stringResource(R.string.cd_gallery_preview),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Rounded.PhotoLibrary,
-                    contentDescription = stringResource(R.string.cd_gallery_preview),
-                    tint = StarlightColors.Periwinkle,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ModeSwitcherRow(
-    selectedMode: CaptureMode,
-    onSelectMode: (CaptureMode) -> Unit,
-    onOpenStudio: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        CaptureMode.entries.forEach { mode ->
-            val selected = mode == selectedMode
-            Box(
-                modifier = Modifier
-                    .testTag("mode_${mode.name.lowercase(Locale.US)}_tab")
-                    .clip(CircleShape)
-                    .background(if (selected) StarlightColors.Periwinkle else Color.Transparent)
-                    .clickable { onSelectMode(mode) }
-                    .padding(horizontal = 13.dp, vertical = 7.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = mode.label,
-                    fontFamily = SpaceGroteskFamily,
-                    fontSize = 13.sp,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (selected) StarlightColors.OnPeriwinkle else Color.White.copy(alpha = 0.85f),
-                    maxLines = 1
-                )
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .testTag("mode_studio_tab")
-                .clip(CircleShape)
-                .clickable(onClick = onOpenStudio)
-                .padding(horizontal = 12.dp, vertical = 7.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = stringResource(R.string.mode_studio),
-                fontFamily = SpaceGroteskFamily,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = StarlightColors.StarlightCyan,
-                maxLines = 1
+            Icon(
+                imageVector = Icons.Rounded.Cameraswitch,
+                contentDescription = stringResource(R.string.cd_switch_camera),
+                tint = Color.White,
+                modifier = Modifier.size(24.dp)
             )
         }
     }
@@ -1203,13 +1293,13 @@ private fun ModeSwitcherRow(
 @Composable
 private fun RuleOfThirdsGrid(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
-        val color = Color.White.copy(alpha = 0.25f)
+        val lineColor = Color.White.copy(alpha = 0.24f)
         val thirdW = size.width / 3f
         val thirdH = size.height / 3f
-        drawLine(color, Offset(thirdW, 0f), Offset(thirdW, size.height), strokeWidth = 1f)
-        drawLine(color, Offset(thirdW * 2f, 0f), Offset(thirdW * 2f, size.height), strokeWidth = 1f)
-        drawLine(color, Offset(0f, thirdH), Offset(size.width, thirdH), strokeWidth = 1f)
-        drawLine(color, Offset(0f, thirdH * 2f), Offset(size.width, thirdH * 2f), strokeWidth = 1f)
+        drawLine(lineColor, Offset(thirdW, 0f), Offset(thirdW, size.height), strokeWidth = 1f)
+        drawLine(lineColor, Offset(thirdW * 2f, 0f), Offset(thirdW * 2f, size.height), strokeWidth = 1f)
+        drawLine(lineColor, Offset(0f, thirdH), Offset(size.width, thirdH), strokeWidth = 1f)
+        drawLine(lineColor, Offset(0f, thirdH * 2f), Offset(size.width, thirdH * 2f), strokeWidth = 1f)
     }
 }
 
@@ -1220,75 +1310,89 @@ private fun CameraPermissionPlaceholder(
     onRequestPermission: () -> Unit,
     onOpenStudio: () -> Unit
 ) {
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF0D111A), Color(0xFF080A10))
-                )
-            )
             .padding(28.dp),
-        contentAlignment = Alignment.Center
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.widthIn(max = 360.dp)
+        Box(
+            modifier = Modifier
+                .size(68.dp)
+                .clip(CircleShape)
+                .background(Color(0x287CE0FF))
+                .border(1.dp, StarlightColors.GlassBorderCyan, CircleShape),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(StarlightColors.GlassSurface)
-                    .border(1.5.dp, StarlightColors.Periwinkle, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (hasPermission) Icons.Rounded.AutoAwesome else Icons.Rounded.Camera,
-                    contentDescription = null,
-                    tint = StarlightColors.StarlightCyan,
-                    modifier = Modifier.size(34.dp)
-                )
-            }
-            Spacer(Modifier.height(18.dp))
-            Text(
-                text = if (hasPermission) "Starlight SR Engine Ready" else stringResource(R.string.permission_camera_title),
-                fontFamily = SpaceGroteskFamily,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = StarlightColors.TextPrimary,
-                textAlign = TextAlign.Center
+            Icon(
+                imageVector = Icons.Rounded.Camera,
+                contentDescription = null,
+                tint = StarlightColors.LuminousCyan,
+                modifier = Modifier.size(32.dp)
             )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = errorMessage ?: stringResource(R.string.permission_camera_body),
-                fontSize = 13.sp,
-                lineHeight = 20.sp,
-                color = StarlightColors.TextSecondary,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(20.dp))
-            if (!hasPermission) {
-                Button(
-                    onClick = onRequestPermission,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = StarlightColors.Periwinkle,
-                        contentColor = StarlightColors.OnPeriwinkle
-                    ),
-                    modifier = Modifier.testTag("grant_camera_permission_button")
-                ) {
-                    Text(stringResource(R.string.permission_camera_button), fontWeight = FontWeight.SemiBold)
-                }
-                Spacer(Modifier.height(10.dp))
-            }
-            OutlinedButton(
-                onClick = onOpenStudio,
-                modifier = Modifier.testTag("open_studio_fallback_button")
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = if (!hasPermission) stringResource(R.string.permission_camera_title) else "Camera Preview Unavailable",
+            fontFamily = SpaceGroteskFamily,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = StarlightColors.TextPrimary,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = errorMessage ?: stringResource(R.string.permission_camera_body),
+            fontSize = 13.5.sp,
+            color = StarlightColors.TextSecondary,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(20.dp))
+        if (!hasPermission) {
+            Button(
+                onClick = onRequestPermission,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = StarlightColors.LuminousCyan,
+                    contentColor = StarlightColors.OnLuminousCyan
+                ),
+                modifier = Modifier.testTag("grant_camera_permission_button")
             ) {
-                Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.permission_open_studio))
+                Text(stringResource(R.string.permission_camera_button), fontWeight = FontWeight.SemiBold)
             }
+            Spacer(Modifier.height(10.dp))
+        }
+        OutlinedButton(
+            onClick = onOpenStudio,
+            modifier = Modifier.testTag("placeholder_open_studio_button")
+        ) {
+            Text(stringResource(R.string.permission_open_studio), color = StarlightColors.LuminousCyan)
         }
     }
+}
+
+private fun imageProxyToJpeg(image: ImageProxy, maxWidth: Int, quality: Int): ByteArray? {
+    val yBuffer = image.planes[0].buffer
+    val uBuffer = image.planes[1].buffer
+    val vBuffer = image.planes[2].buffer
+    val ySize = yBuffer.remaining()
+    val uSize = uBuffer.remaining()
+    val vSize = vBuffer.remaining()
+    val nv21 = ByteArray(ySize + uSize + vSize)
+    yBuffer.get(nv21, 0, ySize)
+    vBuffer.get(nv21, ySize, vSize)
+    uBuffer.get(nv21, ySize + vSize, uSize)
+    val yuv = YuvImage(nv21, ImageFormat.NV21, image.width, image.height, null)
+    val rawOut = ByteArrayOutputStream()
+    yuv.compressToJpeg(Rect(0, 0, image.width, image.height), quality, rawOut)
+    val rawBytes = rawOut.toByteArray()
+    if (image.width <= maxWidth) return rawBytes
+    val bmp = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size) ?: return rawBytes
+    val targetH = ((bmp.height.toFloat() / bmp.width.toFloat()) * maxWidth).roundToInt().coerceAtLeast(1)
+    val scaled = Bitmap.createScaledBitmap(bmp, maxWidth, targetH, true)
+    bmp.recycle()
+    val finalOut = ByteArrayOutputStream()
+    scaled.compress(Bitmap.CompressFormat.JPEG, quality, finalOut)
+    scaled.recycle()
+    return finalOut.toByteArray()
 }

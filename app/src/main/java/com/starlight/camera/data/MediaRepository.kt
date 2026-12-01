@@ -184,7 +184,11 @@ class MediaRepository(private val context: Context) {
         val effectiveScale = StarlightEngineBridge.photoScale(appContext, settings.upscaleScale)
         val maxPixels = StarlightEngineBridge.photoCap(appContext, maxQuality)
         val quality = StarlightEngineBridge.photoQuality(appContext, maxQuality)
-        val sharpen = StarlightEngineBridge.photoSharpen(appContext)
+        val sharpen = if (settings.potatoMode) {
+            settings.sharpenStrength.coerceAtMost(0.30f)
+        } else {
+            settings.sharpenStrength.coerceIn(0.10f, 1.00f)
+        }
         val engineLabel = when {
             maxQuality && settings.hardwareAcceleration -> "Starlight SR vMax (GLES2 / Lanczos3)"
             maxQuality -> "Starlight SR vMax (Lanczos3 CPU)"
