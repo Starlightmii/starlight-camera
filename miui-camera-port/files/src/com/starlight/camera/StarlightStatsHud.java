@@ -25,10 +25,14 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Starlight GCam-style System Stats HUD for MIUI Camera 6.1 (ColorOS 17 sweet/sweetin).
- * Displays live CPU/Thermal °C, Free/Total RAM, GPU EGL acceleration status, and active
- * mode/FPS/SR telemetry inside a translucent ColorOS 17 Liquid Glass pill.
- * Zero main-thread disk I/O: all sysfs reads run on a single background sampler while active.
+ * Starlight GCam-style System Stats HUD for MIUI Camera 6.1 (Compat20 · ColorOS 17).
+ *
+ * - Relocated CENTERED ABOVE the top-bar chevron (`v`) inside the black top header bezel
+ *   so it NEVER covers the viewfinder or Pro Mode histogram.
+ * - Samples REAL live Adreno 618 GPU load % & clock MHz from kgsl-3d0 sysfs alongside
+ *   SoC/Battery thermal °C, Free/Total RAM, and live negotiated Mode/FPS/SR telemetry.
+ * - Dynamically matches the active UI Theme (Liquid Glass / MIUI Default / Leica Dark).
+ *
  * Credits: Starlight.
  */
 final class StarlightStatsHud {
@@ -47,22 +51,21 @@ final class StarlightStatsHud {
         TextView tv = new TextView(activity);
         tv.setTag("starlight_stats_hud");
         tv.setTextColor(0xFFEAF5FF);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.8f);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.2f);
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         try {
             tv.setFontFeatureSettings("tnum");
         } catch (Throwable ignored) {
         }
-        tv.setGravity(Gravity.CENTER_VERTICAL);
+        tv.setGravity(Gravity.CENTER);
         tv.setSingleLine(true);
         tv.setPadding(
-                StarlightGlass.dp(activity, 10),
-                StarlightGlass.dp(activity, 4),
-                StarlightGlass.dp(activity, 10),
-                StarlightGlass.dp(activity, 4));
-        tv.setBackground(StarlightGlass.makeGlassBg(
-                activity, StarlightGlass.dp(activity, 12), 0xB80E1826, 0x9908101A, 0x7CE0FF));
-        tv.setElevation(StarlightGlass.dp(activity, 3));
+                StarlightGlass.dp(activity, 9),
+                StarlightGlass.dp(activity, 2),
+                StarlightGlass.dp(activity, 9),
+                StarlightGlass.dp(activity, 2));
+        tv.setBackground(StarlightTheme.makePillBg(activity, StarlightGlass.dp(activity, 11), false));
+        tv.setElevation(StarlightGlass.dp(activity, 4));
         tv.setVisibility(View.GONE);
         tv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         sHudView = tv;
@@ -70,13 +73,16 @@ final class StarlightStatsHud {
         return tv;
     }
 
+    /**
+     * Anchors the HUD pill CENTERED horizontally ABOVE the top-bar down-arrow (`v`)
+     * right inside the black status-bar/top-bezel margin — never touching viewfinder elements.
+     */
     static FrameLayout.LayoutParams createLayoutParams(Activity activity, int topMarginPx) {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.START);
-        lp.topMargin = topMarginPx;
-        lp.leftMargin = StarlightGlass.dp(activity, 12);
+                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        lp.topMargin = Math.max(StarlightGlass.dp(activity, 2), topMarginPx);
         return lp;
     }
 
@@ -84,11 +90,27 @@ final class StarlightStatsHud {
         TextView view = sHudView;
         if (view != null && view.getLayoutParams() instanceof FrameLayout.LayoutParams) {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
-            if (lp.topMargin != topMarginPx) {
-                lp.topMargin = topMarginPx;
+            int safeTop = Math.max(4, topMarginPx);
+            if (lp.topMargin != safeTop || lp.gravity != (Gravity.TOP | Gravity.CENTER_HORIZONTAL)) {
+                lp.topMargin = safeTop;
+                lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+                lp.leftMargin = 0;
                 view.setLayoutParams(lp);
             }
         }
+    }
+
+    static void refreshTheme(Context context) {
+        final Context ctx = context != null ? context : sAppCtx;
+        if (ctx == null) {
+            return;
+        }
+        MAIN.post(() -> {
+            TextView tv = sHudView;
+            if (tv != null) {
+                tv.setBackground(StarlightTheme.makePillBg(ctx, StarlightGlass.dp(ctx, 11), false));
+            }
+        });
     }
 
     static void refresh(Context context) {
@@ -100,6 +122,7 @@ final class StarlightStatsHud {
         sVisible = enabled;
         MAIN.post(() -> {
             if (sHudView != null) {
+                sHudView.setBackground(StarlightTheme.makePillBg(sAppCtx, StarlightGlass.dp(sAppCtx, 11), false));
                 sHudView.setVisibility(enabled ? View.VISIBLE : View.GONE);
             }
         });
@@ -144,30 +167,25 @@ final class StarlightStatsHud {
         try {
             float tempC = readThermalC(ctx);
             String ram = readRamSummary(ctx);
+            String gpuStats = readGpuStats(ctx);
             SharedPreferences p = StarlightGlass.prefs(ctx);
-            boolean gpu = p.getBoolean(StarlightGlass.KEY_HW_ACCEL, true);
-            boolean accel = p.getBoolean(StarlightGlass.KEY_SYS_ACCEL, true);
             boolean autoSr = p.getBoolean(StarlightGlass.KEY_AUTO, false);
             int scale = Math.max(2, Math.min(4, p.getInt(StarlightGlass.KEY_SCALE, 2)));
 
             String mode = StarlightGlass.currentModeName().toUpperCase(Locale.US);
             StringBuilder sb = new StringBuilder();
             sb.append(String.format(Locale.US, "%.1f\u00b0C", tempC));
+            sb.append(" \u00b7 ").append(gpuStats);
             sb.append(" \u00b7 ").append(ram);
-            sb.append(" \u00b7 ").append(gpu ? "GPU" : "CPU");
-            if (accel) {
-                sb.append("+");
-            }
             sb.append(" \u00b7 ").append(mode);
             if ("VIDEO".equals(mode)) {
-                int maxFps = StarlightGlass.getTarget1080pMaxFps(ctx);
-                sb.append(StarlightGlass.is4k60Unlocked(ctx) ? " 4K60/" + maxFps + "F" : " " + maxFps + "F");
+                sb.append(" ").append(StarlightHalGuard.getNegotiatedFps()).append("F");
             } else if (autoSr) {
                 sb.append(" SR").append(scale).append("x");
             }
             final String line = sb.toString();
-            final int textColor = tempC >= 45.0f ? 0xFFFF8A80
-                    : (tempC >= 40.5f ? 0xFFFFD180 : 0xFFEAF5FF);
+            final int textColor = tempC >= 52.0f ? 0xFFFF8A80
+                    : (tempC >= 44.0f ? 0xFFFFD180 : 0xFFEAF5FF);
 
             MAIN.post(() -> {
                 TextView tv = sHudView;
@@ -181,6 +199,76 @@ final class StarlightStatsHud {
             });
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * Reads real Adreno 618 (sm6150 / kgsl-3d0) GPU utilization % and frequency MHz.
+     * Falls back cleanly to active EGL/Accel label if SELinux blocks kgsl sysfs.
+     */
+    private static String readGpuStats(Context ctx) {
+        int busyPct = -1;
+        int freqMhz = -1;
+
+        // 1. Direct Qualcomm Adreno gpu_busy_percentage (e.g. "34 %")
+        String pctRaw = readSmallText(new File("/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage"));
+        if (pctRaw != null) {
+            try {
+                String digits = pctRaw.replace("%", "").trim();
+                busyPct = Math.max(0, Math.min(100, Integer.parseInt(digits)));
+            } catch (Throwable ignored) {
+            }
+        }
+        // 2. Fallback: kgsl gpubusy ("busy total")
+        if (busyPct < 0) {
+            String busyRaw = readSmallText(new File("/sys/class/kgsl/kgsl-3d0/gpubusy"));
+            if (busyRaw != null) {
+                try {
+                    String[] parts = busyRaw.trim().split("\\s+");
+                    if (parts.length >= 2) {
+                        long b = Long.parseLong(parts[0]);
+                        long tot = Long.parseLong(parts[1]);
+                        if (tot > 0) {
+                            busyPct = (int) Math.max(0, Math.min(100, (b * 100L) / tot));
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        // 3. Adreno clock MHz
+        String[] freqPaths = {
+                "/sys/class/kgsl/kgsl-3d0/devfreq/cur_freq",
+                "/sys/class/kgsl/kgsl-3d0/gpuclk"
+        };
+        for (String fp : freqPaths) {
+            String fRaw = readSmallText(new File(fp));
+            if (fRaw != null) {
+                try {
+                    long hz = Long.parseLong(fRaw.trim());
+                    if (hz > 1_000_000L) {
+                        freqMhz = (int) (hz / 1_000_000L);
+                    } else if (hz > 100L) {
+                        freqMhz = (int) hz;
+                    }
+                    if (freqMhz > 0) {
+                        break;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+
+        if (busyPct >= 0 && freqMhz > 0) {
+            return String.format(Locale.US, "GPU %d%% %dMHz", busyPct, freqMhz);
+        }
+        if (busyPct >= 0) {
+            return String.format(Locale.US, "GPU %d%%", busyPct);
+        }
+        if (freqMhz > 0) {
+            return String.format(Locale.US, "GPU %dMHz", freqMhz);
+        }
+        boolean hw = StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_HW_ACCEL, true);
+        return hw ? "GPU EGL" : "CPU SR";
     }
 
     private static String readRamSummary(Context ctx) {
@@ -205,7 +293,6 @@ final class StarlightStatsHud {
                 return v;
             }
         }
-        // Scan Qualcomm sm6150 / ColorOS thermal zones for CPU/SoC or skin temp
         try {
             File dir = new File("/sys/class/thermal");
             File[] zones = dir.listFiles();
@@ -222,7 +309,8 @@ final class StarlightStatsHud {
                         continue;
                     }
                     String lower = type == null ? "" : type.toLowerCase(Locale.US);
-                    if (lower.contains("cpu") || lower.contains("soc") || lower.contains("tsens")) {
+                    if (lower.contains("cpu") || lower.contains("soc") || lower.contains("tsens")
+                            || lower.contains("gpuss")) {
                         sCachedThermalPath = tempPath;
                         return val;
                     }
@@ -237,7 +325,6 @@ final class StarlightStatsHud {
             }
         } catch (Throwable ignored) {
         }
-        // Guaranteed fallback: Android battery temperature (always accessible without root)
         try {
             Intent intent = ctx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             if (intent != null) {

@@ -1,40 +1,46 @@
-name: miuicamera-glass-live-compat19
+name: miuicamera-glass-live-compat20
 date: 2026-12-01
 credits: Starlight
 device: OnePlus CPH2573 / sweet / sweetin (sm6150)
 rom: ColorOS 17 (CPH2573_17.0.0.198(EX01), Android 17 / SDK 37, sweet/sweetin)
 package: com.android.camera
 version_name: 6.1.000360.0
-version_code: 1502307085
+version_code: 1502307086
 base_version_code: 1502307083
-artifact: artifacts/MiuiCamera-6.1-compat19-glass-vc1502307085-signed.apk
-artifact_sha256: 1e1d554d5c81d65730cb6145b03495d7613143a3cbc0f90a1c29c39279d6ad3a
-artifact_size_bytes: 161106504
-ksu_module: artifacts/Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip
-ksu_module_sha256: 3167fb6c664bc12b70245f8a11035f672a584bea676e3222d49d3811b69875a5
+artifact: artifacts/MiuiCamera-6.1-compat20-glass-vc1502307086-signed.apk
+artifact_sha256: 5d97b74c6ad45f55f12f0d52856d8d49774dbcf2f1295b2542aa180b1136b117
+artifact_size_bytes: 161118792
+ksu_module: artifacts/Starlight-MiuiCamera-6.1-compat20-vc1502307086-ColorOS17-KSU.zip
+ksu_module_sha256: 27dfc828815589291b35afe48543f75da20f97947ce86beb2166abd750015ea2
 summary: >
-  Full signed compat19 rebuild and single flashable ColorOS 17 KernelSU priv-app module
-  for Starlight MIUI Camera 6.1 (sweet/sweetin). Fixes fatal ge/a.smali obfu_res
-  FileNotFoundException crash (ic_west_coast_princess.webp), restores Main Camera Settings
-  and Leica top-right icon, removes broken Street/Fastshot force-enable, aligns Star (✦)
-  inline in MainTopBarLayout strictly for Photo/Portrait/Night, embeds Video SR strictly
-  inside FragmentTopMenu pulled-down Video submenu, surfaces Live Stream (0xe2) in More
-  Modes, upgrades ColorOS 17 Living Flow Liquid Soft Glass, adds 4 Anime/Stock sound packs
-  (Sakura Chime, Cyber Mecha, Crystal, Stock) hooked into MiuiCameraSound, adds GCam-style
-  System Stats HUD, live Android progress notification + on-screen glass progress ring,
-  GPU EGL + System Acceleration, and unlocks 4K 60fps + 1080p 120fps+ video modes.
+  Full signed Compat20 rebuild and single flashable ColorOS 17 KernelSU priv-app module
+  for Starlight MIUI Camera 6.1 (sweet/sweetin). Fixes High-Res (64/108MP) and 4K60 HAL
+  SIGSEGV tombstones (FeatureZSL::GetRequiredPipelines) via StarlightHalGuard non-ZSL
+  SessionConfiguration sanitization & crash guard; delivers true 1080p60/120 HFR recording
+  (d1/u0 0x678 switch + AE FPS range + MediaRecorder FPS/bitrate hooks) and Video 1x wide
+  FOV alignment; eliminates Live Stream FriendModule/FriendModeParam null-JSON NPE crash;
+  replaces 83-byte solid-white Leica stub icons with crisp custom LV/LA badges; adds a
+  3-Theme Switcher (ColorOS 17 Liquid Glass default, MIUI Default, Leica Dark) skinning
+  live viewfinder chrome and native dark MIUI Settings dialogs; adds Genshin Live and Pro
+  Mechanical camera/UI sound packs alongside Sakura Chime, Cyber Mecha, Crystal, and Stock;
+  relocates System Stats HUD centered above the top-bar chevron with live Adreno 618 GPU
+  load % & MHz; injects Video SR into the visible pulled-down Video submenu; and bridges
+  active event-driven telemetry into MiuiCameraDebug.
 files:
   artifacts:
-    - artifacts/Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip
-    - artifacts/Starlight-MiuiCamera-6.1-compat19-vc1502307085-ColorOS17-KSU.zip.sha256
-    - artifacts/MiuiCamera-6.1-compat19-glass-vc1502307085-signed.apk
-    - artifacts/MiuiCamera-6.1-compat19-glass-vc1502307085-signed.apk.sha256
+    - artifacts/Starlight-MiuiCamera-6.1-compat20-vc1502307086-ColorOS17-KSU.zip
+    - artifacts/Starlight-MiuiCamera-6.1-compat20-vc1502307086-ColorOS17-KSU.zip.sha256
+    - artifacts/MiuiCamera-6.1-compat20-glass-vc1502307086-signed.apk
+    - artifacts/MiuiCamera-6.1-compat20-glass-vc1502307086-signed.apk.sha256
   dex:
     - files/dex/classes8.dex
     - files/dex/classes9.dex
   sources:
     - files/src/com/starlight/camera/GlassDrawable.java
     - files/src/com/starlight/camera/StarlightGlass.java
+    - files/src/com/starlight/camera/StarlightTheme.java
+    - files/src/com/starlight/camera/StarlightHalGuard.java
+    - files/src/com/starlight/camera/StarlightLogger.java
     - files/src/com/starlight/camera/StarlightSettings.java
     - files/src/com/starlight/camera/StarlightSounds.java
     - files/src/com/starlight/camera/StarlightStatsHud.java

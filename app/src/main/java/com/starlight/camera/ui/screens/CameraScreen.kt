@@ -11,6 +11,9 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageFormat
 import android.graphics.Rect
 import android.graphics.YuvImage
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.media.CamcorderProfile
 import android.os.Build
 import android.util.Log
 import android.view.MotionEvent
@@ -25,6 +28,7 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.Quality
 import androidx.camera.video.QualitySelector
@@ -268,36 +272,57 @@ fun CameraScreen(
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
                     .build()
 
-                val targetQuality = if (state.videoResolution4k) Quality.UHD else Quality.FHD
-                val recorder = Recorder.Builder()
-                    .setQualitySelector(QualitySelector.from(targetQuality))
-                    .build()
-                val vidCap = VideoCapture.withOutput(recorder)
+                val vidCap: VideoCapture<Recorder>? = if (bindModeKey == "VIDEO" &&
+                    hasSupportedVideoEncoderProfiles(context, selector == CameraSelector.DEFAULT_FRONT_CAMERA)
+                ) {
+                    val preferredQualities = if (state.videoResolution4k) {
+                        listOf(Quality.UHD, Quality.FHD, Quality.HD, Quality.SD, Quality.LOWEST)
+                    } else {
+                        listOf(Quality.FHD, Quality.HD, Quality.SD, Quality.LOWEST)
+                    }
+                    val qualitySelector = QualitySelector.fromOrderedList(
+                        preferredQualities,
+                        FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
+                    )
+                    val recorder = Recorder.Builder()
+                        .setQualitySelector(qualitySelector)
+                        .build()
+                    VideoCapture.withOutput(recorder)
+                } else {
+                    null
+                }
 
-                val analysis = ImageAnalysis.Builder()
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .build().also { analyzer ->
-                        analyzer.setAnalyzer(streamExecutor) { proxy ->
-                            try {
-                                if (viewModel.liveStreamEngine.isRunning()) {
-                                    val quality = viewModel.uiState.value.settings.streamQuality
-                                    val jpeg = imageProxyToJpeg(proxy, quality.maxWidth, quality.jpegQuality)
-                                    if (jpeg != null) {
-                                        viewModel.pushLivePreviewJpeg(jpeg)
+                val analysis = if (bindModeKey == "LIVE") {
+                    ImageAnalysis.Builder()
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .build().also { analyzer ->
+                            analyzer.setAnalyzer(streamExecutor) { proxy ->
+                                try {
+                                    if (viewModel.liveStreamEngine.isRunning()) {
+                                        val quality = viewModel.uiState.value.settings.streamQuality
+                                        val jpeg = imageProxyToJpeg(proxy, quality.maxWidth, quality.jpegQuality)
+                                        if (jpeg != null) {
+                                            viewModel.pushLivePreviewJpeg(jpeg)
+                                        }
                                     }
+                                } catch (_: Throwable) {
+                                } finally {
+                                    proxy.close()
                                 }
-                            } catch (_: Throwable) {
-                            } finally {
-                                proxy.close()
                             }
                         }
-                    }
+                } else {
+                    null
+                }
 
                 cameraProvider.unbindAll()
-                val camera = when (bindModeKey) {
-                    "VIDEO" -> cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, vidCap)
-                    "LIVE" -> cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, imgCap, analysis)
-                    else -> cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, imgCap)
+                val camera = when {
+                    bindModeKey == "VIDEO" && vidCap != null ->
+                        cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, vidCap)
+                    bindModeKey == "LIVE" && analysis != null ->
+                        cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, imgCap, analysis)
+                    else ->
+                        cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, imgCap)
                 }
                 boundCamera = camera
                 imageCapture = imgCap
@@ -389,7 +414,7 @@ fun CameraScreen(
         }
         val vidCap = videoCapture
         if (vidCap == null) {
-            viewModel.showBanner("Video recorder initializing...")
+            viewModel.showBanner("Video encoder profiles unavailable on this camera")
             return
         }
         val outFile = viewModel.createNextCaptureFile(isVideo = true)
@@ -1396,3 +1421,45 @@ private fun imageProxyToJpeg(image: ImageProxy, maxWidth: Int, quality: Int): By
     scaled.recycle()
     return finalOut.toByteArray()
 }
+
+private fun hasSupportedVideoEncoderProfiles(context: Context, isFront: Boolean): Boolean {
+    return try {
+        val manager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return false
+        val targetFacing = if (isFront) {
+            CameraCharacteristics.LENS_FACING_FRONT
+        } else {
+            CameraCharacteristics.LENS_FACING_BACK
+        }
+        val cameraId = manager.cameraIdList.firstOrNull { id ->
+            val facing = manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING)
+            facing == targetFacing
+        } ?: manager.cameraIdList.firstOrNull() ?: return false
+
+        val qualities = intArrayOf(
+            CamcorderProfile.QUALITY_2160P,
+            CamcorderProfile.QUALITY_1080P,
+            CamcorderProfile.QUALITY_720P,
+            CamcorderProfile.QUALITY_480P,
+            CamcorderProfile.QUALITY_HIGH,
+            CamcorderProfile.QUALITY_LOW
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            qualities.any { q ->
+                val profiles = CamcorderProfile.getAll(cameraId, q)
+                profiles != null && profiles.videoProfiles.isNotEmpty()
+            }
+        } else {
+            val numericId = cameraId.toIntOrNull()
+            qualities.any { q ->
+                if (numericId != null) {
+                    CamcorderProfile.hasProfile(numericId, q)
+                } else {
+                    CamcorderProfile.hasProfile(q)
+                }
+            }
+        }
+    } catch (_: Throwable) {
+        false
+    }
+}
+

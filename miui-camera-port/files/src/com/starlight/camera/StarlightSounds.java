@@ -4,32 +4,34 @@ import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
-import android.util.Log;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Starlight Anime UI & Shutter Sound Engine for MIUI Camera 6.1 (ColorOS 17).
- * Provides 4 selectable packs:
- *   - sakura  : Sakura Chime (delicate pentatonic wind-chime harmonics)
- *   - mecha   : Cyber Mecha  (crisp anime HUD lock-on servo & electronic shutter)
- *   - crystal : Crystal      (luminous glass harp arpeggios & shimmer)
- *   - stock   : Stock MIUI   (passes directly through to native MIUI OGG audio)
+ * Starlight Audio Synthesizer for MIUI Camera 6.1 (Compat20 · ColorOS 17).
+ * Provides 6 selectable packs hooked directly into MiuiCameraSound (a0/d6.smali):
+ *   - genshin    : Genshin Live (ethereal celesta/harp dialog chimes & Teyvat Kamera shutter)
+ *   - mechanical : Pro Mechanical (Leica M / DSLR multi-transient mirror slap, curtain & brass detent)
+ *   - sakura     : Sakura Chime (Japanese pentatonic wind-chime harmonics)
+ *   - mecha      : Cyber Mecha (crisp anime HUD lock-on servo & electronic shutter)
+ *   - crystal    : Crystal (luminous ColorOS glass harp arpeggios)
+ *   - stock      : Stock MIUI (passes through to native MIUI OGG audio)
  *
- * Hooked directly into MiuiCameraSound (a0/d6.smali) for zero-bloat synthesized audio.
  * Credits: Starlight.
  */
 public final class StarlightSounds {
-    private static final String TAG = "StarlightSounds";
     private static final int SAMPLE_RATE = 44100;
 
-    public static final String PACK_STOCK = "stock";
+    public static final String PACK_GENSHIN = "genshin";
+    public static final String PACK_MECHANICAL = "mechanical";
     public static final String PACK_SAKURA = "sakura";
     public static final String PACK_MECHA = "mecha";
     public static final String PACK_CRYSTAL = "crystal";
+    public static final String PACK_STOCK = "stock";
 
     public static final int CUE_SHUTTER = 0;
     public static final int CUE_FOCUS = 1;
@@ -54,27 +56,25 @@ public final class StarlightSounds {
     public static String activePack(Context context) {
         Context ctx = context != null ? context : sContext;
         if (ctx == null) {
-            return PACK_SAKURA;
+            return PACK_GENSHIN;
         }
-        String pack = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_SOUND_PACK, PACK_SAKURA);
+        String pack = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_SOUND_PACK, PACK_GENSHIN);
         if (pack == null || pack.trim().isEmpty()) {
-            return PACK_SAKURA;
+            return PACK_GENSHIN;
         }
         return pack.toLowerCase(Locale.US);
     }
 
     public static String packLabel(String pack) {
+        if (PACK_GENSHIN.equalsIgnoreCase(pack)) return "Genshin Live (Kamera & Dialog)";
+        if (PACK_MECHANICAL.equalsIgnoreCase(pack)) return "Pro Mechanical (Leica / DSLR)";
+        if (PACK_SAKURA.equalsIgnoreCase(pack)) return "Sakura Chime (Anime Bell)";
         if (PACK_MECHA.equalsIgnoreCase(pack)) return "Cyber Mecha (Anime HUD)";
         if (PACK_CRYSTAL.equalsIgnoreCase(pack)) return "Crystal (Glass Harp)";
         if (PACK_STOCK.equalsIgnoreCase(pack)) return "Stock MIUI Camera";
-        return "Sakura Chime (Anime Bell)";
+        return "Genshin Live (Kamera & Dialog)";
     }
 
-    /**
-     * Hooked from MIUI's MiuiCameraSound (a0/d6.smali -> i(FI)V).
-     * Returns true if Starlight synthesized anime audio handled the cue;
-     * returns false for "stock" so MIUI plays its original OGG sound.
-     */
     public static boolean interceptMiuiSound(int miuiSoundId) {
         Context ctx = sContext;
         if (ctx == null) {
@@ -121,13 +121,12 @@ public final class StarlightSounds {
         if (PACK_STOCK.equalsIgnoreCase(pack)) {
             return;
         }
-        playCue(pack == null ? PACK_SAKURA : pack.toLowerCase(Locale.US), CUE_SHUTTER);
+        String target = pack == null ? PACK_GENSHIN : pack.toLowerCase(Locale.US);
+        StarlightLogger.i("AUDIO", "Preview sound pack=" + target);
+        playCue(target, CUE_SHUTTER);
     }
 
     private static int mapMiuiSoundId(int miuiSoundId) {
-        // Standard MIUI MiuiCameraSound IDs:
-        // 0 = SHUTTER_CLICK, 1 = FOCUS_COMPLETE, 2 = START_VIDEO_RECORDING,
-        // 3 = STOP_VIDEO_RECORDING, 4 = FAST_BURST, 5 = SHUTTER_DELAY / TIMER, 6+ = UI/misc
         switch (miuiSoundId) {
             case 0:
             case 4:
@@ -176,11 +175,11 @@ public final class StarlightSounds {
                 track.play();
                 long waitMs = (long) ((pcm.length * 1000L) / SAMPLE_RATE) + 35L;
                 try {
-                    Thread.sleep(Math.min(waitMs, 420L));
+                    Thread.sleep(Math.min(waitMs, 480L));
                 } catch (InterruptedException ignored) {
                 }
             } catch (Throwable t) {
-                Log.w(TAG, "playCue: " + t.getMessage());
+                StarlightLogger.w("AUDIO", "playCue(" + pack + "," + cue + "): " + t.getMessage());
             } finally {
                 if (track != null) {
                     try {
@@ -203,7 +202,11 @@ public final class StarlightSounds {
             return cached;
         }
         short[] generated;
-        if (PACK_MECHA.equals(pack)) {
+        if (PACK_GENSHIN.equals(pack)) {
+            generated = synthGenshin(cue);
+        } else if (PACK_MECHANICAL.equals(pack)) {
+            generated = synthProMechanical(cue);
+        } else if (PACK_MECHA.equals(pack)) {
             generated = synthMecha(cue);
         } else if (PACK_CRYSTAL.equals(pack)) {
             generated = synthCrystal(cue);
@@ -215,40 +218,168 @@ public final class StarlightSounds {
     }
 
     /**
-     * Sakura Chime: Japanese furin wind-chime pentatonic harmonics (D6 - F#6 - A6 - D7).
+     * Genshin Live (Teyvat Kamera & Dialog):
+     * Airy harp/celesta harmonic triad + twinkling star-wish resonance + warm wooden Kamera click.
      */
+    private static short[] synthGenshin(int cue) {
+        switch (cue) {
+            case CUE_SHUTTER:
+                // Authentic Teyvat Kamera snap + sparkling E-major celesta bloom (E6-G#6-B6-E7)
+                return mixNotes(310, new double[][]{
+                        {0.0, 22.0, 820.0, 0.34, 1.0},      // crisp Kamera aperture snap
+                        {6.0, 160.0, 659.25, 0.36, 3.0},    // warm E5 harp body
+                        {18.0, 180.0, 1318.51, 0.44, 3.0},  // E6 celesta
+                        {46.0, 185.0, 1661.22, 0.40, 3.0},  // G#6 bright harp
+                        {78.0, 210.0, 1975.53, 0.38, 0.0},  // B6 shimmer
+                        {112.0, 190.0, 2637.02, 0.28, 0.0}, // E7 star sparkle
+                        {112.0, 150.0, 3951.07, 0.12, 0.0}  // B7 airy overtone
+                });
+            case CUE_VIDEO_START:
+                // Ascending Teyvat quest/dialog accept arpeggio (A5 - C#6 - E6 - A6)
+                return mixNotes(290, new double[][]{
+                        {0.0, 110.0, 880.00, 0.38, 3.0},
+                        {52.0, 130.0, 1108.73, 0.42, 3.0},
+                        {104.0, 150.0, 1318.51, 0.44, 3.0},
+                        {156.0, 130.0, 1760.00, 0.36, 0.0}
+                });
+            case CUE_VIDEO_STOP:
+                // Soft descending dialog close chime (E6 - B5 - A5)
+                return mixNotes(260, new double[][]{
+                        {0.0, 120.0, 1318.51, 0.40, 3.0},
+                        {64.0, 135.0, 987.77, 0.38, 3.0},
+                        {124.0, 130.0, 880.00, 0.36, 0.0}
+                });
+            case CUE_FOCUS:
+                // Crisp Genshin dialog-advance twinkle (B5 -> F#6)
+                return mixNotes(180, new double[][]{
+                        {0.0, 95.0, 987.77, 0.36, 3.0},
+                        {42.0, 130.0, 1479.98, 0.40, 0.0},
+                        {42.0, 100.0, 2959.96, 0.14, 0.0}
+                });
+            case CUE_TIMER_TICK:
+                // Delicate lyre pluck tick
+                return mixNotes(100, new double[][]{
+                        {0.0, 88.0, 1318.51, 0.36, 3.0}
+                });
+            default: // UI Dialog Click
+                // Signature Genshin soft glass-harp UI menu tap
+                return mixNotes(95, new double[][]{
+                        {0.0, 62.0, 1174.66, 0.30, 3.0},
+                        {16.0, 74.0, 1760.00, 0.24, 0.0}
+                });
+        }
+    }
+
+    /**
+     * Pro Mechanical (Leica M / Full-Frame DSLR):
+     * Realistic multi-stage physical camera mechanics:
+     *  - Shutter: Front titanium curtain snap + mirror box thump + rear curtain closure + damped brass resonance.
+     *  - UI Click: Crisp knurled aperture ring / shutter-speed dial detent.
+     */
+    private static short[] synthProMechanical(int cue) {
+        switch (cue) {
+            case CUE_SHUTTER:
+                return synthDslrShutter(195);
+            case CUE_VIDEO_START:
+                return synthMechanicalDial(135, 1150.0, 1650.0);
+            case CUE_VIDEO_STOP:
+                return synthMechanicalDial(135, 1650.0, 920.0);
+            case CUE_FOCUS:
+                // Dual optical AF motor micro-tick + confirmation pip
+                return mixNotes(110, new double[][]{
+                        {0.0, 18.0, 2100.0, 0.28, 1.0},
+                        {34.0, 22.0, 2650.0, 0.32, 1.0},
+                        {38.0, 60.0, 2960.0, 0.22, 0.0}
+                });
+            case CUE_TIMER_TICK:
+                // Mechanical clockwork escapement tick
+                return synthMechanicalDial(58, 2200.0, 1850.0);
+            default: // UI Click (knurled lens aperture ring click)
+                return synthMechanicalDial(42, 2600.0, 1900.0);
+        }
+    }
+
+    private static short[] synthDslrShutter(int totalMs) {
+        int len = Math.max(1, (SAMPLE_RATE * totalMs) / 1000);
+        double[] buf = new double[len];
+        Random rng = new Random(19540903L); // deterministic Leica M3 seed
+
+        // Stage 1 (0-18ms): Mirror flip low-mid mechanical thump + metallic release latch
+        addMechBurst(buf, rng, 0, 18, 195.0, 1850.0, 0.58, 0.32);
+        // Stage 2 (14-36ms): First titanium focal-plane curtain crisp metallic snap
+        addMechBurst(buf, rng, 14, 24, 520.0, 3400.0, 0.72, 0.46);
+        // Stage 3 (58-88ms): Second curtain closure + damped brass body thud
+        addMechBurst(buf, rng, 58, 32, 240.0, 2600.0, 0.62, 0.38);
+        // Stage 4 (94-165ms): Subtle spring settle / mirror return click
+        addMechBurst(buf, rng, 94, 48, 380.0, 1450.0, 0.24, 0.16);
+
+        return toPcm16(buf);
+    }
+
+    private static short[] synthMechanicalDial(int totalMs, double f1, double f2) {
+        int len = Math.max(1, (SAMPLE_RATE * totalMs) / 1000);
+        double[] buf = new double[len];
+        Random rng = new Random((long) (f1 * 17 + f2));
+        addMechBurst(buf, rng, 0, Math.min(22, totalMs), f1 * 0.35, f1, 0.42, 0.34);
+        if (totalMs > 45) {
+            addMechBurst(buf, rng, 38, Math.min(28, totalMs - 38), f2 * 0.35, f2, 0.36, 0.24);
+        }
+        return toPcm16(buf);
+    }
+
+    private static void addMechBurst(double[] buf, Random rng, int startMs, int durMs,
+                                     double bodyHz, double clickHz, double amp, double noiseMix) {
+        int start = (startMs * SAMPLE_RATE) / 1000;
+        int dur = Math.max(1, (durMs * SAMPLE_RATE) / 1000);
+        double lp = 0.0;
+        for (int i = 0; i < dur && (start + i) < buf.length; i++) {
+            double t = i / (double) SAMPLE_RATE;
+            double p = i / (double) dur;
+            double attack = Math.min(1.0, i / (SAMPLE_RATE * 0.0008));
+            double bodyEnv = attack * Math.exp(-10.5 * p);
+            double snapEnv = attack * Math.exp(-24.0 * p);
+            double white = rng.nextDouble() * 2.0 - 1.0;
+            lp = lp * 0.58 + white * 0.42; // band-shaped mechanical friction noise
+            double body = Math.sin(2.0 * Math.PI * bodyHz * t) * 0.65
+                    + Math.sin(2.0 * Math.PI * (bodyHz * 1.62) * t) * 0.35;
+            double metallic = Math.sin(2.0 * Math.PI * clickHz * t) * 0.60
+                    + Math.sin(2.0 * Math.PI * (clickHz * 2.17) * t) * 0.40;
+            double sample = (body * bodyEnv * 0.55)
+                    + (metallic * snapEnv * 0.45)
+                    + (lp * snapEnv * noiseMix);
+            buf[start + i] += sample * amp;
+        }
+    }
+
     private static short[] synthSakura(int cue) {
         switch (cue) {
             case CUE_SHUTTER:
-                // Delicate shutter click + sparkling double pentatonic chime
                 return mixNotes(220, new double[][]{
-                        {0.0, 28.0, 980.0, 0.28, 1.0},     // soft mechanical click transient
-                        {8.0, 145.0, 1174.66, 0.48, 0.0},  // D6 bell
-                        {8.0, 130.0, 2349.32, 0.22, 0.0},  // D7 shimmer overtone
-                        {52.0, 165.0, 1760.00, 0.44, 0.0}, // A6 bright bloom
-                        {52.0, 140.0, 3520.00, 0.16, 0.0}  // A7 sparkle
+                        {0.0, 28.0, 980.0, 0.28, 1.0},
+                        {8.0, 145.0, 1174.66, 0.48, 0.0},
+                        {8.0, 130.0, 2349.32, 0.22, 0.0},
+                        {52.0, 165.0, 1760.00, 0.44, 0.0},
+                        {52.0, 140.0, 3520.00, 0.16, 0.0}
                 });
             case CUE_VIDEO_START:
                 return mixNotes(240, new double[][]{
-                        {0.0, 110.0, 1046.50, 0.42, 0.0},  // C6
-                        {65.0, 150.0, 1318.51, 0.46, 0.0}, // E6
-                        {120.0, 120.0, 1567.98, 0.44, 0.0} // G6
+                        {0.0, 110.0, 1046.50, 0.42, 0.0},
+                        {65.0, 150.0, 1318.51, 0.46, 0.0},
+                        {120.0, 120.0, 1567.98, 0.44, 0.0}
                 });
             case CUE_VIDEO_STOP:
                 return mixNotes(220, new double[][]{
-                        {0.0, 110.0, 1567.98, 0.42, 0.0},  // G6
-                        {70.0, 145.0, 1046.50, 0.44, 0.0}  // C6
+                        {0.0, 110.0, 1567.98, 0.42, 0.0},
+                        {70.0, 145.0, 1046.50, 0.44, 0.0}
                 });
             case CUE_FOCUS:
                 return mixNotes(160, new double[][]{
-                        {0.0, 95.0, 1479.98, 0.38, 0.0},   // F#6
-                        {48.0, 110.0, 2217.46, 0.34, 0.0}  // C#7
+                        {0.0, 95.0, 1479.98, 0.38, 0.0},
+                        {48.0, 110.0, 2217.46, 0.34, 0.0}
                 });
             case CUE_TIMER_TICK:
-                return mixNotes(95, new double[][]{
-                        {0.0, 80.0, 1760.00, 0.38, 0.0}
-                });
-            default: // UI Click
+                return mixNotes(95, new double[][]{{0.0, 80.0, 1760.00, 0.38, 0.0}});
+            default:
                 return mixNotes(85, new double[][]{
                         {0.0, 72.0, 1567.98, 0.30, 0.0},
                         {0.0, 55.0, 3135.96, 0.14, 0.0}
@@ -256,9 +387,6 @@ public final class StarlightSounds {
         }
     }
 
-    /**
-     * Cyber Mecha: crisp anime tactical visor lock-on & futuristic camera shutter snap.
-     */
     private static short[] synthMecha(int cue) {
         switch (cue) {
             case CUE_SHUTTER:
@@ -280,27 +408,20 @@ public final class StarlightSounds {
                         {46.0, 65.0, 2240.0, 0.38, 2.0}
                 });
             case CUE_TIMER_TICK:
-                return mixNotes(70, new double[][]{
-                        {0.0, 55.0, 1480.0, 0.38, 2.0}
-                });
+                return mixNotes(70, new double[][]{{0.0, 55.0, 1480.0, 0.38, 2.0}});
             default:
-                return mixNotes(60, new double[][]{
-                        {0.0, 48.0, 1920.0, 0.28, 2.0}
-                });
+                return mixNotes(60, new double[][]{{0.0, 48.0, 1920.0, 0.28, 2.0}});
         }
     }
 
-    /**
-     * Crystal: translucent ColorOS glass harp arpeggios & soft ice shimmer.
-     */
     private static short[] synthCrystal(int cue) {
         switch (cue) {
             case CUE_SHUTTER:
                 return mixNotes(240, new double[][]{
-                        {0.0, 140.0, 1318.51, 0.42, 0.0},  // E6
-                        {36.0, 160.0, 1975.53, 0.42, 0.0}, // B6
-                        {74.0, 160.0, 2637.02, 0.36, 0.0}, // E7
-                        {74.0, 130.0, 3951.07, 0.14, 0.0}  // B7
+                        {0.0, 140.0, 1318.51, 0.42, 0.0},
+                        {36.0, 160.0, 1975.53, 0.42, 0.0},
+                        {74.0, 160.0, 2637.02, 0.36, 0.0},
+                        {74.0, 130.0, 3951.07, 0.14, 0.0}
                 });
             case CUE_VIDEO_START:
                 return mixNotes(220, new double[][]{
@@ -318,9 +439,7 @@ public final class StarlightSounds {
                         {35.0, 100.0, 2637.02, 0.30, 0.0}
                 });
             case CUE_TIMER_TICK:
-                return mixNotes(90, new double[][]{
-                        {0.0, 75.0, 2349.32, 0.34, 0.0}
-                });
+                return mixNotes(90, new double[][]{{0.0, 75.0, 2349.32, 0.34, 0.0}});
             default:
                 return mixNotes(75, new double[][]{
                         {0.0, 62.0, 2093.00, 0.26, 0.0},
@@ -330,7 +449,7 @@ public final class StarlightSounds {
     }
 
     /**
-     * Notes tuple: {startMs, durMs, freqHz, amp, waveType (0=sine bell, 1=click noise, 2=soft triangle-synth)}.
+     * waveType: 0=bell sine, 1=click transient, 2=cyber triangle, 3=celesta/harp pluck.
      */
     private static short[] mixNotes(int totalMs, double[][] notes) {
         int len = Math.max(1, (SAMPLE_RATE * totalMs) / 1000);
@@ -344,23 +463,25 @@ public final class StarlightSounds {
             for (int i = 0; i < dur && (start + i) < len; i++) {
                 double t = i / (double) SAMPLE_RATE;
                 double progress = i / (double) dur;
-                // Smooth 3ms attack + exponential decay
                 double attack = Math.min(1.0, i / (SAMPLE_RATE * 0.003));
-                double env = attack * Math.exp(-5.2 * progress);
+                double env = attack * Math.exp(-5.0 * progress);
                 double sample;
                 if (wave == 1) {
-                    // Crisp damped mechanical shutter transient
                     double carrier = Math.sin(2.0 * Math.PI * freq * t);
                     double click = Math.sin(2.0 * Math.PI * (freq * 2.73) * t);
                     sample = (carrier * 0.65 + click * 0.35) * Math.exp(-18.0 * progress);
                 } else if (wave == 2) {
-                    // Soft cyber triangle + harmonic
                     double phase = (freq * t) % 1.0;
                     double tri = 4.0 * Math.abs(phase - 0.5) - 1.0;
                     double over = Math.sin(2.0 * Math.PI * freq * 2.0 * t) * 0.22;
                     sample = (tri * 0.78 + over) * env;
+                } else if (wave == 3) {
+                    // Ethereal Genshin harp/celesta harmonic envelope
+                    double f1 = Math.sin(2.0 * Math.PI * freq * t);
+                    double f2 = Math.sin(2.0 * Math.PI * (freq * 2.0) * t) * 0.28 * Math.exp(-3.5 * progress);
+                    double f3 = Math.sin(2.0 * Math.PI * (freq * 3.0) * t) * 0.12 * Math.exp(-6.5 * progress);
+                    sample = (f1 + f2 + f3) * attack * Math.exp(-4.2 * progress);
                 } else {
-                    // Pure bell sine + subtle 2nd harmonic
                     double fund = Math.sin(2.0 * Math.PI * freq * t);
                     double h2 = Math.sin(2.0 * Math.PI * (freq * 2.003) * t) * 0.18 * Math.exp(-3.0 * progress);
                     sample = (fund + h2) * env;

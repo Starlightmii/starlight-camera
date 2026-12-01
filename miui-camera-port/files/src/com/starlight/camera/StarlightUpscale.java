@@ -117,16 +117,22 @@ final class StarlightUpscale {
                 }
                 source = orient(app, info.uri, info.path, source);
 
+                long t0 = System.currentTimeMillis();
                 String dimText = source.getWidth() + "\u00d7" + source.getHeight() + " \u2192 " + effectiveScale + "x";
+                StarlightLogger.i("UPSCALE", "Photo SR start name=" + info.name + " " + dimText
+                        + " gpu=" + gpuAccel + " sharpen=" + sharpen + " potato=" + potato);
                 StarlightProgressUi.update(app, "StarUpscale " + effectiveScale + "x",
-                        (gpuAccel ? "Adreno EGL SR · " : "Lanczos3 SR · ") + dimText, 44, gpuAccel);
+                        (gpuAccel ? "Adreno EGL SR \u00b7 " : "Lanczos3 SR \u00b7 ") + dimText, 44, gpuAccel);
                 StarlightGlass.progress(true, 44);
 
                 Bitmap output = upscaleWithStarlight(app, source, effectiveScale, maxOutput, gpuAccel, sharpen);
+                boolean usedFallback = false;
                 if (output == null) {
+                    usedFallback = true;
                     output = fallbackUpscale(source, effectiveScale, maxOutput);
                 }
                 if (output == null) {
+                    StarlightLogger.w("UPSCALE", "Photo SR returned null for " + info.name);
                     toast(app, "StarUpscale failed");
                     return;
                 }
@@ -143,18 +149,22 @@ final class StarlightUpscale {
                 String savedName = save(app, output, info.name, jpegQuality);
                 output.recycle();
                 if (savedName == null) {
+                    StarlightLogger.w("UPSCALE", "Could not save upscaled photo " + info.name);
                     toast(app, "Could not save upscaled photo");
                 } else {
                     if (auto && p.getBoolean(StarlightGlass.KEY_DELETE_ORIG, false)) {
                         tryDeleteOriginal(app, info.uri);
                     }
+                    long ms = System.currentTimeMillis() - t0;
+                    StarlightLogger.i("UPSCALE", "Photo SR done saved=" + savedName + " out=" + outDim
+                            + " fallback=" + usedFallback + " ms=" + ms);
                     StarlightGlass.progress(true, 100);
-                    StarlightProgressUi.complete(app, outDim + " · " + savedName);
+                    StarlightProgressUi.complete(app, outDim + " \u00b7 " + savedName);
                     completed = true;
                     toast(app, "StarUpscale saved: " + savedName);
                 }
             } catch (Throwable t) {
-                Log.e(TAG, "latestPhoto", t);
+                StarlightLogger.e("UPSCALE", "latestPhoto failed", t);
                 toast(app, "StarUpscale error: " + t.getMessage());
                 StarlightGlass.status("StarUpscale error");
             } finally {
@@ -244,12 +254,14 @@ final class StarlightUpscale {
                 File parent = input.getParentFile();
                 long started = System.currentTimeMillis();
                 int scale = Math.max(2, Math.min(4, p.getInt(StarlightGlass.KEY_SCALE, 2)));
+                StarlightLogger.i("UPSCALE", "Video SR start file=" + info.name + " scale=" + scale + "x gpu=" + gpuAccel);
                 StarlightProgressUi.update(app, "Video SR " + scale + "x",
                         "GPU MediaCodec GL transcode", 52, gpuAccel);
                 StarlightGlass.progress(true, 52);
 
                 boolean ok = processVideo(app, input, scale);
                 if (!ok) {
+                    StarlightLogger.w("UPSCALE", "Video SR transcode returned false for " + info.name);
                     toast(app, "Video enhancement failed");
                     StarlightGlass.status("Video SR failed");
                     return;
@@ -267,6 +279,8 @@ final class StarlightUpscale {
                         input.delete();
                     }
                     if (imported != null) {
+                        StarlightLogger.i("UPSCALE", "Video SR imported=" + imported
+                                + " ms=" + (System.currentTimeMillis() - started));
                         StarlightGlass.progress(true, 100);
                         StarlightProgressUi.complete(app, "Saved " + imported);
                         completed = true;
@@ -277,12 +291,13 @@ final class StarlightUpscale {
                 if (copiedToCache) {
                     input.delete();
                 }
+                StarlightLogger.i("UPSCALE", "Video SR completed ms=" + (System.currentTimeMillis() - started));
                 StarlightGlass.progress(true, 100);
                 StarlightProgressUi.complete(app, "Video enhanced");
                 completed = true;
                 toast(app, "Video enhanced");
             } catch (Throwable t) {
-                Log.e(TAG, "latestVideo", t);
+                StarlightLogger.e("UPSCALE", "latestVideo failed", t);
                 toast(app, "Video enhancement error: " + t.getMessage());
                 StarlightGlass.status("Video SR error");
             } finally {

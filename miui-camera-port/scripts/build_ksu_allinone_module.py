@@ -29,10 +29,10 @@ from pathlib import Path
 
 MODULE_PROP = """id=starlight_miuicamera_coloros17
 name=Starlight MIUI Camera 6.1 (ColorOS 17)
-version=v6.1-compat19
-versionCode=1502307085
+version=v6.1-compat20
+versionCode=1502307086
 author=Starlight
-description=All-in-one systemless priv-app MIUI Camera 6.1 (Compat19) for ColorOS 17 sweet/sweetin: ColorOS 17 Liquid Glass, GPU StarUpscale, 4K60/1080p120+, Anime Sounds, Stats HUD, Live Stream, and 3-strike anti-bootloop guard. Stock Oplus Camera untouched.
+description=All-in-one systemless priv-app MIUI Camera 6.1 (Compat20) for ColorOS 17 sweet/sweetin: Theme Switcher (Liquid Glass / MIUI Default / Leica Dark), 6 Sound Packs (incl. Genshin Live & Pro Mechanical), True 1080p60/120 & 4K60 HAL Crash Guard, High-Res Non-ZSL fix, Live Stream NPE fix, Adreno GPU Stats HUD above chevron, LV/LA Leica badge, and active MiuiCameraDebug logging. Stock Oplus Camera untouched.
 """
 
 PRIVAPP_PERMISSIONS_XML = """<?xml version="1.0" encoding="utf-8"?>
@@ -66,21 +66,23 @@ HIDDENAPI_WHITELIST_XML = """<?xml version="1.0" encoding="utf-8"?>
 </config>
 """
 
-SYSTEM_PROP = """# Starlight MIUI Camera 6.1 (Compat19) — Safe ColorOS 17 sweet/sweetin tuning
+SYSTEM_PROP = """# Starlight MIUI Camera 6.1 (Compat20) — Safe ColorOS 17 sweet/sweetin CamX & HAL3 tuning
 # Stock com.oplus.camera is NEVER modified.
+camera.disable_zsl_mode=1
 persist.vendor.camera.expose.aux=1
 vendor.camera.aux.packagelist=com.android.camera,com.oplus.camera
 persist.vendor.camera.HAL3.enabled=1
 persist.camera.HAL3.enabled=1
-persist.vendor.camera.eis.enable=1
 persist.vendor.camera.is_mode_high_fps=1
+persist.vendor.camera.max_fps=120
+persist.vendor.camera.eis.enable=1
 persist.sys.camera.gpu_accel=1
 debug.hwui.renderer=skiagl
 """
 
 CUSTOMIZE_SH = """#!/system/bin/sh
 ui_print "===================================================="
-ui_print "  Starlight MIUI Camera 6.1 (Compat19 · ColorOS 17) "
+ui_print "  Starlight MIUI Camera 6.1 (Compat20 · ColorOS 17) "
 ui_print "  Target: sweet / sweetin (Snapdragon 732G sm6150)  "
 ui_print "  Credits: Starlight                                "
 ui_print "===================================================="
@@ -153,7 +155,7 @@ if [ "$(getprop sys.boot_completed)" = "1" ]; then
     rm -f "$MODDIR/.boot_attempt"
     {
         echo "[Starlight KSU] boot_completed=1 $(date)"
-        echo "[Starlight KSU] module=starlight_miuicamera_coloros17 version=v6.1-compat19 vc=1502307085"
+        echo "[Starlight KSU] module=starlight_miuicamera_coloros17 version=v6.1-compat20 vc=1502307086"
         echo "[Starlight KSU] apk=$(ls -lh "$MODDIR/system/priv-app/MiuiCamera/MiuiCamera.apk" 2>/dev/null)"
     } > "$LOG" 2>/dev/null
 fi

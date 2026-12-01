@@ -68,6 +68,7 @@ public final class StarlightGlass {
     public static final String KEY_COLOR_PROFILE = "starlight_color_profile";
     public static final String KEY_LEICA_STYLE = "starlight_leica_style";
 
+    public static final String KEY_UI_THEME = "starlight_ui_theme";
     public static final String KEY_GLASS = "glass_intensity";
     public static final String KEY_COUNTER_GLOW = "luminous_counter_glow";
     public static final String KEY_SPRING_MOTION = "fluid_spring_motion";
@@ -80,6 +81,8 @@ public final class StarlightGlass {
     public static final String KEY_MAX_1080P_FPS = "max_1080p_fps";
     public static final String KEY_DEVICE_PROFILE = "device_profile";
     public static final String KEY_VIDEO_FOV = "video_fov_align";
+    public static final String KEY_HIRES_GUARD = "hires_non_zsl_guard";
+    public static final String KEY_4K60_GUARD = "video_4k60_crash_guard";
 
     public static final String KEY_STREAM_TRANSPORT = "live_transport"; // lan | online | dual
     public static final String KEY_PORT = "live_port";
@@ -94,7 +97,14 @@ public final class StarlightGlass {
 
     // Verified MIUI Camera 6.1 resource IDs (from MainTopBar.smali & FragmentTopMenu.smali)
     private static final int ID_MAIN_TOP_BAR_LAYOUT = 0x7f0b07e6;
+    private static final int ID_TOP_MENU_CARD = 0x7f0b07ee;
     private static final int ID_TOP_MENU_CONTAINER = 0x7f0b07f6;
+
+    // Known 83-byte solid-white stub Leica/West Coast drawables in MIUI 6.1 APK
+    private static final int ID_CVTYPE_VIBRANT_TOP = 0x7f080433;
+    private static final int ID_CVTYPE_AUTH_TOP = 0x7f080435;
+    private static final int ID_WEST_COAST_MIN = 0x7f0806c7;
+    private static final int ID_WEST_COAST_MAX = 0x7f0806ca;
 
     // MIUI Camera 6.1 mode IDs
     public static final int MODE_CAPTURE = 163;
@@ -146,6 +156,10 @@ public final class StarlightGlass {
         return sActivity == null ? null : sActivity.get();
     }
 
+    public static int getCurrentModeId() {
+        return sCurrentModeId;
+    }
+
     static String currentModeName() {
         if (isLiveMode(sCurrentModeId)) return "Live Stream";
         if (isVideoMode(sCurrentModeId)) return "Video";
@@ -158,12 +172,52 @@ public final class StarlightGlass {
     }
 
     /**
+     * Hooked right at the entry of ge/a;->c(Resources, int, Theme) BEFORE AssetManager/ResourcesCompat
+     * loads Xiaomi's 83-byte solid-white placeholder WebPs for the top-right Leica style icon.
+     * Returns a crisp LV (Vibrant) / LA (Authentic) vector badge, or null to let normal loading proceed.
+     */
+    public static Drawable interceptLeicaDrawable(Resources res, int resId) {
+        if (resId == 0) {
+            return null;
+        }
+        if (resId == ID_CVTYPE_VIBRANT_TOP) {
+            return StarlightTheme.createLeicaBadgeDrawable(false);
+        }
+        if (resId == ID_CVTYPE_AUTH_TOP) {
+            return StarlightTheme.createLeicaBadgeDrawable(true);
+        }
+        if (resId >= ID_WEST_COAST_MIN && resId <= ID_WEST_COAST_MAX) {
+            boolean authentic = (resId == 0x7f0806c8 || resId == 0x7f0806ca);
+            return StarlightTheme.createLeicaBadgeDrawable(authentic);
+        }
+        if (res != null) {
+            try {
+                String entry = res.getResourceEntryName(resId);
+                if (entry != null) {
+                    String lower = entry.toLowerCase(Locale.US);
+                    if (lower.contains("west_coast") || lower.contains("ic_cvtype_item_1_top")
+                            || lower.contains("ic_cvtype_item_2_top")) {
+                        boolean authentic = lower.contains("queen") || lower.contains("item_2")
+                                || lower.contains("classic") || lower.contains("auth");
+                        return StarlightTheme.createLeicaBadgeDrawable(authentic);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    /**
      * Safe fallback called from patched ge/a.smali whenever obfu_res/ AssetManager.open() throws
      * FileNotFoundException (e.g. obfu_res/res/drawable/ic_west_coast_princess.webp).
-     * Loads the actual unobfuscated Android drawable cleanly, fixing both the fatal crash
-     * and the solid white-square Leica icon, with a transparent ColorDrawable fallback.
+     * Returns custom LV/LA badge for Leica placeholders, or loads the unobfuscated Android drawable.
      */
     public static Drawable safeFallbackDrawable(Resources res, int resId, Resources.Theme theme) {
+        Drawable leica = interceptLeicaDrawable(res, resId);
+        if (leica != null) {
+            return leica;
+        }
         if (res != null && resId != 0) {
             try {
                 Drawable d = res.getDrawable(resId, theme);
@@ -171,7 +225,8 @@ public final class StarlightGlass {
                     return d;
                 }
             } catch (Throwable t) {
-                Log.w(TAG, "safeFallbackDrawable(" + Integer.toHexString(resId) + "): " + t.getMessage());
+                StarlightLogger.w("OBFU", "safeFallbackDrawable(0x"
+                        + Integer.toHexString(resId) + "): " + t.getMessage());
             }
         }
         return new ColorDrawable(Color.TRANSPARENT);
@@ -209,13 +264,18 @@ public final class StarlightGlass {
         sActivity = new WeakReference<>(activity);
         sAppContext = activity.getApplicationContext();
         sMain = new Handler(Looper.getMainLooper());
+        StarlightLogger.init(sAppContext);
+        StarlightHalGuard.init(sAppContext);
         StarlightSounds.init(sAppContext);
         registerMediaObservers(sAppContext);
+        StarlightLogger.i("LIFECYCLE", "Camera.install compat20 theme=" + StarlightTheme.activeTheme(sAppContext)
+                + " sound=" + StarlightSounds.activePack(sAppContext));
         activity.getWindow().getDecorView().post(() -> {
             Activity current = currentActivity();
             if (current != null && !current.isFinishing()) {
                 attachNativeControls(current);
                 applyModeVisibility(sCurrentModeId);
+                StarlightTheme.applyToCameraChrome(current);
                 StarlightStatsHud.refresh(current);
             }
         });
@@ -227,12 +287,17 @@ public final class StarlightGlass {
         }
         sActivity = new WeakReference<>(activity);
         sAppContext = activity.getApplicationContext();
+        StarlightLogger.init(sAppContext);
+        StarlightHalGuard.init(sAppContext);
         StarlightSounds.init(sAppContext);
         StarlightStatsHud.refresh(sAppContext);
+        StarlightLogger.i("LIFECYCLE", "Camera.onResume mode=" + sCurrentModeId + "(" + currentModeName() + ")");
         if (sMain != null) {
             sMain.post(() -> {
                 alignPhotoStarToNativeTopBar(activity);
                 applyModeVisibility(sCurrentModeId);
+                StarlightTheme.applyToCameraChrome(activity);
+                refreshToolbarVisuals();
             });
         }
     }
@@ -270,6 +335,7 @@ public final class StarlightGlass {
     public static void onModeChanged(final Activity activity, final int modeId) {
         sCurrentModeId = modeId;
         sTopMenuOpen = false;
+        StarlightLogger.i("MODE", "Switched to modeId=" + modeId + " (" + currentModeName() + ")");
         if (sMain == null) {
             return;
         }
@@ -280,6 +346,7 @@ public final class StarlightGlass {
                 alignPhotoStarToNativeTopBar(act);
                 applyModeVisibility(modeId);
                 updateVideoSubmenuSr(act, false);
+                StarlightTheme.applyToCameraChrome(act);
                 StarlightStatsHud.refresh(act);
                 if (isLiveMode(modeId)) {
                     status("Starlight Live Stream \u00b7 LAN + Online Ready");
@@ -289,12 +356,13 @@ public final class StarlightGlass {
     }
 
     /**
-     * Hooked from FragmentTopMenu (ii() = menu opened/refreshed, dismiss()/onBackEvent() = menu closed).
-     * Ensures the Video SR Liquid Glass toggle appears STRICTLY inside the pulled-down Video submenu
-     * and NEVER floats over the video viewfinder.
+     * Hooked from FragmentTopMenu (show(), refreshTopMenu(), ii() = open; dismiss() = closed).
+     * Ensures the Video SR toggle renders cleanly inside the pulled-down Video submenu tray
+     * ([Macro | ShootSteady | Teleprompter | Settings]) and NEVER floats over the video viewfinder.
      */
     public static void onTopMenuChanged(final Object fragmentTopMenu, final boolean showing) {
         sTopMenuOpen = showing;
+        StarlightLogger.i("UI", "FragmentTopMenu showing=" + showing + " mode=" + sCurrentModeId);
         if (sMain == null) {
             return;
         }
@@ -308,10 +376,14 @@ public final class StarlightGlass {
                 sLastTopMenuContainer = new WeakReference<>(menuContainer);
             }
             updateVideoSubmenuSr(act, showing);
+            if (showing) {
+                StarlightTheme.applyToCameraChrome(act);
+            }
         });
     }
 
     public static void openLiveMode(Activity activity) {
+        StarlightLogger.i("LIVE", "openLiveMode invoked (FriendModule/Wizard bypassed cleanly)");
         onModeChanged(activity, MODE_ASSIST_CAM_FRIEND);
     }
 
@@ -375,18 +447,24 @@ public final class StarlightGlass {
 
     private static ViewGroup extractTopMenuContainer(Object fragmentTopMenu, Activity act) {
         if (fragmentTopMenu != null) {
-            try {
-                java.lang.reflect.Field q = findField(fragmentTopMenu.getClass(), "q");
-                if (q != null) {
-                    Object v = q.get(fragmentTopMenu);
-                    if (v instanceof ViewGroup) {
-                        return (ViewGroup) v;
+            for (String fieldName : new String[]{"p", "q"}) {
+                try {
+                    java.lang.reflect.Field f = findField(fragmentTopMenu.getClass(), fieldName);
+                    if (f != null) {
+                        Object v = f.get(fragmentTopMenu);
+                        if (v instanceof ViewGroup) {
+                            return (ViewGroup) v;
+                        }
                     }
+                } catch (Throwable ignored) {
                 }
-            } catch (Throwable ignored) {
             }
         }
         if (act != null) {
+            View card = act.findViewById(ID_TOP_MENU_CARD);
+            if (card instanceof ViewGroup) {
+                return (ViewGroup) card;
+            }
             View found = act.findViewById(ID_TOP_MENU_CONTAINER);
             if (found instanceof ViewGroup) {
                 return (ViewGroup) found;
@@ -406,6 +484,11 @@ public final class StarlightGlass {
                     if (drawable != null) {
                         drawable.setIntensity(intensity);
                     }
+                }
+                Activity act = currentActivity();
+                if (act != null && !act.isFinishing()) {
+                    StarlightTheme.applyToCameraChrome(act);
+                    StarlightStatsHud.refreshTheme(act);
                 }
             });
         }
@@ -428,6 +511,14 @@ public final class StarlightGlass {
             if (sVideoSrButton != null) {
                 boolean active = p.getBoolean(KEY_AUTO_VIDEO, false);
                 styleNativeTopChip(ctx, sVideoSrButton, active, active ? "SR ON" : "SR OFF");
+            }
+            if (sVideoSubmenuRow != null) {
+                sVideoSubmenuRow.setBackground(StarlightTheme.makePillBg(ctx, dp(ctx, 16), false));
+            }
+            Activity act = currentActivity();
+            if (act != null && !act.isFinishing()) {
+                StarlightTheme.applyToCameraChrome(act);
+                StarlightStatsHud.refreshTheme(act);
             }
         });
     }
@@ -632,13 +723,14 @@ public final class StarlightGlass {
             }
             alignPhotoStarToNativeTopBar(activity);
 
-            // 2. Live System Stats HUD (GCam-style thermal, RAM, GPU, Mode/FPS)
+            // 2. Live System Stats HUD centered ABOVE the top-bar chevron (v) in top black bezel
             TextView hudView = StarlightStatsHud.createView(activity);
-            host.addView(hudView, StarlightStatsHud.createLayoutParams(activity, topInset + dp(activity, 52)));
+            int hudTop = Math.max(dp(activity, 4), statusBarHeight(activity) - dp(activity, 2));
+            host.addView(hudView, StarlightStatsHud.createLayoutParams(activity, hudTop));
 
             // 3. On-screen ColorOS 17 Liquid Glass Processing Ring Capsule
             LinearLayout progressCapsule = StarlightProgressUi.createOverlayView(activity);
-            host.addView(progressCapsule, StarlightProgressUi.createLayoutParams(activity, topInset + dp(activity, 80)));
+            host.addView(progressCapsule, StarlightProgressUi.createLayoutParams(activity, topInset + dp(activity, 56)));
 
             // 4. Native Live Stream mode top studio pill (shown ONLY in Live Stream mode 0xe2)
             LinearLayout liveBar = new LinearLayout(activity);
@@ -767,17 +859,23 @@ public final class StarlightGlass {
                     sPhotoStarButton.setLayoutParams(lp);
                 }
             }
+            // Keep System Stats HUD strictly ABOVE the top-bar chevron (`v`) inside the black bezel
+            // so it NEVER covers Pro Mode histogram or any viewfinder controls!
+            int hudAboveChevron = Math.max(dp(activity, 4), Math.min(statusBarHeight(activity) + dp(activity, 2), relTop - dp(activity, 16)));
+            if (hudAboveChevron < dp(activity, 4)) {
+                hudAboveChevron = dp(activity, 4);
+            }
+            StarlightStatsHud.updateTopMargin(hudAboveChevron);
             int belowBar = relTop + barH + dp(activity, 8);
-            StarlightStatsHud.updateTopMargin(belowBar);
-            StarlightProgressUi.updateTopMargin(belowBar + dp(activity, 30));
+            StarlightProgressUi.updateTopMargin(belowBar);
         } catch (Throwable ignored) {
         }
     }
 
     /**
-     * Injects & toggles the ColorOS 17 Liquid Glass Video SR control STRICTLY inside
-     * FragmentTopMenu.q (0x7f0b07f6) when Video mode's pulled-down submenu is open.
-     * ZERO floating pill over the video viewfinder!
+     * Injects & toggles the Video SR control STRICTLY inside FragmentTopMenu's visible tray
+     * (0x7f0b07ee / 0x7f0b07f6) when Video mode's pulled-down submenu is open.
+     * Anchored cleanly above [Macro | ShootSteady | Teleprompter | Settings] — ZERO viewfinder overlap!
      */
     private static void updateVideoSubmenuSr(final Activity activity, boolean showing) {
         boolean shouldShow = showing && isVideoMode(sCurrentModeId);
@@ -789,6 +887,7 @@ public final class StarlightGlass {
             return;
         }
         if (container == null) {
+            StarlightLogger.w("UI", "Video submenu container not found yet");
             return;
         }
         if (sVideoSubmenuRow == null || sVideoSubmenuRow.getParent() != container) {
@@ -799,11 +898,12 @@ public final class StarlightGlass {
             row.setTag("starlight_video_submenu_sr_row");
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(activity, 14), dp(activity, 8), dp(activity, 14), dp(activity, 8));
-            row.setBackground(makeGlassBg(activity, dp(activity, 16), 0xD8101C2B, 0xC4070E18, 0x7CE0FF));
+            row.setPadding(dp(activity, 14), dp(activity, 8), dp(activity, 12), dp(activity, 8));
+            row.setBackground(StarlightTheme.makePillBg(activity, dp(activity, 16), false));
+            row.setElevation(dp(activity, 8));
 
             TextView label = new TextView(activity);
-            label.setText("Starlight Video SR \u00b7 GPU");
+            label.setText("\u2726 Video SR \u00b7 Adreno GPU");
             label.setTextColor(TEXT);
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.0f);
             label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -811,7 +911,7 @@ public final class StarlightGlass {
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
             row.addView(label, lblLp);
 
-            TextView srBtn = makeNativeToolbarButton(activity, "SR OFF", 11.0f, 64, 32);
+            TextView srBtn = makeNativeToolbarButton(activity, "SR OFF", 11.0f, 68, 32);
             srBtn.setTag("starlight_video_sr_btn");
             srBtn.setContentDescription("Video SR toggle (hold to enhance last recorded video)");
             boolean active = prefs(activity).getBoolean(KEY_AUTO_VIDEO, false);
@@ -826,6 +926,7 @@ public final class StarlightGlass {
                 boolean next = !prefs(activity).getBoolean(KEY_AUTO_VIDEO, false);
                 prefs(activity).edit().putBoolean(KEY_AUTO_VIDEO, next).apply();
                 styleNativeTopChip(activity, srBtn, next, next ? "SR ON" : "SR OFF");
+                StarlightLogger.i("VIDEO", "Video SR toggled -> " + next);
                 status(next ? "Video SR ON (GPU)" : "Video SR OFF");
             });
             srBtn.setOnLongClickListener(v -> {
@@ -834,36 +935,41 @@ public final class StarlightGlass {
                 StarlightUpscale.latestVideo(activity);
                 return true;
             });
-            row.addView(srBtn, new LinearLayout.LayoutParams(dp(activity, 68), dp(activity, 32)));
+            row.addView(srBtn, new LinearLayout.LayoutParams(dp(activity, 72), dp(activity, 32)));
 
             ViewGroup.LayoutParams rowLp;
             if (container instanceof FrameLayout) {
                 FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-                flp.leftMargin = dp(activity, 16);
-                flp.rightMargin = dp(activity, 16);
-                flp.bottomMargin = dp(activity, 10);
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
+                flp.leftMargin = dp(activity, 14);
+                flp.rightMargin = dp(activity, 14);
+                flp.topMargin = dp(activity, 6);
                 rowLp = flp;
             } else if (container instanceof LinearLayout) {
                 LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                llp.leftMargin = dp(activity, 16);
-                llp.rightMargin = dp(activity, 16);
+                llp.leftMargin = dp(activity, 14);
+                llp.rightMargin = dp(activity, 14);
                 llp.topMargin = dp(activity, 6);
-                llp.bottomMargin = dp(activity, 8);
+                llp.bottomMargin = dp(activity, 6);
                 rowLp = llp;
             } else {
                 ViewGroup.MarginLayoutParams mlp = new ViewGroup.MarginLayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                mlp.leftMargin = dp(activity, 16);
-                mlp.rightMargin = dp(activity, 16);
+                mlp.leftMargin = dp(activity, 14);
+                mlp.rightMargin = dp(activity, 14);
+                mlp.topMargin = dp(activity, 6);
                 rowLp = mlp;
             }
             container.addView(row, rowLp);
+            row.bringToFront();
             sVideoSubmenuRow = row;
             sVideoSrButton = srBtn;
+            StarlightLogger.i("UI", "Injected Video SR row into FragmentTopMenu container="
+                    + Integer.toHexString(container.getId()));
         }
         sVideoSubmenuRow.setVisibility(View.VISIBLE);
+        sVideoSubmenuRow.bringToFront();
         refreshToolbarVisuals();
     }
 
@@ -908,12 +1014,14 @@ public final class StarlightGlass {
 
     private static void styleNativeTopChip(Context context, TextView view, boolean active, String label) {
         view.setText(label);
+        String theme = StarlightTheme.activeTheme(context);
         if (active) {
-            view.setTextColor(0xFF06131C);
-            view.setBackground(makeGlassBg(context, dp(context, 18), 0xEB7CE0FF, 0xD94FB6E8, 0x7CE0FF));
+            boolean darkOnActive = StarlightTheme.THEME_LIQUID_GLASS.equals(theme);
+            view.setTextColor(darkOnActive ? 0xFF06131C : 0xFFFFFFFF);
+            view.setBackground(StarlightTheme.makePillBg(context, dp(context, 18), true));
         } else {
             view.setTextColor(TEXT);
-            view.setBackground(makeGlassBg(context, dp(context, 18), 0xC4141E2B, 0xA80A101A, 0x7CE0FF));
+            view.setBackground(StarlightTheme.makePillBg(context, dp(context, 18), false));
         }
     }
 
