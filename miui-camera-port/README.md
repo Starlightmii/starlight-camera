@@ -4,6 +4,15 @@
 
 Native ColorOS 17 "Living Flow" soft liquid glass, deterministic StarUpscale, Assist Cam–rebuilt Live Stream (Local LAN + Online Server + Remote Control API), and Android 17 compatibility overhaul for MIUI Camera `6.1.000360.0` (`com.android.camera`) on Redmi Note 10 Pro / Pro Max (`sweet` / `sweetin`).
 
+## Current APK
+
+[`artifacts/MiuiCamera-6.1-compat17-glass-vc1502307083-signed.apk`](artifacts/MiuiCamera-6.1-compat17-glass-vc1502307083-signed.apk)
+
+- versionCode `1502307083`, versionName `6.1.000360.0`, minSdk `29`, targetSdk `34`
+- sha256 `978c39bce9fa068b36e2418f18df3edc2363728f45fa658301287fcf2bbf78a5`
+- signed with `~/.starlight-keys/starlight.jks`
+- installed on `dd89fda1`; glass rail verified. This is the compat17 artifact; the compat18 source in this tree is newer and has no signed artifact here yet.
+
 ## What Changed in `compat18`
 
 1. **Zero Floating Viewfinder Overlays — Native Camera Chrome**:
