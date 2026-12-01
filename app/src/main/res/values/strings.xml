@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Starlight Camera</string>
+
+    <!-- Modes -->
+    <string name="mode_night_sight">Night Sight</string>
+    <string name="mode_portrait">Portrait</string>
+    <string name="mode_camera">Camera</string>
+    <string name="mode_video">Video</string>
+    <string name="mode_studio">Studio</string>
+
+    <!-- Viewfinder -->
+    <string name="cd_settings">Open Starlight Camera settings</string>
+    <string name="cd_flash">Cycle flash mode</string>
+    <string name="cd_switch_camera">Switch front and rear camera</string>
+    <string name="cd_shutter_photo">Take photo</string>
+    <string name="cd_shutter_video_start">Start video recording</string>
+    <string name="cd_shutter_video_stop">Stop video recording</string>
+    <string name="cd_gallery_preview">Open Starlight Studio and recent captures</string>
+    <string name="cd_quick_drawer">Toggle Liquid Glass quick controls</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_share">Share media</string>
+    <string name="cd_delete">Delete media</string>
+    <string name="cd_import_media">Import photo or video to upscale</string>
+    <string name="permission_camera_title">Unlock the Viewfinder</string>
+    <string name="permission_camera_body">Starlight Camera processes every shot and video 100% on-device. Allow Camera access to start shooting, or open Studio to upscale photos from your library.</string>
+    <string name="permission_camera_button">Allow Camera</string>
+    <string name="permission_open_studio">Open Upscale Studio</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Starlight Camera</string>
+    <string name="settings_subtitle">On-device SR vMax .51 · 100% offline</string>
+    <string name="setting_smart_naming_title">Smart auto naming</string>
+    <string name="setting_smart_naming_desc">Tag scenes and append Starlight to photo and video filenames</string>
+    <string name="setting_auto_upscale_title">Auto upscale (Starlight SR)</string>
+    <string name="setting_auto_upscale_desc">Upscale every capture 2x–4x with edge-aware detail (local, up to 40 MP). Hold the star button to process the last photo.</string>
+    <string name="setting_auto_video_title">Auto upscale video (experimental)</string>
+    <string name="setting_auto_video_desc">Upscale every recorded video with Starlight Video SR (hardware H.264, copies source audio)</string>
+    <string name="setting_potato_title">Potato device mode</string>
+    <string name="setting_potato_desc">Caps photo at 16 MP/2x, video at 1080p30, disables auto video and lowers sharpening</string>
+    <string name="setting_video_tier_title">Video upscale tier</string>
+    <string name="setting_upscale_button_title">Show upscale button</string>
+    <string name="setting_upscale_button_desc">Circular star button under RES; tap toggles photo/video auto, hold processes the last photo/video</string>
+    <string name="setting_photo_range_title">Photo upscale range</string>
+    <string name="setting_scale_factor_title">Upscale multiplier</string>
+    <string name="setting_delete_original_title">Delete original after upscale</string>
+    <string name="setting_delete_original_desc">Auto-upscale keeps only the upscaled file; hold-to-process always keeps the original</string>
+    <string name="setting_hw_accel_title">Hardware acceleration</string>
+    <string name="setting_hw_accel_desc">GPU tile path (GLES2) for max photo and video SR; automatically falls back to CPU Lanczos3</string>
+    <string name="setting_overlay_title">CPU / GPU overlay</string>
+    <string name="setting_overlay_desc">Live CPU, memory, battery, and storage telemetry pill at the top of the viewfinder</string>
+    <string name="setting_glass_ui_title">Glass UI</string>
+    <string name="setting_glass_ui_desc">Frosted Liquid Glass viewfinder panels and control chips</string>
+    <string name="setting_stab_title">Video stabilization</string>
+
+    <!-- Studio -->
+    <string name="studio_title">Starlight Studio</string>
+    <string name="studio_empty_title">No captures yet</string>
+    <string name="studio_empty_body">Shoot with Starlight Camera or pick any photo or video from your device to run local GLES2 / Lanczos3 super-resolution.</string>
+    <string name="studio_import_cta">Pick Photo / Video</string>
+    <string name="studio_upscale_now">Run Starlight SR</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-files-path name="starlight_media" path="." />
+    <files-path name="internal_media" path="." />
+    <cache-path name="cache_media" path="." />
+</paths>

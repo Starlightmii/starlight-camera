@@ -1,0 +1,6 @@
+{
+  "name": "Starlight Camera",
+  "description": "On-device computational camera with local GPU/Lanczos photo super-resolution up to 40 MP, hardware 4K video super-resolution, live telemetry overlay, and Liquid Glass UI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

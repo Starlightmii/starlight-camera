@@ -270,6 +270,10 @@ final class StarlightVideoGL {
         surfaceTexture.getTransformMatrix(stMatrix);
     }
 
+    boolean renderFrame(long ptsUs, float sharpen, float sat) {
+        return renderFrame(ptsUs, sharpen, 0.35f, sat, 33333L);
+    }
+
     boolean renderFrame(long ptsUs, float sharpen, float denoise, float sat, long frameIntervalUs) {
         if (closed) return false;
         if (!makeCurrent()) return false;
