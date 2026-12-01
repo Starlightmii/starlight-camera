@@ -1,0 +1,11 @@
+--- /tmp/opencode/compat15-build-backup/apktool.yml.before-glass	2026-12-01 11:23:54.028341090 +0530
++++ /tmp/opencode/compat15-full/apktool.yml	2026-12-01 11:23:54.061561217 +0530
+@@ -7,7 +7,7 @@
+   minSdkVersion: 29
+   targetSdkVersion: 34
+ versionInfo:
+-  versionCode: 1502307081
++  versionCode: 1502307083
+   versionName: 6.1.000360.0
+ resourcesInfo:
+   packageId: 127

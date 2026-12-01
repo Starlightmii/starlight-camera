@@ -1,0 +1,18 @@
+--- /tmp/opencode/compat15-build-backup/ActivityBase.smali.before-glass	2026-12-01 11:23:54.031061259 +0530
++++ /tmp/opencode/compat15-full/smali/com/android/camera/ActivityBase.smali	2026-12-01 11:23:54.062118639 +0530
+@@ -6814,6 +6814,7 @@
+     .locals 2
+ 
+     invoke-super {p0, p1, p2, p3}, Landroidx/fragment/app/FragmentActivity;->onActivityResult(IILandroid/content/Intent;)V
++    invoke-static {p1, p2, p3}, Lcom/starlight/camera/StarlightGlass;->onActivityResult(IILandroid/content/Intent;)V
+ 
+     const/4 v1, 0x0
+ 
+@@ -7162,6 +7163,7 @@
+     invoke-virtual {p0, p1}, Lcom/android/camera/ActivityBase;->zi(Landroid/os/Bundle;)V
+ 
+     invoke-virtual {p0}, Lcom/android/camera/ActivityBase;->Bi()V
++    invoke-static {p0}, Lcom/starlight/camera/StarlightGlass;->install(Landroid/app/Activity;)V
+ 
+     invoke-static {}, Lu1/d;->o()Z
+ 

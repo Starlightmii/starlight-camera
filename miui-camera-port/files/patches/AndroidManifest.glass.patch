@@ -1,0 +1,17 @@
+--- /tmp/opencode/compat15-build-backup/AndroidManifest.xml.before-glass	2026-12-01 11:23:54.026163953 +0530
++++ /tmp/opencode/compat15-full/AndroidManifest.xml	2026-12-01 11:24:12.390557995 +0530
+@@ -17,6 +17,7 @@
+     <uses-permission android:name="com.android.settings.permission.CLOUD_SETTINGS_PROVIDER"/>
+     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
++    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+     <uses-permission android:name="android.permission.MANAGE_USB"/>
+     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+@@ -475,5 +476,6 @@
+         <activity android:enabled="true" android:excludeFromRecents="true" android:exported="true" android:launchMode="singleInstance" android:name="com.xiaomi.mipush.sdk.NotificationClickedActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+             <meta-data android:name="supportStyle" android:value="scene|voip"/>
+         </activity>
++        <service android:enabled="true" android:exported="false" android:foregroundServiceType="mediaProjection" android:name="com.starlight.camera.StarlightLiveService"/>
+     </application>
+ </manifest>

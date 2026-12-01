@@ -1,0 +1,111 @@
+fix_id: miuicamera-glass-live
+name: "MIUI Camera 6.1 — liquid glass rail, StarUpscale, local live stream"
+rom: coloros
+component: camera
+severity: feature
+status: installed-overlay-verified
+registration_status: documented
+target_package: com.android.camera
+version_name: "6.1.000360.0"
+version_code: 1502307083
+date: "2026-12-01"
+
+purpose: >-
+  Add a programmatic liquid-glass overlay to the MIUI/Leica Camera 6.1 port,
+  a StarUpscale action backed by the existing Starlight Camera classes, and a
+  local-network screen-capture live stream service. The base remains the
+  compat15 fallback build so camera preview and recording stay usable.
+
+background:
+  base_build: >-
+    compat15 / versionCode 1502307081. Its MiCameraAlgo.createSessionByOutputConfigurations
+    fallback returns a null session without calling the missing engine JNI, so it
+    launches and records video. Engine-dependent photo post-processing still fails.
+  engine_state: >-
+    The vendor-only mialgoengine module and mountify are disabled. No engine
+    JNI is bundled in this build.
+  starlight_dependency: >-
+    Starlight Camera vMax.51 classes4.dex is reused verbatim as classes9.dex.
+    StarlightSR is pure Java/RenderScript and has no native library dependency.
+
+payload:
+  apk:
+    path: "artifacts/MiuiCamera-6.1-compat17-glass-vc1502307083-signed.apk"
+    source_path: "/run/media/starlight/Data Storage/leica-cam-work/MiuiCamera-6.1-compat17-glass-vc1502307083-signed.apk"
+    size: 161213000
+    installed_on: "dd89fda1"
+    sha256: 978c39bce9fa068b36e2418f18df3edc2363728f45fa658301287fcf2bbf78a5
+    min_sdk: 29
+    target_sdk: 34
+    signer_sha256: 336216067dec61462cd9936403e1d75cea51e94f89a6a8742abec359b023b574
+  dex:
+    classes8:
+      path: files/dex/classes8.dex
+      sha256: 0d6d0a6bfbf7475feba5c79eaf92bba26e219232ea52560948b983c9c213a8bc
+      contents: glass overlay, StarUpscale bridge, live service, local control
+    classes9:
+      path: files/dex/classes9.dex
+      sha256: 848df4d285f5c0433df1bc02f0dd9ce9063e42f15b35c2b007111c5e0d7fb6d8
+      source: "Starlight Camera vMax.51 classes4.dex"
+  source:
+    - files/src/com/starlight/camera/GlassDrawable.java
+    - files/src/com/starlight/camera/StarlightGlass.java
+    - files/src/com/starlight/camera/StarlightUpscale.java
+    - files/src/com/starlight/camera/StarlightLiveService.java
+    - files/src/com/starlight/camera/StarlightControl.java
+  patches:
+    - files/patches/ActivityBase.glass.patch
+    - files/patches/AndroidManifest.glass.patch
+    - files/patches/apktool.version.patch
+
+integration:
+  - "ActivityBase.onCreate after Bi(): StarlightGlass.install(activity)"
+  - "ActivityBase.onActivityResult after super: StarlightGlass.onActivityResult(requestCode, resultCode, data)"
+  - "AndroidManifest: FOREGROUND_SERVICE_MEDIA_PROJECTION"
+  - "AndroidManifest: com.starlight.camera.StarlightLiveService, foregroundServiceType=mediaProjection"
+  - "versionCode 1502307083, versionName unchanged"
+
+behaviour:
+  glass:
+    - "Right-edge frosted rail with a star action; tap opens a glass control sheet"
+    - "Top/bottom camera scrims; status toasts for processing and streaming"
+    - "Controls: StarUpscale latest photo, enhance latest video, live stream, auto-upscale, scale, glass intensity"
+    - "Stored in shared preferences starlight_glass"
+  upscale:
+    - "Queries MediaStore for the newest camera photo or video"
+    - "Exif-orientation correction before processing"
+    - "Photo: StarlightSR.upscaleBitmap via reflection, 2x-4x, 40 MP output cap"
+    - "Photo output: DCIM/Camera/Upscaled_*.jpg, JPEG q95"
+    - "Video: StarlightVideoTranscoder.process via reflection, import to MediaStore when output is in app cache"
+    - "Auto-upscale observes images MediaStore, debounces 2.4 s, skips repeated IDs; default off"
+  live:
+    - "MediaProjection screen capture at half display resolution"
+    - "MJPEG HTTP server, default port 8080, optional Basic auth"
+    - "GET / page, /stream.mjpg live stream, /snapshot.jpg single frame"
+    - "GET/POST /control/capture and /control/zoom?value=N control the running camera through MIUI Camera key handling and its zoom manager"
+    - "Foreground service notification with Stop action"
+    - "Plain HTTP; local trusted networks only"
+
+verification:
+  build:
+    - "javac -source 8 -target 8 against android.jar -> 0"
+    - "d8 --min-api 29 -> classes8.dex, 65,528 bytes"
+    - "apktool b from /tmp/opencode/compat15-full -> 0"
+    - "aapt dump badging -> versionCode 1502307083"
+    - "aapt xmltree manifest -> mediaProjection service and permission present"
+    - "apksigner verify -> v3 signature present (v2 false)"
+    - "device install on dd89fda1 -> Success, versionCode 1502307083"
+    - "first cold launch -> com.android.camera/.Camera resumed, no fatal exception"
+    - "overlay rail -> Starlight settings, StarUpscale latest photo, and Starlight live stream present in uiautomator dump"
+  pending:
+    - "Glass control panel and button interactions"
+    - "StarUpscale photo save on Android 17 MediaStore"
+    - "Video enhancement path"
+    - "MediaProjection consent and MJPEG stream from a second device"
+    - "Confirm glass rail does not block MIUI shutter/zoom gestures"
+
+risks:
+  - "classes9.dex is a verbatim third-party Starlight dex; keep its provenance with the APK."
+  - "Live stream binds all interfaces on the chosen port with optional auth; do not expose to untrusted networks."
+  - "Photo saving still depends on the disabled MIUI engine path; StarUpscale itself is independent."
+  - "Only launch and overlay placement are device-verified; upscale, live stream, and control endpoints still need interactive testing."
