@@ -1,7 +1,10 @@
-artifacts/
+/artifacts/
 fix/files/
 libs/*.so
 *.apk
+!miui-camera-port/artifacts/
+!miui-camera-port/artifacts/*.apk
+!miui-camera-port/artifacts/*.sha256
 *.idsig
 *.log
 *.tmp
