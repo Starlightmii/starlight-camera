@@ -1,0 +1,1 @@
+    topResumedActivity=ActivityRecord{262922490 u0 com.oplus.engineercamera/.autotest.CameraAutoTest t3091}

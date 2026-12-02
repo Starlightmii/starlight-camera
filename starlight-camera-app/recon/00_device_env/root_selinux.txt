@@ -1,0 +1,3 @@
+Enforcing
+uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0
+ksud 3.0.0 (uapi: 6)

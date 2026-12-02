@@ -1,0 +1,14 @@
+package:/product/priv-app/VideoGallery/VideoGallery.apk=com.coloros.video
+package:/product/app/Photos/Photos.apk=com.google.android.apps.photos
+package:/apex/com.android.mediaprovider/priv-app/PhotopickerGoogle@371513040/PhotopickerGoogle.apk=com.google.android.photopicker
+package:/product/priv-app/MediaTurbo/MediaTurbo.apk=com.oplus.mediaturbo
+package:/apex/com.android.mediaprovider/priv-app/SignatureGoogle@371513040/SignatureGoogle.apk=com.google.android.signature
+package:/product/priv-app/OppoGallery2/OppoGallery2.apk=com.oneplus.gallery
+package:/system/app/OnePlusCameraTrampoline/OnePlusCameraTrampoline.apk=com.oneplus.camera
+package:/product/app/OplusCamera/OplusCamera.apk=com.oplus.camera
+package:/product/priv-app/Omacp/Omacp.apk=com.mediatek.omacp
+package:/apex/com.android.mediaprovider/priv-app/MediaProviderGoogle@371513040/MediaProviderGoogle.apk=com.google.android.providers.media.module
+package:/system/app/CameraExtensionsProxy/CameraExtensionsProxy.apk=com.android.cameraextensions
+package:/system_ext/app/OplusCommercialEngineerCamera/OplusCommercialEngineerCamera.apk=com.oplus.engineercamera
+package:/data/app/~~4XqodQEbDuh4SPIRFJGgpg==/com.android.camera-Cyta_d2BtGIUxhO7pWwHKw==/base.apk=com.android.camera
+package:/product/overlay/OplusCameraBigBallConfigOverlay/OplusCameraBigBallConfigOverlay.apk=com.android.camerabigballconfig.overlay

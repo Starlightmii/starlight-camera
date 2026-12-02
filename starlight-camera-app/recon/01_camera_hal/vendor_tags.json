@@ -1,0 +1,3254 @@
+{
+  "device_count": 9,
+  "global_unique_vendor_keys": 61,
+  "devices": {
+    "0": {
+      "keys": [
+        {
+          "key": "org.codeaurora.qcamera3.saturation.range",
+          "tag": "80520001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.exposure_metering.available_modes",
+          "tag": "80010001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.iso_available_modes",
+          "tag": "80050003",
+          "type": "int32[8]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.exposure_time_range",
+          "tag": "80050004",
+          "type": "int64[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.sharpness.range",
+          "tag": "80030001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets",
+          "tag": "80060001",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_I",
+          "tag": "80060006",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_hdr",
+          "tag": "8006000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count",
+          "tag": "80060002",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_I",
+          "tag": "80060007",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_hdr",
+          "tag": "8006000c",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.instant_aec.instant_aec_available_modes",
+          "tag": "80090001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.is_qcfa_sensor",
+          "tag": "80290000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.qcfa_dimension",
+          "tag": "80290001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.availableStreamConfigurations",
+          "tag": "80290002",
+          "type": "int32[12]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.activeArraySize",
+          "tag": "80290003",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.color_temperature_range",
+          "tag": "80200001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.gains_range",
+          "tag": "80200003",
+          "type": "float[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.platformCapabilities.IPEICACapabilities",
+          "tag": "804d0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableStreamConfigurations",
+          "tag": "803f0000",
+          "type": "int32[832]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableLimitStreamConfigurations",
+          "tag": "80400000",
+          "type": "int32[840]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableSuperResolutionStreamConfigurations",
+          "tag": "80410000",
+          "type": "int32[20]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.fovcEnable",
+          "tag": "803c0002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.soundTimeWhenAnchor",
+          "tag": "803d0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videoBeauty",
+          "tag": "803c0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.3rdLightWeightSupported",
+          "tag": "803c0004",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.isMacroMutexWithHdr",
+          "tag": "803c0005",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyMakeup",
+          "tag": "803c0001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyVersion",
+          "tag": "803c0003",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightVerion",
+          "tag": "803c000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightModes",
+          "tag": "803c000c",
+          "type": "int32[9]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.exposuredelayfps",
+          "tag": "803c000d",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.previewSupported",
+          "tag": "803e0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.quality",
+          "tag": "803e0001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.mfnr_bokeh_supported",
+          "tag": "80440000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_support",
+          "tag": "80440002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.gpu.enableGPURotation",
+          "tag": "80420000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_mask",
+          "tag": "80440003",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.satAdaptiveSnapshotSizeSupported",
+          "tag": "80440001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.ai.misd.MiAlgoAsdVersion",
+          "tag": "80470000",
+          "type": "float[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.colorenhancement",
+          "tag": "803c0006",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videofilter",
+          "tag": "803c0007",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.superVideoFilterVersion",
+          "tag": "803c000f",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videobeautyeis",
+          "tag": "803c0010",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensor.info.sensitivityRange",
+          "tag": "804b0000",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.AIEnhancementVersion",
+          "tag": "803c000e",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorname.Wide",
+          "tag": "80480000",
+          "type": "byte[12]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorDepurple.disable",
+          "tag": "80490000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.imageQuality.available",
+          "tag": "80ba0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videomimovie",
+          "tag": "803c0008",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videologformat",
+          "tag": "803c0009",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.dualVideo",
+          "tag": "803c000a",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.logicalCameraType.logical_camera_type",
+          "tag": "803b0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.pro.video.movie.enabled",
+          "tag": "80c00000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.qti.chi.multicamerasensorconfig.sensorsyncmodeconfig",
+          "tag": "807c0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.cameraid.role.cameraId",
+          "tag": "80460000",
+          "type": "int32[1]",
+          "len": null
+        }
+      ]
+    },
+    "1": {
+      "keys": [
+        {
+          "key": "org.codeaurora.qcamera3.saturation.range",
+          "tag": "80520001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.exposure_metering.available_modes",
+          "tag": "80010001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.iso_available_modes",
+          "tag": "80050003",
+          "type": "int32[8]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.exposure_time_range",
+          "tag": "80050004",
+          "type": "int64[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.sharpness.range",
+          "tag": "80030001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets",
+          "tag": "80060001",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_I",
+          "tag": "80060006",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_hdr",
+          "tag": "8006000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count",
+          "tag": "80060002",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_I",
+          "tag": "80060007",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_hdr",
+          "tag": "8006000c",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.instant_aec.instant_aec_available_modes",
+          "tag": "80090001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.is_qcfa_sensor",
+          "tag": "80290000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.qcfa_dimension",
+          "tag": "80290001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.availableStreamConfigurations",
+          "tag": "80290002",
+          "type": "int32[48]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.activeArraySize",
+          "tag": "80290003",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.color_temperature_range",
+          "tag": "80200001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.gains_range",
+          "tag": "80200003",
+          "type": "float[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.platformCapabilities.IPEICACapabilities",
+          "tag": "804d0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableStreamConfigurations",
+          "tag": "803f0000",
+          "type": "int32[516]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableLimitStreamConfigurations",
+          "tag": "80400000",
+          "type": "int32[480]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.fovcEnable",
+          "tag": "803c0002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.soundTimeWhenAnchor",
+          "tag": "803d0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videoBeauty",
+          "tag": "803c0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.3rdLightWeightSupported",
+          "tag": "803c0004",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.isMacroMutexWithHdr",
+          "tag": "803c0005",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyMakeup",
+          "tag": "803c0001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyVersion",
+          "tag": "803c0003",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightVerion",
+          "tag": "803c000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightModes",
+          "tag": "803c000c",
+          "type": "int32[9]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.previewSupported",
+          "tag": "803e0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.quality",
+          "tag": "803e0001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.mfnr_bokeh_supported",
+          "tag": "80440000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_support",
+          "tag": "80440002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.gpu.enableGPURotation",
+          "tag": "80420000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_mask",
+          "tag": "80440003",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.satAdaptiveSnapshotSizeSupported",
+          "tag": "80440001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.ai.misd.MiAlgoAsdVersion",
+          "tag": "80470000",
+          "type": "float[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.colorenhancement",
+          "tag": "803c0006",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videofilter",
+          "tag": "803c0007",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.superVideoFilterVersion",
+          "tag": "803c000f",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videobeautyeis",
+          "tag": "803c0010",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensor.info.sensitivityRange",
+          "tag": "804b0000",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.AIEnhancementVersion",
+          "tag": "803c000e",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorname.Front",
+          "tag": "80480004",
+          "type": "byte[18]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorDepurple.disable",
+          "tag": "80490000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videomimovie",
+          "tag": "803c0008",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videologformat",
+          "tag": "803c0009",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.dualVideo",
+          "tag": "803c000a",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.logicalCameraType.logical_camera_type",
+          "tag": "803b0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.pro.video.movie.enabled",
+          "tag": "80c00000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.qti.chi.multicamerasensorconfig.sensorsyncmodeconfig",
+          "tag": "807c0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.cameraid.role.cameraId",
+          "tag": "80460000",
+          "type": "int32[1]",
+          "len": null
+        }
+      ]
+    },
+    "2": {
+      "keys": [
+        {
+          "key": "org.codeaurora.qcamera3.saturation.range",
+          "tag": "80520001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.exposure_metering.available_modes",
+          "tag": "80010001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.iso_available_modes",
+          "tag": "80050003",
+          "type": "int32[8]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.exposure_time_range",
+          "tag": "80050004",
+          "type": "int64[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.sharpness.range",
+          "tag": "80030001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets",
+          "tag": "80060001",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_I",
+          "tag": "80060006",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_hdr",
+          "tag": "8006000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count",
+          "tag": "80060002",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_I",
+          "tag": "80060007",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_hdr",
+          "tag": "8006000c",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.instant_aec.instant_aec_available_modes",
+          "tag": "80090001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.color_temperature_range",
+          "tag": "80200001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.gains_range",
+          "tag": "80200003",
+          "type": "float[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.platformCapabilities.IPEICACapabilities",
+          "tag": "804d0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableStreamConfigurations",
+          "tag": "803f0000",
+          "type": "int32[348]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableLimitStreamConfigurations",
+          "tag": "80400000",
+          "type": "int32[348]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.fovcEnable",
+          "tag": "803c0002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.soundTimeWhenAnchor",
+          "tag": "803d0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videoBeauty",
+          "tag": "803c0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.3rdLightWeightSupported",
+          "tag": "803c0004",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.isMacroMutexWithHdr",
+          "tag": "803c0005",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyMakeup",
+          "tag": "803c0001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyVersion",
+          "tag": "803c0003",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightVerion",
+          "tag": "803c000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightModes",
+          "tag": "803c000c",
+          "type": "int32[9]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.previewSupported",
+          "tag": "803e0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.quality",
+          "tag": "803e0001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.mfnr_bokeh_supported",
+          "tag": "80440000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_support",
+          "tag": "80440002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.gpu.enableGPURotation",
+          "tag": "80420000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_mask",
+          "tag": "80440003",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.satAdaptiveSnapshotSizeSupported",
+          "tag": "80440001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.ai.misd.MiAlgoAsdVersion",
+          "tag": "80470000",
+          "type": "float[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.colorenhancement",
+          "tag": "803c0006",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videofilter",
+          "tag": "803c0007",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.superVideoFilterVersion",
+          "tag": "803c000f",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videobeautyeis",
+          "tag": "803c0010",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensor.info.sensitivityRange",
+          "tag": "804b0000",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.AIEnhancementVersion",
+          "tag": "803c000e",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorname.Depth",
+          "tag": "80480002",
+          "type": "byte[12]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorDepurple.disable",
+          "tag": "80490000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videomimovie",
+          "tag": "803c0008",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videologformat",
+          "tag": "803c0009",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.dualVideo",
+          "tag": "803c000a",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.logicalCameraType.logical_camera_type",
+          "tag": "803b0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.pro.video.movie.enabled",
+          "tag": "80c00000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.qti.chi.multicamerasensorconfig.sensorsyncmodeconfig",
+          "tag": "807c0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.cameraid.role.cameraId",
+          "tag": "80460000",
+          "type": "int32[1]",
+          "len": null
+        }
+      ]
+    },
+    "3": {
+      "keys": [
+        {
+          "key": "org.codeaurora.qcamera3.saturation.range",
+          "tag": "80520001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.exposure_metering.available_modes",
+          "tag": "80010001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.iso_available_modes",
+          "tag": "80050003",
+          "type": "int32[8]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.exposure_time_range",
+          "tag": "80050004",
+          "type": "int64[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.sharpness.range",
+          "tag": "80030001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets",
+          "tag": "80060001",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_I",
+          "tag": "80060006",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_hdr",
+          "tag": "8006000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count",
+          "tag": "80060002",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_I",
+          "tag": "80060007",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_hdr",
+          "tag": "8006000c",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.instant_aec.instant_aec_available_modes",
+          "tag": "80090001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.color_temperature_range",
+          "tag": "80200001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.gains_range",
+          "tag": "80200003",
+          "type": "float[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.platformCapabilities.IPEICACapabilities",
+          "tag": "804d0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableStreamConfigurations",
+          "tag": "803f0000",
+          "type": "int32[588]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableLimitStreamConfigurations",
+          "tag": "80400000",
+          "type": "int32[600]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.fovcEnable",
+          "tag": "803c0002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.soundTimeWhenAnchor",
+          "tag": "803d0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videoBeauty",
+          "tag": "803c0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.3rdLightWeightSupported",
+          "tag": "803c0004",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.isMacroMutexWithHdr",
+          "tag": "803c0005",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyMakeup",
+          "tag": "803c0001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyVersion",
+          "tag": "803c0003",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightVerion",
+          "tag": "803c000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightModes",
+          "tag": "803c000c",
+          "type": "int32[9]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.previewSupported",
+          "tag": "803e0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.quality",
+          "tag": "803e0001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.mfnr_bokeh_supported",
+          "tag": "80440000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_support",
+          "tag": "80440002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.gpu.enableGPURotation",
+          "tag": "80420000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_mask",
+          "tag": "80440003",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.satAdaptiveSnapshotSizeSupported",
+          "tag": "80440001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.ai.misd.MiAlgoAsdVersion",
+          "tag": "80470000",
+          "type": "float[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.colorenhancement",
+          "tag": "803c0006",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videofilter",
+          "tag": "803c0007",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.superVideoFilterVersion",
+          "tag": "803c000f",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videobeautyeis",
+          "tag": "803c0010",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensor.info.sensitivityRange",
+          "tag": "804b0000",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.AIEnhancementVersion",
+          "tag": "803c000e",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorname.Macro",
+          "tag": "80480003",
+          "type": "byte[18]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorDepurple.disable",
+          "tag": "80490000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videomimovie",
+          "tag": "803c0008",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videologformat",
+          "tag": "803c0009",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.dualVideo",
+          "tag": "803c000a",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.logicalCameraType.logical_camera_type",
+          "tag": "803b0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.pro.video.movie.enabled",
+          "tag": "80c00000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.qti.chi.multicamerasensorconfig.sensorsyncmodeconfig",
+          "tag": "807c0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.cameraid.role.cameraId",
+          "tag": "80460000",
+          "type": "int32[1]",
+          "len": null
+        }
+      ]
+    },
+    "4": {
+      "keys": [
+        {
+          "key": "org.codeaurora.qcamera3.saturation.range",
+          "tag": "80520001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.exposure_metering.available_modes",
+          "tag": "80010001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.iso_available_modes",
+          "tag": "80050003",
+          "type": "int32[8]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.exposure_time_range",
+          "tag": "80050004",
+          "type": "int64[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.sharpness.range",
+          "tag": "80030001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets",
+          "tag": "80060001",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_I",
+          "tag": "80060006",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_hdr",
+          "tag": "8006000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count",
+          "tag": "80060002",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_I",
+          "tag": "80060007",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_hdr",
+          "tag": "8006000c",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.instant_aec.instant_aec_available_modes",
+          "tag": "80090001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.color_temperature_range",
+          "tag": "80200001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.gains_range",
+          "tag": "80200003",
+          "type": "float[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.platformCapabilities.IPEICACapabilities",
+          "tag": "804d0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableStreamConfigurations",
+          "tag": "803f0000",
+          "type": "int32[688]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableLimitStreamConfigurations",
+          "tag": "80400000",
+          "type": "int32[688]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.fovcEnable",
+          "tag": "803c0002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.soundTimeWhenAnchor",
+          "tag": "803d0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videoBeauty",
+          "tag": "803c0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.3rdLightWeightSupported",
+          "tag": "803c0004",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.isMacroMutexWithHdr",
+          "tag": "803c0005",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyMakeup",
+          "tag": "803c0001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyVersion",
+          "tag": "803c0003",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightVerion",
+          "tag": "803c000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightModes",
+          "tag": "803c000c",
+          "type": "int32[9]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.previewSupported",
+          "tag": "803e0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.quality",
+          "tag": "803e0001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.mfnr_bokeh_supported",
+          "tag": "80440000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_support",
+          "tag": "80440002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.gpu.enableGPURotation",
+          "tag": "80420000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_mask",
+          "tag": "80440003",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.satAdaptiveSnapshotSizeSupported",
+          "tag": "80440001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.ai.misd.MiAlgoAsdVersion",
+          "tag": "80470000",
+          "type": "float[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.colorenhancement",
+          "tag": "803c0006",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videofilter",
+          "tag": "803c0007",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.superVideoFilterVersion",
+          "tag": "803c000f",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videobeautyeis",
+          "tag": "803c0010",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensor.info.sensitivityRange",
+          "tag": "804b0000",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.AIEnhancementVersion",
+          "tag": "803c000e",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorname.UltraWide",
+          "tag": "80480001",
+          "type": "byte[12]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorDepurple.disable",
+          "tag": "80490000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videomimovie",
+          "tag": "803c0008",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videologformat",
+          "tag": "803c0009",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.dualVideo",
+          "tag": "803c000a",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.logicalCameraType.logical_camera_type",
+          "tag": "803b0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.pro.video.movie.enabled",
+          "tag": "80c00000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.qti.chi.multicamerasensorconfig.sensorsyncmodeconfig",
+          "tag": "807c0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.cameraid.role.cameraId",
+          "tag": "80460000",
+          "type": "int32[1]",
+          "len": null
+        }
+      ]
+    },
+    "5": {
+      "keys": [
+        {
+          "key": "org.codeaurora.qcamera3.saturation.range",
+          "tag": "80520001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.exposure_metering.available_modes",
+          "tag": "80010001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.iso_available_modes",
+          "tag": "80050003",
+          "type": "int32[8]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.exposure_time_range",
+          "tag": "80050004",
+          "type": "int64[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.sharpness.range",
+          "tag": "80030001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets",
+          "tag": "80060001",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_I",
+          "tag": "80060006",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_hdr",
+          "tag": "8006000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count",
+          "tag": "80060002",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_I",
+          "tag": "80060007",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_hdr",
+          "tag": "8006000c",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.instant_aec.instant_aec_available_modes",
+          "tag": "80090001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.is_qcfa_sensor",
+          "tag": "80290000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.qcfa_dimension",
+          "tag": "80290001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.availableStreamConfigurations",
+          "tag": "80290002",
+          "type": "int32[12]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.activeArraySize",
+          "tag": "80290003",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.color_temperature_range",
+          "tag": "80200001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.gains_range",
+          "tag": "80200003",
+          "type": "float[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.platformCapabilities.IPEICACapabilities",
+          "tag": "804d0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableStreamConfigurations",
+          "tag": "803f0000",
+          "type": "int32[852]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableLimitStreamConfigurations",
+          "tag": "80400000",
+          "type": "int32[840]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableSuperResolutionStreamConfigurations",
+          "tag": "80410000",
+          "type": "int32[20]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.fovcEnable",
+          "tag": "803c0002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.soundTimeWhenAnchor",
+          "tag": "803d0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videoBeauty",
+          "tag": "803c0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.3rdLightWeightSupported",
+          "tag": "803c0004",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.isMacroMutexWithHdr",
+          "tag": "803c0005",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyMakeup",
+          "tag": "803c0001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyVersion",
+          "tag": "803c0003",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightVerion",
+          "tag": "803c000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightModes",
+          "tag": "803c000c",
+          "type": "int32[9]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.exposuredelayfps",
+          "tag": "803c000d",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.previewSupported",
+          "tag": "803e0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.quality",
+          "tag": "803e0001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.mfnr_bokeh_supported",
+          "tag": "80440000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_support",
+          "tag": "80440002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.gpu.enableGPURotation",
+          "tag": "80420000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_mask",
+          "tag": "80440003",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.satAdaptiveSnapshotSizeSupported",
+          "tag": "80440001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.ai.misd.MiAlgoAsdVersion",
+          "tag": "80470000",
+          "type": "float[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.colorenhancement",
+          "tag": "803c0006",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videofilter",
+          "tag": "803c0007",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.superVideoFilterVersion",
+          "tag": "803c000f",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videobeautyeis",
+          "tag": "803c0010",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensor.info.sensitivityRange",
+          "tag": "804b0000",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.AIEnhancementVersion",
+          "tag": "803c000e",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorname.Wide",
+          "tag": "80480000",
+          "type": "byte[12]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorDepurple.disable",
+          "tag": "80490000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.imageQuality.available",
+          "tag": "80ba0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videomimovie",
+          "tag": "803c0008",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videologformat",
+          "tag": "803c0009",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.dualVideo",
+          "tag": "803c000a",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.logicalCameraType.logical_camera_type",
+          "tag": "803b0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.pro.video.movie.enabled",
+          "tag": "80c00000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.cameraid.role.cameraId",
+          "tag": "80460000",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.algoup.dualCalibrationData",
+          "tag": "804c0000",
+          "type": "byte[2048]",
+          "len": null
+        }
+      ]
+    },
+    "6": {
+      "keys": [
+        {
+          "key": "org.codeaurora.qcamera3.saturation.range",
+          "tag": "80520001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.exposure_metering.available_modes",
+          "tag": "80010001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.iso_available_modes",
+          "tag": "80050003",
+          "type": "int32[8]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.exposure_time_range",
+          "tag": "80050004",
+          "type": "int64[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.sharpness.range",
+          "tag": "80030001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets",
+          "tag": "80060001",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_I",
+          "tag": "80060006",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_hdr",
+          "tag": "8006000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count",
+          "tag": "80060002",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_I",
+          "tag": "80060007",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_hdr",
+          "tag": "8006000c",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.instant_aec.instant_aec_available_modes",
+          "tag": "80090001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.is_qcfa_sensor",
+          "tag": "80290000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.qcfa_dimension",
+          "tag": "80290001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.availableStreamConfigurations",
+          "tag": "80290002",
+          "type": "int32[12]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.activeArraySize",
+          "tag": "80290003",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.color_temperature_range",
+          "tag": "80200001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.gains_range",
+          "tag": "80200003",
+          "type": "float[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.platformCapabilities.IPEICACapabilities",
+          "tag": "804d0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableStreamConfigurations",
+          "tag": "803f0000",
+          "type": "int32[852]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableLimitStreamConfigurations",
+          "tag": "80400000",
+          "type": "int32[852]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableSuperResolutionStreamConfigurations",
+          "tag": "80410000",
+          "type": "int32[20]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.fovcEnable",
+          "tag": "803c0002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.soundTimeWhenAnchor",
+          "tag": "803d0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videoBeauty",
+          "tag": "803c0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.3rdLightWeightSupported",
+          "tag": "803c0004",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.isMacroMutexWithHdr",
+          "tag": "803c0005",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyMakeup",
+          "tag": "803c0001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyVersion",
+          "tag": "803c0003",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightVerion",
+          "tag": "803c000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightModes",
+          "tag": "803c000c",
+          "type": "int32[9]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.exposuredelayfps",
+          "tag": "803c000d",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.previewSupported",
+          "tag": "803e0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.quality",
+          "tag": "803e0001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.mfnr_bokeh_supported",
+          "tag": "80440000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_support",
+          "tag": "80440002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.gpu.enableGPURotation",
+          "tag": "80420000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_mask",
+          "tag": "80440003",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.satAdaptiveSnapshotSizeSupported",
+          "tag": "80440001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.ai.misd.MiAlgoAsdVersion",
+          "tag": "80470000",
+          "type": "float[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.colorenhancement",
+          "tag": "803c0006",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videofilter",
+          "tag": "803c0007",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.superVideoFilterVersion",
+          "tag": "803c000f",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videobeautyeis",
+          "tag": "803c0010",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensor.info.sensitivityRange",
+          "tag": "804b0000",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.AIEnhancementVersion",
+          "tag": "803c000e",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorname.Wide",
+          "tag": "80480000",
+          "type": "byte[12]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorDepurple.disable",
+          "tag": "80490000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.imageQuality.available",
+          "tag": "80ba0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videomimovie",
+          "tag": "803c0008",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videologformat",
+          "tag": "803c0009",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.dualVideo",
+          "tag": "803c000a",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.logicalCameraType.logical_camera_type",
+          "tag": "803b0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.pro.video.movie.enabled",
+          "tag": "80c00000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.cameraid.role.cameraId",
+          "tag": "80460000",
+          "type": "int32[1]",
+          "len": null
+        }
+      ]
+    },
+    "7": {
+      "keys": [
+        {
+          "key": "org.codeaurora.qcamera3.saturation.range",
+          "tag": "80520001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.exposure_metering.available_modes",
+          "tag": "80010001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.iso_available_modes",
+          "tag": "80050003",
+          "type": "int32[8]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.exposure_time_range",
+          "tag": "80050004",
+          "type": "int64[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.sharpness.range",
+          "tag": "80030001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets",
+          "tag": "80060001",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_I",
+          "tag": "80060006",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_hdr",
+          "tag": "8006000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count",
+          "tag": "80060002",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_I",
+          "tag": "80060007",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_hdr",
+          "tag": "8006000c",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.instant_aec.instant_aec_available_modes",
+          "tag": "80090001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.is_qcfa_sensor",
+          "tag": "80290000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.qcfa_dimension",
+          "tag": "80290001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.availableStreamConfigurations",
+          "tag": "80290002",
+          "type": "int32[12]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.activeArraySize",
+          "tag": "80290003",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.color_temperature_range",
+          "tag": "80200001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.gains_range",
+          "tag": "80200003",
+          "type": "float[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.platformCapabilities.IPEICACapabilities",
+          "tag": "804d0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableStreamConfigurations",
+          "tag": "803f0000",
+          "type": "int32[852]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableLimitStreamConfigurations",
+          "tag": "80400000",
+          "type": "int32[852]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableSuperResolutionStreamConfigurations",
+          "tag": "80410000",
+          "type": "int32[20]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.fovcEnable",
+          "tag": "803c0002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.soundTimeWhenAnchor",
+          "tag": "803d0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videoBeauty",
+          "tag": "803c0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.3rdLightWeightSupported",
+          "tag": "803c0004",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.isMacroMutexWithHdr",
+          "tag": "803c0005",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyMakeup",
+          "tag": "803c0001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyVersion",
+          "tag": "803c0003",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightVerion",
+          "tag": "803c000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightModes",
+          "tag": "803c000c",
+          "type": "int32[9]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.exposuredelayfps",
+          "tag": "803c000d",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.previewSupported",
+          "tag": "803e0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.quality",
+          "tag": "803e0001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.mfnr_bokeh_supported",
+          "tag": "80440000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_support",
+          "tag": "80440002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.gpu.enableGPURotation",
+          "tag": "80420000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_mask",
+          "tag": "80440003",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.satAdaptiveSnapshotSizeSupported",
+          "tag": "80440001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.ai.misd.MiAlgoAsdVersion",
+          "tag": "80470000",
+          "type": "float[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.colorenhancement",
+          "tag": "803c0006",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videofilter",
+          "tag": "803c0007",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.superVideoFilterVersion",
+          "tag": "803c000f",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videobeautyeis",
+          "tag": "803c0010",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensor.info.sensitivityRange",
+          "tag": "804b0000",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.AIEnhancementVersion",
+          "tag": "803c000e",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorname.Wide",
+          "tag": "80480000",
+          "type": "byte[12]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorDepurple.disable",
+          "tag": "80490000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.imageQuality.available",
+          "tag": "80ba0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videomimovie",
+          "tag": "803c0008",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videologformat",
+          "tag": "803c0009",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.dualVideo",
+          "tag": "803c000a",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.logicalCameraType.logical_camera_type",
+          "tag": "803b0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.pro.video.movie.enabled",
+          "tag": "80c00000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.cameraid.role.cameraId",
+          "tag": "80460000",
+          "type": "int32[1]",
+          "len": null
+        }
+      ]
+    },
+    "8": {
+      "keys": [
+        {
+          "key": "org.codeaurora.qcamera3.saturation.range",
+          "tag": "80520001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.exposure_metering.available_modes",
+          "tag": "80010001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.iso_available_modes",
+          "tag": "80050003",
+          "type": "int32[8]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.iso_exp_priority.exposure_time_range",
+          "tag": "80050004",
+          "type": "int64[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.sharpness.range",
+          "tag": "80030001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets",
+          "tag": "80060001",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_I",
+          "tag": "80060006",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.buckets_hdr",
+          "tag": "8006000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count",
+          "tag": "80060002",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_I",
+          "tag": "80060007",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.histogram.max_count_hdr",
+          "tag": "8006000c",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.instant_aec.instant_aec_available_modes",
+          "tag": "80090001",
+          "type": "int32[3]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.is_qcfa_sensor",
+          "tag": "80290000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.qcfa_dimension",
+          "tag": "80290001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.availableStreamConfigurations",
+          "tag": "80290002",
+          "type": "int32[48]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.quadra_cfa.activeArraySize",
+          "tag": "80290003",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.color_temperature_range",
+          "tag": "80200001",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.manualWB.gains_range",
+          "tag": "80200003",
+          "type": "float[2]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.platformCapabilities.IPEICACapabilities",
+          "tag": "804d0000",
+          "type": "byte[8]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableStreamConfigurations",
+          "tag": "803f0000",
+          "type": "int32[516]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.scaler.availableLimitStreamConfigurations",
+          "tag": "80400000",
+          "type": "int32[480]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.fovcEnable",
+          "tag": "803c0002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.soundTimeWhenAnchor",
+          "tag": "803d0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videoBeauty",
+          "tag": "803c0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.3rdLightWeightSupported",
+          "tag": "803c0004",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.isMacroMutexWithHdr",
+          "tag": "803c0005",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyMakeup",
+          "tag": "803c0001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.beautyVersion",
+          "tag": "803c0003",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightVerion",
+          "tag": "803c000b",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.bokehRelightModes",
+          "tag": "803c000c",
+          "type": "int32[9]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.previewSupported",
+          "tag": "803e0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.videoStabilization.quality",
+          "tag": "803e0001",
+          "type": "int32[4]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.mfnr_bokeh_supported",
+          "tag": "80440000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_support",
+          "tag": "80440002",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.gpu.enableGPURotation",
+          "tag": "80420000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.quick_view_mask",
+          "tag": "80440003",
+          "type": "int32[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.capabilities.satAdaptiveSnapshotSizeSupported",
+          "tag": "80440001",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.ai.misd.MiAlgoAsdVersion",
+          "tag": "80470000",
+          "type": "float[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.colorenhancement",
+          "tag": "803c0006",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videofilter",
+          "tag": "803c0007",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.superVideoFilterVersion",
+          "tag": "803c000f",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videobeautyeis",
+          "tag": "803c0010",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensor.info.sensitivityRange",
+          "tag": "804b0000",
+          "type": "int32[2]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.AIEnhancementVersion",
+          "tag": "803c000e",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorname.Front",
+          "tag": "80480004",
+          "type": "byte[18]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.sensorDepurple.disable",
+          "tag": "80490000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videomimovie",
+          "tag": "803c0008",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.videologformat",
+          "tag": "803c0009",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.camera.supportedfeatures.dualVideo",
+          "tag": "803c000a",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "org.codeaurora.qcamera3.logicalCameraType.logical_camera_type",
+          "tag": "803b0000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "xiaomi.pro.video.movie.enabled",
+          "tag": "80c00000",
+          "type": "byte[1]",
+          "len": null
+        },
+        {
+          "key": "com.xiaomi.cameraid.role.cameraId",
+          "tag": "80460000",
+          "type": "int32[1]",
+          "len": null
+        }
+      ]
+    }
+  },
+  "global_keys": [
+    {
+      "key": "org.codeaurora.qcamera3.saturation.range",
+      "tag": "80520001",
+      "type": "int32[4]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.exposure_metering.available_modes",
+      "tag": "80010001",
+      "type": "int32[3]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.iso_exp_priority.iso_available_modes",
+      "tag": "80050003",
+      "type": "int32[8]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.iso_exp_priority.exposure_time_range",
+      "tag": "80050004",
+      "type": "int64[2]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.sharpness.range",
+      "tag": "80030001",
+      "type": "int32[2]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.histogram.buckets",
+      "tag": "80060001",
+      "type": "int32[1]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.histogram.buckets_I",
+      "tag": "80060006",
+      "type": "int32[1]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.histogram.buckets_hdr",
+      "tag": "8006000b",
+      "type": "int32[1]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.histogram.max_count",
+      "tag": "80060002",
+      "type": "int32[1]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.histogram.max_count_I",
+      "tag": "80060007",
+      "type": "int32[1]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.histogram.max_count_hdr",
+      "tag": "8006000c",
+      "type": "int32[1]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.instant_aec.instant_aec_available_modes",
+      "tag": "80090001",
+      "type": "int32[3]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.quadra_cfa.is_qcfa_sensor",
+      "tag": "80290000",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.quadra_cfa.qcfa_dimension",
+      "tag": "80290001",
+      "type": "int32[2]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.quadra_cfa.availableStreamConfigurations",
+      "tag": "80290002",
+      "type": "int32[12]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.quadra_cfa.activeArraySize",
+      "tag": "80290003",
+      "type": "int32[4]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.manualWB.color_temperature_range",
+      "tag": "80200001",
+      "type": "int32[2]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.manualWB.gains_range",
+      "tag": "80200003",
+      "type": "float[2]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.platformCapabilities.IPEICACapabilities",
+      "tag": "804d0000",
+      "type": "byte[8]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.scaler.availableStreamConfigurations",
+      "tag": "803f0000",
+      "type": "int32[832]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.scaler.availableLimitStreamConfigurations",
+      "tag": "80400000",
+      "type": "int32[840]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.scaler.availableSuperResolutionStreamConfigurations",
+      "tag": "80410000",
+      "type": "int32[20]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.fovcEnable",
+      "tag": "803c0002",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.soundTimeWhenAnchor",
+      "tag": "803d0000",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.videoBeauty",
+      "tag": "803c0000",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.3rdLightWeightSupported",
+      "tag": "803c0004",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.isMacroMutexWithHdr",
+      "tag": "803c0005",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.beautyMakeup",
+      "tag": "803c0001",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.beautyVersion",
+      "tag": "803c0003",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.bokehRelightVerion",
+      "tag": "803c000b",
+      "type": "int32[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.bokehRelightModes",
+      "tag": "803c000c",
+      "type": "int32[9]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.exposuredelayfps",
+      "tag": "803c000d",
+      "type": "int32[2]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.capabilities.videoStabilization.previewSupported",
+      "tag": "803e0000",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.capabilities.videoStabilization.quality",
+      "tag": "803e0001",
+      "type": "int32[4]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.capabilities.mfnr_bokeh_supported",
+      "tag": "80440000",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.capabilities.quick_view_support",
+      "tag": "80440002",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.gpu.enableGPURotation",
+      "tag": "80420000",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.capabilities.quick_view_mask",
+      "tag": "80440003",
+      "type": "int32[1]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.capabilities.satAdaptiveSnapshotSizeSupported",
+      "tag": "80440001",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.ai.misd.MiAlgoAsdVersion",
+      "tag": "80470000",
+      "type": "float[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.colorenhancement",
+      "tag": "803c0006",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.videofilter",
+      "tag": "803c0007",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.superVideoFilterVersion",
+      "tag": "803c000f",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.videobeautyeis",
+      "tag": "803c0010",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.sensor.info.sensitivityRange",
+      "tag": "804b0000",
+      "type": "int32[2]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.AIEnhancementVersion",
+      "tag": "803c000e",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.sensorname.Wide",
+      "tag": "80480000",
+      "type": "byte[12]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.sensorDepurple.disable",
+      "tag": "80490000",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.imageQuality.available",
+      "tag": "80ba0000",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.videomimovie",
+      "tag": "803c0008",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.videologformat",
+      "tag": "803c0009",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.supportedfeatures.dualVideo",
+      "tag": "803c000a",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "org.codeaurora.qcamera3.logicalCameraType.logical_camera_type",
+      "tag": "803b0000",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.pro.video.movie.enabled",
+      "tag": "80c00000",
+      "type": "byte[1]",
+      "len": null
+    },
+    {
+      "key": "com.qti.chi.multicamerasensorconfig.sensorsyncmodeconfig",
+      "tag": "807c0000",
+      "type": "byte[8]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.cameraid.role.cameraId",
+      "tag": "80460000",
+      "type": "int32[1]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.sensorname.Front",
+      "tag": "80480004",
+      "type": "byte[18]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.sensorname.Depth",
+      "tag": "80480002",
+      "type": "byte[12]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.sensorname.Macro",
+      "tag": "80480003",
+      "type": "byte[18]",
+      "len": null
+    },
+    {
+      "key": "xiaomi.sensorname.UltraWide",
+      "tag": "80480001",
+      "type": "byte[12]",
+      "len": null
+    },
+    {
+      "key": "com.xiaomi.camera.algoup.dualCalibrationData",
+      "tag": "804c0000",
+      "type": "byte[2048]",
+      "len": null
+    }
+  ]
+}

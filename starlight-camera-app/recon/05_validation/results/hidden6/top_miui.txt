@@ -1,0 +1,1 @@
+    topResumedActivity=ActivityRecord{151806122 u0 com.android.camera/.Camera t3085}

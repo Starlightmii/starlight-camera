@@ -1,0 +1,36 @@
+/vendor/etc/camera:
+total 14156
+drwxr-xr-x  2 root shell    1205 1970-01-01 05:30 .
+drwxr-xr-x 20 root shell    2651 1970-01-01 05:30 ..
+-rw-r--r--  1 root root     2126 1970-01-01 05:30 CFR_para_MARCO_V01.bin
+-rw-r--r--  1 root root     2126 1970-01-01 05:30 CFR_para_UW_V01.bin
+-rw-r--r--  1 root root     2126 1970-01-01 05:30 CFR_para_W_V01.bin
+-rw-r--r--  1 root root     1716 1970-01-01 05:30 CFR_para_config.xml
+-rw-r--r--  1 root root      300 1970-01-01 05:30 LDC_FPC_TUNING_DATA.bin
+-rw-r--r--  1 root root      544 1970-01-01 05:30 LDC_PACKDATA_VENDORID_0x01.bin
+-rw-r--r--  1 root root      544 1970-01-01 05:30 LDC_PACKDATA_VENDORID_0x07.bin
+-rw-r--r--  1 root root  3327052 1970-01-01 05:30 Miui-Light.ttf
+-rw-r--r--  1 root root     1197 1970-01-01 05:30 almalence_sr_params_tele.config
+-rw-r--r--  1 root root     1197 1970-01-01 05:30 almalence_sr_params_wide.config
+-rw-r--r--  1 root root     2048 1970-01-01 05:30 back_dual_camera_caldata_wt.bin
+-rw-r--r--  1 root root     2749 1970-01-01 05:30 beauty_ui9_intelligent_params.config
+-rw-r--r--  1 root root     1706 1970-01-01 05:30 camxoverridesettings.txt
+-rw-r--r--  1 root root     2052 1970-01-01 05:30 com.xiaomi.dcal.wd.golden.108m
+-rw-r--r--  1 root root     2052 1970-01-01 05:30 com.xiaomi.dcal.wd.golden.64m
+-rw-r--r--  1 root root     2048 1970-01-01 05:30 com.xiaomi.dcal.wu.fake
+-rw-r--r--  1 root root     2052 1970-01-01 05:30 com.xiaomi.dcal.wu.golden.108m
+-rw-r--r--  1 root root     2052 1970-01-01 05:30 com.xiaomi.dcal.wu.golden.64m
+-rw-r--r--  1 root root      149 1970-01-01 05:30 eisoverridesettings.txt
+-rw-r--r--  1 root root    79620 1970-01-01 05:30 eyelineblush.cng
+-rw-r--r--  1 root root  7837119 1970-01-01 05:30 facedetectpp_0_5_2_model
+-rw-r--r--  1 root root        0 1970-01-01 05:30 golden_rear_dc_cal_wu.bin
+-rw-r--r--  1 root root      997 1970-01-01 05:30 hdr_ui9_params.config
+-rw-r--r--  1 root root  2290324 1970-01-01 05:30 lf_facerank_model.bin
+-rw-r--r--  1 root root   556174 1970-01-01 05:30 mibokeh_712_opencl.bin
+-rw-r--r--  1 root root    26317 1970-01-01 05:30 mibokeh_712_parameter.bin
+-rw-r--r--  1 root root     7749 1970-01-01 05:30 sceneDetection.xml
+-rw-r--r--  1 root root  1690160 1970-01-01 05:30 sdm_ys_32p_120_21_5_perturb50.bin
+-rw-r--r--  1 root root       56 1970-01-01 05:30 vidhance_calibration
+-rw-r--r--  1 root root     3610 1970-01-01 05:30 vidhance_calibration_108m
+-rw-r--r--  1 root root     3336 1970-01-01 05:30 vidhance_calibration_64m
+-rw-r--r--  1 root root   119808 1970-01-01 05:30 watermark_font_2300_3199.dat

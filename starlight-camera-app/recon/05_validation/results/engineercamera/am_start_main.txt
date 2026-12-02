@@ -1,0 +1,7 @@
+Starting: Intent { act=com.oplus.engineercamera.action.EngineerCameraMain }
+Status: ok
+LaunchState: COLD
+Activity: com.oplus.engineercamera/.EngineerCameraMain
+TotalTime: 1158
+WaitTime: 1291
+Complete

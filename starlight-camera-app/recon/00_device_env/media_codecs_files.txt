@@ -1,0 +1,7 @@
+-rw-r--r-- 1 root root   887 1970-01-01 05:30 /vendor/etc/media_codecs.xml
+-rw-r--r-- 1 root root 14943 1970-01-01 05:30 /vendor/etc/media_codecs_c2.xml
+-rw-r--r-- 1 root root 14943 1970-01-01 05:30 /vendor/etc/media_codecs_c2.xml
+-rw-r--r-- 1 root root  1614 1970-01-01 05:30 /vendor/etc/media_codecs_c2_dolby_audio.xml
+-rw-r--r-- 1 root root  1614 1970-01-01 05:30 /vendor/etc/media_codecs_c2_dolby_audio.xml
+-rw-r--r-- 1 root root 11944 1970-01-01 05:30 /vendor/etc/media_codecs_performance_c2.xml
+-rw-r--r-- 1 root root 11944 1970-01-01 05:30 /vendor/etc/media_codecs_performance_c2.xml

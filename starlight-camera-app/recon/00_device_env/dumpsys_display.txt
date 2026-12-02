@@ -1,0 +1,1120 @@
+dynamicallyConnectDebug, args.length:0
+dynamicallyConfigViewer, args.length:0
+    OplusFeatureUIR: mIsUIROpened = false mCurrentPkg = null mIsDarkMode = true mFloatWindowApps [] config = config is null
+
+    com.android.server.display.feature.panel.hwdpfeatures.OplusHwDisplayRusCommon@13a8d2e
+
+OplusDisplayFeatureConfig:
+--------------------
+mIsSupportReadMode=false
+mIsSupportSetUpWcg=false
+mIsSupportRgbBall=true
+mIsSupportFoldDisplay=false
+mIsSupportTrueToneDualSensor=false
+mIsSupportTrueTone=false
+mIsDragonFlyDevice=false
+mIsSupportDynamicControl=false
+mIsSupportIntelligentColorTemperature=false
+mIsSupportColorTemperatureSensor=false
+mIsSupportEyeprotectDataControl=false
+mIsSupportRhythm=false
+mIsSupportComfortableRhythm=false
+mIsSupportUpgradeUI=true
+mIsSupportSixSectionsRm=false
+mIsSupportAiFatigueEyeProtect=false
+mIsSupportGameColorPlus=false
+mIsSupportSensorAntiColorTemperature=false
+mIsSupportTrueColorEyeprotectV2=false
+mIsSupportAiEyeProtect=false
+mIsColorTempSensorDisabled=false
+mIsSupportColorTemperature=false
+mIsSupportLut=false
+mIsSupportColorMode=true
+mIsMtkColorMode=false
+mIsSupportPowerSavingMode=false
+mIsSupportVideoAssistant=false
+mIsSupportColorSpace=false
+mIsSupportGameColorSpace=false
+mIsSupportGameColorEnhance=false
+mIsSupportGameEyeCare=false
+mIsSupportVisionCorrection=false
+mIsSupportDolbyEnhanceV1=false
+mIsSupportDolbyEnhanceV1Rm=false
+mIsSupportWcg2=true
+mIsSupportWcg3=false
+mIsSupportColorModeV2=true
+mIsSupportMEMC=false
+mIsSupportMEMCGame=false
+mIsSupportMEMCFRC=false
+mIsSupportMEMCDSR=false
+mIsSupportUPS=false
+mIsSupportOSIE=false
+mIsSupportPixelworksX7P=false
+mIsSupportPixelworksX7=false
+mIsSupportPixelworksX7PPanel2K=false
+mIsSupportMEMCTomastProprop=false
+mIsSupportDDICToAPScaleMap=false
+
+DISPLAY MANAGER (dumpsys display)
+  mSafeMode=false
+  mPendingTraversal=false
+  mViewports=[DisplayViewport{type=INTERNAL, valid=true, isActive=true, displayId=0, uniqueId='local:4630946711218184577', physicalPort=129, orientation=0, densityDpi=440, xDpi=397.565, yDpi=395.844, logicalFrame=Rect(0, 0 - 1080, 2400), physicalFrame=Rect(0, 0 - 1080, 2400), deviceWidth=1080, deviceHeight=2400}]
+  mDefaultDisplayDefaultColorMode=0
+  mWifiDisplayScanRequestCount=0
+  mStableDisplaySize=Point(1080, 2400)
+  mMinimumBrightnessCurve=[(0.0, 0.0), (2000.0, 50.0), (4000.0, 90.0)]
+  mMaxImportanceForRRCallbacks=200
+  mMirrorBuiltInDisplaySetting=true
+  mIsDesktopModeSupportedSupplier=false
+  mHasFeatureConnectedDisplay=false
+  mSystemReady=true
+
+  mHdrConversionMode=HdrConversionMode{ConversionMode=HDR_CONVERSION_SYSTEM, PreferredHdrOutputType=HDR_TYPE_INVALID}
+
+Display States: size=1
+---------------------
+  Display Id=0
+  Display State=ON
+  Display Brightness=7653.0
+  Display SdrBrightness=7653.0
+
+Display Adapters: size=4
+------------------------
+  LocalDisplayAdapter
+  VirtualDisplayAdapter
+  OverlayDisplayAdapter
+    mCurrentOverlaySetting=
+    mOverlays: size=0
+  WifiDisplayAdapter
+    mCurrentStatus=WifiDisplayStatus{featureState=2, scanState=0, activeDisplayState=0, activeDisplay=null, displays=[], sessionInfo=WifiDisplaySessionInfo:
+        Client/Owner: Client
+        GroupId: 
+        Passphrase: 
+        SessionId: 0
+        IP Address: }
+    mFeatureState=2
+    mScanState=0
+    mActiveDisplayState=0
+    mActiveDisplay=null
+    mDisplays=[]
+    mAvailableDisplays=[]
+    mRememberedDisplays=[]
+    mPendingStatusChangeBroadcast=false
+    mSupportsProtectedBuffers=true
+    mDisplayController:
+      mWifiDisplayOnSetting=false
+      mWifiP2pEnabled=true
+      mWfdEnabled=false
+      mWfdEnabling=false
+      mNetworkInfo=[type: WIFI_P2P[], state: UNKNOWN/IDLE, reason: (unspecified), extra: (none), failover: false, available: false, roaming: false]
+      mScanRequested=false
+      mDiscoverPeersInProgress=false
+      mDesiredDevice=null
+      mConnectingDisplay=null
+      mDisconnectingDisplay=null
+      mCancelingDisplay=null
+      mConnectedDevice=null
+      mConnectionRetriesLeft=0
+      mRemoteDisplay=null
+      mRemoteDisplayInterface=null
+      mRemoteDisplayConnected=false
+      mAdvertisedDisplay=null
+      mAdvertisedDisplaySurface=null
+      mAdvertisedDisplayWidth=0
+      mAdvertisedDisplayHeight=0
+      mAdvertisedDisplayFlags=0
+      mAvailableWifiDisplayPeers: size=0
+
+Display Devices: size=1
+-----------------------
+  DisplayDeviceInfo{"Built-in screen": uniqueId="local:4630946711218184577", 1080 x 2400, modeId 1, renderFrameRate 120.00001, hasArrSupport false, frameRateCategoryRate FrameRateCategoryRate {normal=60.0, high=90.0}, supportedRefreshRates [120.00001, 60.000004], defaultModeId 1, userPreferredModeId -1, supportedModes [{id=1, parentModeId=-1, sfModeId=0, flags=, width=1080, height=2400, fps=120.00001, vsync=120.00001, alternativeRefreshRates=[60.000004], supportedHdrTypes=[2, 3, 4]}, {id=2, parentModeId=-1, sfModeId=1, flags=, width=1080, height=2400, fps=60.000004, vsync=60.000004, alternativeRefreshRates=[120.00001], supportedHdrTypes=[2, 3, 4]}], colorMode 0, supportedColorModes [0, 7], hdrCapabilities HdrCapabilities{mSupportedHdrTypes=[2, 3, 4], mMaxLuminance=420.0, mMaxAverageLuminance=210.1615, mMinLuminance=0.323}, isForceSdr false, allmSupported false, gameContentTypeSupported false, density 440, 397.565 x 395.844 dpi, appVsyncOff 4366666, presDeadline 5800000, cutout DisplayCutout{insets=Rect(0, 93 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} boundingRect={Bounds=[Rect(0, 0 - 0, 0), Rect(507, 0 - 573, 93), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]} cutoutPathParserInfo={CutoutPathParserInfo{displayWidth=1080 displayHeight=2400 physicalDisplayWidth=1080 physicalDisplayHeight=2400 density={2.75} cutoutSpec={M -24.5 51.75 a 24.5 24.5 0 1 0 49 0 a 24.5 24.5 0 1 0 -49 0 Z} rotation={0} scale={1.0} physicalPixelDisplaySizeRatio={1.0}}} sideOverrides={}}, touch INTERNAL, rotation 0, type INTERNAL, address StablePhysical{id=4630946711218184577, port=129}, deviceProductInfo DeviceProductInfo{name=, manufacturerPnpId=QCM, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=1, edidStructureMetadata=EdidStructureMetadata{version=0, revision=0}, videoInputType=0}, state ON, committedState ON, frameRateOverride , brightnessMinimum 0.0, brightnessMaximum 1.0, brightnessDefault 5934.735, brightnessDim 0.015, hdrSdrRatio NaN, roundedCorners RoundedCorners{[RoundedCorner{position=TopLeft, radius=90, center=Point(90, 90)}, RoundedCorner{position=TopRight, radius=90, center=Point(990, 90)}, RoundedCorner{position=BottomRight, radius=90, center=Point(990, 2310)}, RoundedCorner{position=BottomLeft, radius=90, center=Point(90, 2310)}]}, FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY, FLAG_ROTATES_WITH_CONTENT, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS, FLAG_TRUSTED, installOrientation 0, displayShape DisplayShape{type=2, displayWidth=1080, displayHeight=2400, physicalPixelDisplaySizeRatio=1.0, rotation=0, offsetX=0, offsetY=0, scale=1.0}}
+    mAdapter=LocalDisplayAdapter
+    mUniqueId=local:4630946711218184577
+    mDisplayToken=android.os.BinderProxy@dc0bcde
+    mCurrentLayerStack=0
+    mCurrentFlags=1
+    mCurrentOrientation=0
+    mCurrentLayerStackRect=Rect(0, 0 - 1080, 2400)
+    mCurrentDisplayRect=Rect(0, 0 - 1080, 2400)
+    mCurrentSurface=null
+    mLastSetProjectionInfo=
+    mPhysicalDisplayId=4630946711218184577
+    mPort=129
+    mDisplayModeSpecs={baseModeId=1 allowGroupSwitching=false primary=physical: (0.0 120.0) render:  (0.0 120.0) appRequest=physical: (0.0 120.0) render:  (0.0 120.0) idleScreenRefreshRateConfig=null workDurationsData=null}
+    mDisplayModeSpecsInvalid=false
+    mActiveModeId=1
+    mActiveColorMode=0
+    mDefaultModeId=1
+    mUserPreferredModeId=-1
+    mHasArrSupport=false
+    mSupportedRefreshRates=[120.00001, 60.000004]
+    mState=ON
+    mCommittedState=ON
+    mBrightnessState=7653.0
+    mBacklightAdapter=BacklightAdapter [useSurfaceControl=true (force_anyway? true), backlight=null]
+    mAllmSupported=false
+    mAllmRequested=false
+    mGameContentTypeSupported=false
+    mGameContentTypeRequested=false
+    mStaticDisplayInfo=StaticDisplayInfo{isInternal=true, port=129, density=2.75, secure=true, deviceProductInfo=DeviceProductInfo{name=, manufacturerPnpId=QCM, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=1, edidStructureMetadata=EdidStructureMetadata{version=0, revision=0}, videoInputType=0}, installOrientation=0, screenPartStatus=0}
+    mSfDisplayModes=
+      DisplayMode{id=0, width=1080, height=2400, xDpi=397.565, yDpi=395.844, peakRefreshRate=120.00001, vsyncRate=120.00001, appVsyncOffsetNanos=4366666, presentationDeadlineNanos=5800000, supportedHdrTypes=[2, 3, 4], group=0}
+      DisplayMode{id=1, width=1080, height=2400, xDpi=397.565, yDpi=395.844, peakRefreshRate=60.000004, vsyncRate=60.000004, appVsyncOffsetNanos=4366666, presentationDeadlineNanos=5800000, supportedHdrTypes=[2, 3, 4], group=0}
+    mActiveSfDisplayMode=DisplayMode{id=0, width=1080, height=2400, xDpi=397.565, yDpi=395.844, peakRefreshRate=120.00001, vsyncRate=120.00001, appVsyncOffsetNanos=4366666, presentationDeadlineNanos=5800000, supportedHdrTypes=[2, 3, 4], group=0}
+    mActiveRenderFrameRate=120.00001
+    mAppVsyncOffsetNanos=4366666
+    mPresentationDeadlineNanos=5800000
+    mSupportedModes=
+      DisplayModeRecord{mMode={id=1, parentModeId=-1, sfModeId=0, flags=, width=1080, height=2400, fps=120.00001, vsync=120.00001, alternativeRefreshRates=[60.000004], supportedHdrTypes=[2, 3, 4]}}
+      DisplayModeRecord{mMode={id=2, parentModeId=-1, sfModeId=1, flags=, width=1080, height=2400, fps=60.000004, vsync=60.000004, alternativeRefreshRates=[120.00001], supportedHdrTypes=[2, 3, 4]}}
+    mSupportedColorModes=[0, 7]
+    
+    DisplayDeviceConfig: 
+    ---------------------
+    DisplayDeviceConfig{mLoadedFrom=<config.xml>
+    mBacklight=[0.004, 0.007874016, 0.035433073, 0.05511811, 0.114173226, 0.17322835, 0.23228346, 0.2913386, 0.3503937, 0.40944883, 0.46850392, 0.52755904, 0.5866142, 0.6456693, 0.70472443, 0.7637795, 0.8228347, 0.88188976, 0.9409449, 1.0], mNits=[2.032, 4.0, 22.0, 30.0, 68.0, 95.0, 133.0, 165.0, 192.0, 218.0, 255.0, 290.0, 326.0, 352.0, 384.0, 399.0, 422.0, 432.0, 442.0, 455.0], mRawBacklight=[0.003937008, 0.007874016, 0.035433073, 0.05511811, 0.114173226, 0.17322835, 0.23228346, 0.2913386, 0.3503937, 0.40944883, 0.46850392, 0.52755904, 0.5866142, 0.6456693, 0.70472443, 0.7637795, 0.8228347, 0.88188976, 0.9409449, 1.0], mRawNits=[2.0, 4.0, 22.0, 30.0, 68.0, 95.0, 133.0, 165.0, 192.0, 218.0, 255.0, 290.0, 326.0, 352.0, 384.0, 399.0, 422.0, 432.0, 442.0, 455.0], mInterpolationType=0mBrightness=[0.0, 0.003889574, 0.03155931, 0.051323403, 0.110615686, 0.16990799, 0.22920027, 0.28849256, 0.34778485, 0.40707713, 0.4663694, 0.5256617, 0.584954, 0.6442463, 0.7035386, 0.76283085, 0.82212317, 0.8814154, 0.94070774, 1.0]
+    mBrightnessToBacklightSpline=MonotoneCubicSpline{[(0.0, 0.004: 0.996), (0.003889574, 0.007874016: 0.99599993), (0.03155931, 0.035433073: 0.99600005), (0.051323403, 0.05511811: 0.99600005), (0.110615686, 0.114173226: 0.996), (0.16990799, 0.17322835: 0.9959999), (0.22920027, 0.23228346: 0.99600005), (0.28849256, 0.2913386: 0.9960002), (0.34778485, 0.3503937: 0.99600005), (0.40707713, 0.40944883: 0.99600005), (0.4663694, 0.46850392: 0.9959998), (0.5256617, 0.52755904: 0.9959998), (0.584954, 0.5866142: 0.99600005), (0.6442463, 0.6456693: 0.99600005), (0.7035386, 0.70472443: 0.99600005), (0.76283085, 0.7637795: 0.99600005), (0.82212317, 0.8228347: 0.99600005), (0.8814154, 0.88188976: 0.99600005), (0.94070774, 0.9409449: 0.99600005), (1.0, 1.0: 0.99600005)]}, mBacklightToBrightnessSpline=MonotoneCubicSpline{[(0.004, 0.0: 1.0040162), (0.007874016, 0.003889574: 1.0040162), (0.035433073, 0.03155931: 1.004016), (0.05511811, 0.051323403: 1.0040159), (0.114173226, 0.110615686: 1.0040162), (0.17322835, 0.16990799: 1.0040162), (0.23228346, 0.22920027: 1.004016), (0.2913386, 0.28849256: 1.0040159), (0.3503937, 0.34778485: 1.004016), (0.40944883, 0.40707713: 1.004016), (0.46850392, 0.4663694: 1.0040163), (0.52755904, 0.5256617: 1.0040163), (0.5866142, 0.584954: 1.004016), (0.6456693, 0.6442463: 1.004016), (0.70472443, 0.7035386: 1.004016), (0.7637795, 0.76283085: 1.004016), (0.8228347, 0.82212317: 1.004016), (0.88188976, 0.8814154: 1.004016), (0.9409449, 0.94070774: 1.004016), (1.0, 1.0: 1.004016)]}, mNitsToBacklightSpline=MonotoneCubicSpline{[(2.032, 0.004: 0.001968504), (4.0, 0.007874016: 0.0017497813), (22.0, 0.035433073: 0.0019958443), (30.0, 0.05511811: 0.002007356), (68.0, 0.114173226: 0.0018706545), (95.0, 0.17322835: 0.0018706543), (133.0, 0.23228346: 0.0016997773), (165.0, 0.2913386: 0.0020163497), (192.0, 0.3503937: 0.0022292887), (218.0, 0.40944883: 0.0019337172), (255.0, 0.46850392: 0.0016416863), (290.0, 0.52755904: 0.001663855), (326.0, 0.5866142: 0.0019558852), (352.0, 0.6456693: 0.0020584115), (384.0, 0.70472443: 0.0028912397), (399.0, 0.7637795: 0.0032523107), (422.0, 0.8228347: 0.004236562), (432.0, 0.88188976: 0.005905512), (442.0, 0.9409449: 0.005224107), (455.0, 1.0: 0.004542699)]}, mBacklightMinimum=0.004, mBacklightMaximum=1.0, mBrightnessDefault=0.75, mBrightnessDim=0.015, mQuirks=null
+    mLuxThrottlingData={}, mHbmData=null, mThermalThrottlingData=ThermalThrottlingData{mThermalBrightnessThrottlingDataMapByThrottlingId={}, mRefreshRateThrottlingMap={}, mThermalThrottlingWorkDurations={}}
+    , mPowerThrottlingDataMapByThrottlingId={}
+    mBrightnessRampFastDecrease=0.70472443, mBrightnessRampFastIncrease=0.70472443, mBrightnessRampSlowDecrease=0.23228346, mBrightnessRampSlowIncrease=0.23228346, mBrightnessRampSlowDecreaseIdle=NaN, mBrightnessRampSlowIncreaseIdle=NaN, mBrightnessRampDecreaseMaxMillis=0, mBrightnessRampIncreaseMaxMillis=0, mBrightnessRampDecreaseMaxIdleMillis=0, mBrightnessRampIncreaseMaxIdleMillis=0, mLuxDeltaToRampIncreaseMaxMillis=null, mLuxDeltaToRampDecreaseMaxMillis=null, mAutoBrightnessBrighteningRampGamma=NaN, mAutoBrightnessDarkeningRampGamma=NaN
+    mAmbientHorizonLong=10000, mAmbientHorizonShort=2000
+    mAmbientBrightnessHysteresis=HysteresisLevels {
+        mBrighteningThresholdLevels=[0.0],
+        mBrighteningThresholdsPercentages=[0.1],
+        mMinBrightening=0.0,
+        mDarkeningThresholdLevels=[0.0],
+        mDarkeningThresholdsPercentages=[0.2],
+        mMinDarkening=0.0
+    }
+    mAmbientIdleHysteresis=HysteresisLevels {
+        mBrighteningThresholdLevels=[0.0],
+        mBrighteningThresholdsPercentages=[0.1],
+        mMinBrightening=0.0,
+        mDarkeningThresholdLevels=[0.0],
+        mDarkeningThresholdsPercentages=[0.2],
+        mMinDarkening=0.0
+    }
+    mScreenBrightnessHysteresis=HysteresisLevels {
+        mBrighteningThresholdLevels=[0.0],
+        mBrighteningThresholdsPercentages=[0.1],
+        mMinBrightening=0.0,
+        mDarkeningThresholdLevels=[0.0],
+        mDarkeningThresholdsPercentages=[0.2],
+        mMinDarkening=0.0
+    }
+    mScreenBrightnessIdleHysteresis=HysteresisLevels {
+        mBrighteningThresholdLevels=[0.0],
+        mBrighteningThresholdsPercentages=[0.1],
+        mMinBrightening=0.0,
+        mDarkeningThresholdLevels=[0.0],
+        mDarkeningThresholdsPercentages=[0.2],
+        mMinDarkening=0.0
+    }
+    mAmbientLightSensor=SensorData{type= , name= , refreshRateRange: [0.0, Infinity], supportedModes=[]}, mScreenOffBrightnessSensor=null, mProximitySensor=SensorData{type= null, name= null, refreshRateRange: [0.0, Infinity], supportedModes=[]}, mTempSensor=SensorData{type= SKIN, name= null, refreshRateRange: [0.0, Infinity], supportedModes=[]}, mRefreshRateLimitations= [], mDensityMapping= null, mAutoBrightnessBrighteningLightDebounce= -1, mAutoBrightnessDarkeningLightDebounce= -1, mAutoBrightnessBrighteningLightDebounceIdle= -1, mAutoBrightnessDarkeningLightDebounceIdle= -1, mDisplayBrightnessMapping= mBrightnessLevelsNits= [2.0, 2.5, 4.0, 8.0, 13.0, 18.0, 24.0, 34.0, 44.0, 53.0, 60.0, 68.0, 75.0, 84.0, 92.0, 102.0, 114.0, 125.0, 138.0, 152.0, 165.0, 188.0, 208.0, 240.0, 268.0, 292.0, 314.0, 334.0, 360.0, 376.0, 408.0, 430.0, 445.0, 455.0, 455.0], mBrightnessLevelsLuxMap= {default_normal=[0.0, 1.0, 2.0, 4.0, 6.0, 8.0, 10.0, 15.0, 20.0, 25.0, 30.0, 40.0, 50.0, 65.0, 80.0, 100.0, 130.0, 160.0, 200.0, 250.0, 300.0, 400.0, 500.0, 700.0, 900.0, 1100.0, 1300.0, 1500.0, 1800.0, 2000.0, 2500.0, 3000.0, 3500.0, 4000.0, 10000.0]}, mBrightnessLevelsMap= {default_normal=[0.03155931, 0.071087494, 0.15014389, 0.26872846, 0.4268412, 0.6244822, 0.78259486, 1.0]}, mDdcAutoBrightnessAvailable= true, mAutoBrightnessAvailable= true, mIdleStylusTimeoutMillis= 0
+    mDefaultLowBlockingZoneRefreshRate= 120, mDefaultHighBlockingZoneRefreshRate= 0, mRefreshRateData= RefreshRateData {defaultRefreshRate: 120, defaultPeakRefreshRate: 120, defaultRefreshRateInHbmHdr: 0, defaultRefreshRateInHbmSunlight: 0, defaultWorkDurations=null, lowPowerSupportedModes=[], lowLightBlockingZoneSupportedModes=[], lowPowerWorkDurations=null} , mRefreshRateZoneProfiles= {}, mLowBlockingZoneThermalMapId= null, mHighBlockingZoneThermalMapId= null
+    mLowDisplayBrightnessThresholds= [0.035433073, 0.051181104], mLowAmbientBrightnessThresholds= [-1.0, 20.0], mHighDisplayBrightnessThresholds= [], mHighAmbientBrightnessThresholds= []
+    mScreenOffBrightnessSensorValueToLux= null
+    mUsiVersion= null
+    mHdrBrightnessData= null
+    mBrightnessCapForWearBedtimeMode= 0.07480315
+    mEvenDimmerBrightnessData:null
+    mVrrSupported= false
+    mDozeBrightnessSensorValueToBrightness= null
+    mDefaultDozeBrightness= 0.06
+    mFrameRateVelocityMapping=[]
+    }
+    mEvenDimmerEnabled=false
+    mEvenDimmerStrength=-1
+    mNitsToEvenDimmerStrength=null
+    mStableEdidsFlag=true
+
+LogicalDisplayMapper:
+---------------------
+  mSingleDisplayDemoMode=false
+  mCurrentLayout=[default_layout: [{dispId: 0(ON), displayGroupName: , addr: StablePhysical{id=4630946711218184577, port=129}, mThermalBrightnessThrottlingMapId: null, mRefreshRateZoneId: null, mLeadDisplayId: -1, mLeadDisplayAddress: null, mThermalRefreshRateThrottlingMapId: null, mPowerThrottlingMapId: null}]]
+  mDeviceStatesOnWhichToWakeUp={}
+  mDeviceStatesOnWhichSelectiveSleep={}
+  mIsInteractive=true
+  mBootCompleted=true
+  
+  mDeviceState=0
+  mPendingDeviceState=-1
+  mDeviceStateToBeAppliedAfterBoot=-1
+  mDeviceState=DeviceState{identifier=0, name='DEFAULT', app_accessible=true, cancel_when_requester_not_on_top=false}
+  mPendingDeviceState=DeviceState{identifier=-1, name='INVALID', app_accessible=true, cancel_when_requester_not_on_top=false}
+  
+  Logical Displays: size=1
+  Display 0:
+    mDisplayId=0
+    mPrimaryDisplayDevice=Built-in screen(local:4630946711218184577)
+    mIsEnabled=true
+    mIsInTransition=false
+    mLayerStack=0
+    mPosition=-1
+    mHasContent=true
+    mDesiredDisplayModeSpecs={baseModeId=1 allowGroupSwitching=false primary=physical: (0.0 120.0) render:  (0.0 120.0) appRequest=physical: (0.0 120.0) render:  (0.0 120.0) idleScreenRefreshRateConfig=null workDurationsData=null}
+    mRequestedColorMode=0
+    mDisplayOffset=(0, 0)
+    mDisplayScalingDisabled=false
+    mPowerOptimizationEnabled=false
+    mBaseDisplayInfo=DisplayInfo{"Built-in screen", displayId 0, displayGroupId 0, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS, FLAG_TRUSTED, FLAG_ALLOWS_CONTENT_MODE_SWITCH, real 1080 x 2400, largest app 1080 x 2400, smallest app 1080 x 2400, appVsyncOff 4366666, presDeadline 5800000, mode 1, renderFrameRate 120.00001, hasArrSupport false, frameRateCategoryRate FrameRateCategoryRate {normal=60.0, high=90.0}, supportedRefreshRates [120.00001, 60.000004], frameRateVelocityMapping [], defaultMode 1, userPreferredModeId -1, supportedModes [{id=1, parentModeId=-1, sfModeId=0, flags=, width=1080, height=2400, fps=120.00001, vsync=120.00001, alternativeRefreshRates=[60.000004], supportedHdrTypes=[2, 3, 4]}, {id=2, parentModeId=-1, sfModeId=1, flags=, width=1080, height=2400, fps=60.000004, vsync=60.000004, alternativeRefreshRates=[120.00001], supportedHdrTypes=[2, 3, 4]}], hdrCapabilities HdrCapabilities{mSupportedHdrTypes=[2, 3, 4], mMaxLuminance=420.0, mMaxAverageLuminance=210.1615, mMinLuminance=0.323}, isForceSdr false, userDisabledHdrTypes [], minimalPostProcessingSupported false, rotation 0, state ON, committedState ON, type INTERNAL, uniqueId "local:4630946711218184577", app 1080 x 2400, density 440 (397.565 x 395.844) dpi, layerStack 0, colorMode 0, supportedColorModes [0, 7], address StablePhysical{id=4630946711218184577, port=129}, deviceProductInfo DeviceProductInfo{name=, manufacturerPnpId=QCM, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=1, edidStructureMetadata=EdidStructureMetadata{version=0, revision=0}, videoInputType=0}, removeMode 0, refreshRateOverride 0.0, brightnessMinimum 0.0, brightnessMaximum 1.0, brightnessDefault 5934.735, brightnessDim 0.015, installOrientation ROTATION_0, layoutLimitedRefreshRate null, hdrSdrRatio not_available, backlightType 0, thermalRefreshRateThrottling {}, thermalBrightnessThrottlingDataId default, canHostTasks true}
+    mOverrideDisplayInfo=DisplayInfo{"Built-in screen", displayId 0, displayGroupId 0, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS, FLAG_TRUSTED, FLAG_ALLOWS_CONTENT_MODE_SWITCH, real 1080 x 2400, largest app 2400 x 2400, smallest app 1080 x 1080, appVsyncOff 4366666, presDeadline 5800000, mode 1, renderFrameRate 120.00001, hasArrSupport false, frameRateCategoryRate FrameRateCategoryRate {normal=60.0, high=90.0}, supportedRefreshRates [120.00001, 60.000004], frameRateVelocityMapping [], defaultMode 1, userPreferredModeId -1, supportedModes [{id=1, parentModeId=-1, sfModeId=0, flags=, width=1080, height=2400, fps=120.00001, vsync=120.00001, alternativeRefreshRates=[60.000004], supportedHdrTypes=[2, 3, 4]}, {id=2, parentModeId=-1, sfModeId=1, flags=, width=1080, height=2400, fps=60.000004, vsync=60.000004, alternativeRefreshRates=[120.00001], supportedHdrTypes=[2, 3, 4]}], hdrCapabilities HdrCapabilities{mSupportedHdrTypes=[2, 3, 4], mMaxLuminance=420.0, mMaxAverageLuminance=210.1615, mMinLuminance=0.323}, isForceSdr false, userDisabledHdrTypes [], minimalPostProcessingSupported false, rotation 0, state UNKNOWN, committedState UNKNOWN, type INTERNAL, uniqueId "local:4630946711218184577", app 1080 x 2400, density 440 (397.565 x 395.844) dpi, layerStack 0, colorMode 0, supportedColorModes [0, 7], address StablePhysical{id=4630946711218184577, port=129}, deviceProductInfo DeviceProductInfo{name=, manufacturerPnpId=QCM, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=1, edidStructureMetadata=EdidStructureMetadata{version=0, revision=0}, videoInputType=0}, removeMode 0, refreshRateOverride 0.0, brightnessMinimum 0.0, brightnessMaximum 1.0, brightnessDefault 5934.735, brightnessDim 0.015, installOrientation ROTATION_0, layoutLimitedRefreshRate null, hdrSdrRatio not_available, backlightType 0, thermalRefreshRateThrottling {}, thermalBrightnessThrottlingDataId default, canHostTasks true}
+    mRequestedMinimalPostProcessing=false
+    mFrameRateOverrides=[]
+    mPendingFrameRateOverrideUids={}
+    mDisplayGroupId=0
+    mDisplayGroupName=
+    mThermalBrightnessThrottlingDataId=default
+    mLeadDisplayId=-1
+    mLayoutLimitedRefreshRate=null
+    mThermalRefreshRateThrottling={}
+    mPowerThrottlingDataId=default
+    DisplayInfoProxy (mInfo):
+      mDisplayInfoGroupsChanged=NONE
+      mDisplayInfoChangeSource=DISPLAY_MANAGER
+  
+  
+  Display Groups: size=1
+  Group 0:
+    Display 0 [id=local:4630946711218184577,stack=0],isFirst=true,activeMode=1,state=ON,commitState=ON,devInfo:DisplayDeviceInfo{"Built-in screen": uniqueId="local:4630946711218184577", 1080 x 2400, modeId 1, renderFrameRate 120.00001, hasArrSupport false, frameRateCategoryRate FrameRateCategoryRate {normal=60.0, high=90.0}, supportedRefreshRates [120.00001, 60.000004], defaultModeId 1, userPreferredModeId -1, supportedModes [{id=1, parentModeId=-1, sfModeId=0, flags=, width=1080, height=2400, fps=120.00001, vsync=120.00001, alternativeRefreshRates=[60.000004], supportedHdrTypes=[2, 3, 4]}, {id=2, parentModeId=-1, sfModeId=1, flags=, width=1080, height=2400, fps=60.000004, vsync=60.000004, alternativeRefreshRates=[120.00001], supportedHdrTypes=[2, 3, 4]}], colorMode 0, supportedColorModes [0, 7], hdrCapabilities HdrCapabilities{mSupportedHdrTypes=[2, 3, 4], mMaxLuminance=420.0, mMaxAverageLuminance=210.1615, mMinLuminance=0.323}, isForceSdr false, allmSupported false, gameContentTypeSupported false, density 440, 397.565 x 395.844 dpi, appVsyncOff 4366666, presDeadline 5800000, cutout DisplayCutout{insets=Rect(0, 93 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} boundingRect={Bounds=[Rect(0, 0 - 0, 0), Rect(507, 0 - 573, 93), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]} cutoutPathParserInfo={CutoutPathParserInfo{displayWidth=1080 displayHeight=2400 physicalDisplayWidth=1080 physicalDisplayHeight=2400 density={2.75} cutoutSpec={M -24.5 51.75 a 24.5 24.5 0 1 0 49 0 a 24.5 24.5 0 1 0 -49 0 Z} rotation={0} scale={1.0} physicalPixelDisplaySizeRatio={1.0}}} sideOverrides={}}, touch INTERNAL, rotation 0, type INTERNAL, address StablePhysical{id=4630946711218184577, port=129}, deviceProductInfo DeviceProductInfo{name=, manufacturerPnpId=QCM, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=1, edidStructureMetadata=EdidStructureMetadata{version=0, revision=0}, videoInputType=0}, state ON, committedState ON, frameRateOverride , brightnessMinimum 0.0, brightnessMaximum 1.0, brightnessDefault 5934.735, brightnessDim 0.015, hdrSdrRatio NaN, roundedCorners RoundedCorners{[RoundedCorner{position=TopLeft, radius=90, center=Point(90, 90)}, RoundedCorner{position=TopRight, radius=90, center=Point(990, 90)}, RoundedCorner{position=BottomRight, radius=90, center=Point(990, 2310)}, RoundedCorner{position=BottomLeft, radius=90, center=Point(90, 2310)}]}, FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY, FLAG_ROTATES_WITH_CONTENT, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS, FLAG_TRUSTED, installOrientation 0, displayShape DisplayShape{type=2, displayWidth=1080, displayHeight=2400, physicalPixelDisplaySizeRatio=1.0, rotation=0, offsetX=0, offsetY=0, scale=1.0}}
+    Group Name: 
+    Flags: 0
+  
+  DeviceStateToLayoutMap:
+  -----------------------
+    Registered Layouts:
+    state(-1): [default_layout: [{dispId: 0(ON), displayGroupName: , addr: StablePhysical{id=4630946711218184577, port=129}, mThermalBrightnessThrottlingMapId: null, mRefreshRateZoneId: null, mLeadDisplayId: -1, mLeadDisplayAddress: null, mThermalRefreshRateThrottlingMapId: null, mPowerThrottlingMapId: null}]]
+    mStableEdidsFlag: true
+
+Callbacks: size=20
+-----------------
+  0: mPid=1483 mUid=10466 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  1: mPid=2551 mUid=1000 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  2: mPid=3214 mUid=1000 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  3: mPid=3259 mUid=10297 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  4: mPid=3406 mUid=1001 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  5: mPid=3410 mUid=10291 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  6: mPid=3541 mUid=1000 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  7: mPid=3550 mUid=1000 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  8: mPid=3623 mUid=10373 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  9: mPid=3863 mUid=10378 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  10: mPid=5692 mUid=10165 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  11: mPid=5727 mUid=10225 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  12: mPid=6219 mUid=10276 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  13: mPid=6342 mUid=10160 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  14: mPid=7121 mUid=10408 mWifiDisplayScanRequested=false cached=true frozen=false pendingDisplayEvents=1 pendingTopology=false
+  15: mPid=7294 mUid=10466 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  16: mPid=7554 mUid=1002 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  17: mPid=15510 mUid=10459 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  18: mPid=24136 mUid=10228 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+  19: mPid=30924 mUid=10160 mWifiDisplayScanRequested=false cached=false frozen=false pendingDisplayEvents=0 pendingTopology=false
+BinderDiedPids: size=100
+binderDied: 2026-12-02T17:36:45.374, Pid: 21063
+binderDied: 2026-12-02T17:36:59.961, Pid: 21787
+binderDied: 2026-12-02T17:37:33.487, Pid: 21738
+binderDied: 2026-12-02T17:50:18.235, Pid: 20319
+binderDied: 2026-12-02T17:53:34.837, Pid: 24848
+binderDied: 2026-12-02T17:54:02.233, Pid: 20880
+binderDied: 2026-12-02T17:55:55.421, Pid: 27099
+binderDied: 2026-12-02T17:59:48.622, Pid: 20913
+binderDied: 2026-12-02T18:01:59.886, Pid: 28093
+binderDied: 2026-12-02T18:03:18.027, Pid: 28001
+binderDied: 2026-12-02T18:03:23.022, Pid: 17882
+binderDied: 2026-12-02T18:06:45.043, Pid: 29389
+binderDied: 2026-12-02T18:09:11.902, Pid: 22594
+binderDied: 2026-12-02T18:17:40.382, Pid: 31175
+binderDied: 2026-12-02T18:26:22.223, Pid: 30669
+binderDied: 2026-12-02T18:27:23.769, Pid: 986
+binderDied: 2026-12-02T18:27:28.104, Pid: 32469
+binderDied: 2026-12-02T18:27:52.253, Pid: 30717
+binderDied: 2026-12-02T18:27:54.723, Pid: 4642
+binderDied: 2026-12-02T18:30:09.509, Pid: 6799
+binderDied: 2026-12-02T18:30:13.103, Pid: 7679
+binderDied: 2026-12-02T18:30:48.819, Pid: 10918
+binderDied: 2026-12-02T18:30:49.614, Pid: 5521
+binderDied: 2026-12-02T18:31:13.848, Pid: 12570
+binderDied: 2026-12-02T18:31:14.348, Pid: 14521
+binderDied: 2026-12-02T18:44:21.029, Pid: 5639
+binderDied: 2026-12-02T18:45:01.125, Pid: 4684
+binderDied: 2026-12-02T18:49:18.292, Pid: 9223
+binderDied: 2026-12-02T19:00:47.371, Pid: 18512
+binderDied: 2026-12-02T19:00:48.279, Pid: 17736
+binderDied: 2026-12-02T19:00:48.395, Pid: 17896
+binderDied: 2026-12-02T19:00:48.576, Pid: 23978
+binderDied: 2026-12-02T19:00:48.892, Pid: 32755
+binderDied: 2026-12-02T19:00:49.903, Pid: 4782
+binderDied: 2026-12-02T19:00:50.863, Pid: 11856
+binderDied: 2026-12-02T19:01:16.083, Pid: 18801
+binderDied: 2026-12-02T19:01:17.895, Pid: 16129
+binderDied: 2026-12-02T19:01:18.181, Pid: 12429
+binderDied: 2026-12-02T19:02:17.863, Pid: 19909
+binderDied: 2026-12-02T19:02:19.174, Pid: 24228
+binderDied: 2026-12-02T19:07:57.468, Pid: 18552
+binderDied: 2026-12-02T19:09:14.085, Pid: 25731
+binderDied: 2026-12-02T19:09:14.450, Pid: 21168
+binderDied: 2026-12-02T19:09:16.443, Pid: 9203
+binderDied: 2026-12-02T19:14:59.317, Pid: 26520
+binderDied: 2026-12-02T19:14:59.503, Pid: 1057
+binderDied: 2026-12-02T19:15:00.867, Pid: 25315
+binderDied: 2026-12-02T19:15:01.291, Pid: 9054
+binderDied: 2026-12-02T19:15:26.752, Pid: 29252
+binderDied: 2026-12-02T19:21:55.937, Pid: 31313
+binderDied: 2026-12-02T19:22:21.823, Pid: 30101
+binderDied: 2026-12-02T19:22:51.149, Pid: 32340
+binderDied: 2026-12-02T19:22:52.900, Pid: 333
+binderDied: 2026-12-02T19:23:06.520, Pid: 31578
+binderDied: 2026-12-02T19:23:44.383, Pid: 19254
+binderDied: 2026-12-02T19:29:36.216, Pid: 1256
+binderDied: 2026-12-02T19:51:34.592, Pid: 8567
+binderDied: 2026-12-02T19:51:35.462, Pid: 28720
+binderDied: 2026-12-02T19:51:36.866, Pid: 7565
+binderDied: 2026-12-02T19:52:13.966, Pid: 9835
+binderDied: 2026-12-02T19:52:14.044, Pid: 10352
+binderDied: 2026-12-02T19:52:16.557, Pid: 2778
+binderDied: 2026-12-02T19:52:16.681, Pid: 3781
+binderDied: 2026-12-02T19:52:21.637, Pid: 29505
+binderDied: 2026-12-02T20:00:00.672, Pid: 11379
+binderDied: 2026-12-02T20:00:12.297, Pid: 11491
+binderDied: 2026-12-02T20:00:54.536, Pid: 10393
+binderDied: 2026-12-02T20:02:00.146, Pid: 13922
+binderDied: 2026-12-02T20:02:00.853, Pid: 10703
+binderDied: 2026-12-02T20:02:18.518, Pid: 12148
+binderDied: 2026-12-02T20:09:03.557, Pid: 15163
+binderDied: 2026-12-02T20:09:03.680, Pid: 13621
+binderDied: 2026-12-02T20:11:04.035, Pid: 15739
+binderDied: 2026-12-02T20:11:28.441, Pid: 17591
+binderDied: 2026-12-02T20:11:47.130, Pid: 15033
+binderDied: 2026-12-02T20:12:23.670, Pid: 18394
+binderDied: 2026-12-02T20:13:54.894, Pid: 19594
+binderDied: 2026-12-02T20:41:14.789, Pid: 19301
+binderDied: 2026-12-02T20:43:00.458, Pid: 22080
+binderDied: 2026-12-02T21:07:15.881, Pid: 19693
+binderDied: 2026-12-02T21:13:18.039, Pid: 30764
+binderDied: 2026-12-02T21:13:18.170, Pid: 29012
+binderDied: 2026-12-02T21:13:19.027, Pid: 20080
+binderDied: 2026-12-02T21:15:40.444, Pid: 20610
+binderDied: 2026-12-02T21:47:45.555, Pid: 19800
+binderDied: 2026-12-02T22:04:14.012, Pid: 11494
+binderDied: 2026-12-02T22:12:24.401, Pid: 8533
+binderDied: 2026-12-02T22:20:30.842, Pid: 7806
+binderDied: 2026-12-02T22:20:30.949, Pid: 11338
+binderDied: 2026-12-02T22:20:31.457, Pid: 31863
+binderDied: 2026-12-02T22:21:29.503, Pid: 17493
+binderDied: 2026-12-02T22:23:45.607, Pid: 18503
+binderDied: 2026-12-02T22:24:12.182, Pid: 20091
+binderDied: 2026-12-02T22:31:48.647, Pid: 2339
+binderDied: 2026-12-02T22:31:49.458, Pid: 2544
+binderDied: 2026-12-02T22:45:09.405, Pid: 22256
+binderDied: 2026-12-02T22:52:09.053, Pid: 14714
+binderDied: 2026-12-02T23:13:06.393, Pid: 25259
+binderDied: 2026-12-02T23:15:46.542, Pid: 20594
+binderDied: 2026-12-02T23:17:22.809, Pid: 21968
+
+LegacyPersistentDataStore:
+--------------------
+  mLoaded=true
+  mDirty=false
+  RememberedWifiDisplays:
+  DisplayStates:
+  StableDeviceValues:
+      StableDisplayWidth=1080
+      StableDisplayHeight=2400
+  GlobalBrightnessConfigurations:
+  mBrightnessNitsForDefaultDisplay=-1.0
+
+Display Window Policy Controllers: size=0
+
+Display Power Controllers: size=1
+
+Display Power Controller:
+-------------------------
+  mDisplayId=0
+  mLeadDisplayId=-1
+  mLightSensor={Sensor name="rohm_bu27030 Ambient Light Sensor Non-wakeup", vendor="Rohm", version=65536, type=5, maxRange=65535.0, resolution=0.01, power=0.12, minDelay=0}
+  mDisplayBrightnessFollowers={}
+
+Display Power Controller Locked State:
+  mDisplayReadyLocked=true
+  mPendingRequestLocked=policy=BRIGHT, useProximitySensor=false, screenBrightnessOverride=-1.0, useAutoBrightness=false, screenAutoBrightnessAdjustmentOverride=NaN, screenLowPowerBrightnessFactor=1.0, blockScreenOn=false, lowPowerMode=false, boostScreenBrightness=false, dozeScreenBrightness=NaN, dozeScreenState=UNKNOWN, dozeScreenStateReason=DEFAULT_POLICY, useNormalBrightnessForDoze=false
+  mPendingRequestChangedLocked=false
+  mPendingUpdatePowerStateLocked=false
+
+Display Power Controller Configuration:
+  mScreenBrightnessDozeConfig=0.06
+  mScreenBrightnessRangeMinimum=4.0
+  mScreenBrightnessRangeMaximum=8191.0
+  mScreenBrightnessNormalMaximum=8191.0
+  mUseSoftwareAutoBrightnessConfig=true
+  mSkipScreenOnBrightnessRamp=false
+  mColorFadeFadesConfig=false
+  mColorFadeEnabled=true
+  mIsDisplayInternal=true
+  mCachedBrightnessInfo.brightness=7653.0
+  mCachedBrightnessInfo.adjustedBrightness=7653.0
+  mCachedBrightnessInfo.brightnessMin=4.0
+  mCachedBrightnessInfo.brightnessMax=8191.0
+  mCachedBrightnessInfo.hbmMode=0
+  mCachedBrightnessInfo.hbmTransitionPoint=Infinity
+  mCachedBrightnessInfo.brightnessMaxReason =0
+  mCachedBrightnessInfo.brightnessReason =android.util.MutableInt@a664e3a
+  mDisplayBlanksAfterDozeConfig=false
+  mBrightnessBucketsInDozeConfig=false
+  mDozeScaleFactor=1.0
+
+Display Power Controller Thread State:
+  mPowerRequest=policy=BRIGHT, useProximitySensor=false, screenBrightnessOverride=-1.0, useAutoBrightness=false, screenAutoBrightnessAdjustmentOverride=NaN, screenLowPowerBrightnessFactor=1.0, blockScreenOn=false, lowPowerMode=false, boostScreenBrightness=false, dozeScreenBrightness=NaN, dozeScreenState=UNKNOWN, dozeScreenStateReason=DEFAULT_POLICY, useNormalBrightnessForDoze=false
+  mBrightnessReason=0
+  mDozing=false
+  mSkipRampState=RAMP_STATE_SKIP_NONE
+  mScreenOnBlockStartRealTime=42669031
+  mScreenOffBlockStartRealTime=42660969
+  mPendingScreenOnUnblocker=null
+  mPendingScreenOffUnblocker=null
+  mPendingScreenOff=false
+  mReportedToPolicy=REPORTED_TO_POLICY_SCREEN_ON
+  mIsRbcActive=false
+AutomaticBrightnessStrategy:
+  mDisplayId=0
+  mAutoBrightnessAdjustment=16060.784
+  mPendingAutoBrightnessAdjustment=NaN
+  mTemporaryAutoBrightnessAdjustment=NaN
+  mShouldResetShortTermModel=false
+  mAppliedAutoBrightness=false
+  mAutoBrightnessAdjustmentChanged=false
+  mAppliedTemporaryAutoBrightnessAdjustment=false
+  mUseAutoBrightness=false
+  mIsAutoBrightnessOverriddenInDoze=false
+  mWasShortTermModelActive=false
+  mAutoBrightnessAdjustmentReasonsFlags=0
+  mScreenBrightnessRampAnimator.isAnimating()=false
+  mColorFadeOffAnimator.isStarted()=false
+
+Display Power State:
+  mDisplayId=0
+  mStopped=false
+  mScreenState=ON
+  mScreenBrightness=7653.0
+  mSdrScreenBrightness=7653.0
+  mScreenReady=true
+  mScreenUpdatePending=false
+  mColorFadePrepared=false
+  mColorFadeLevel=1.0
+  mColorFadeReady=true
+  mColorFadeDrawPending=false
+
+Photonic Modulator State:
+  mDisplayId=0
+  mPendingState=ON
+  mPendingBacklight=7653.0
+  mPendingSdrBacklight=7653.0
+  mActualState=ON
+  mActualBacklight=7653.0
+  mActualSdrBacklight=7653.0
+  mStateChangeInProgress=false
+  mBacklightChangeInProgress=false
+
+Color Fade State:
+  mPrepared=false
+  mMode=1
+  mDisplayLayerStack=0
+  mDisplayWidth=1080
+  mDisplayHeight=2400
+  mSurfaceVisible=false
+  mSurfaceAlpha=0.0
+
+
+DisplayBrightnessController:
+  mDisplayId=: 0
+  mScreenBrightnessDefault=5934.735
+  mPersistBrightnessNitsForDefaultDisplay=false
+  mIsStylusBeingUsed=false
+  mCurrentMinBrightness=0.0
+  mCurrentMaxBrightness=1.0
+  mPendingUnthrottledScreenBrightness=NaN
+  mCurrentScreenBrightness=7653.0
+  mCurrentUnthrottledBrightness=7653.0
+  mLastUserSetScreenBrightness=NaN
+  Last selected DisplayBrightnessStrategy= FallbackBrightnessStrategy
+
+DisplayBrightnessStrategySelector:
+----------------------------------
+  mDisplayId= 0
+  mOldBrightnessStrategyName= FallbackBrightnessStrategy
+  mAllowAutoBrightnessWhileDozingConfig= false
+  mAllowAutoBrightnessWhileDozing= false
+DozeBrightnessStrategy:
+  mDozeScaleFactor:1.0
+  mDefaultDozeBrightness:0.06
+FollowerBrightnessStrategy:
+  mDisplayId=0
+  mBrightnessToFollow:NaN
+  mBrightnessToFollowSlowChange:false
+OverrideBrightnessStrategy:
+  mWindowManagerBrightnessOverride=NaN
+  mWindowManagerBrightnessOverrideTag=null
+TemporaryBrightnessStrategy:
+  mTemporaryScreenBrightness:NaN
+AutomaticBrightnessStrategy:
+  mDisplayId=0
+  mAutoBrightnessAdjustment=16060.784
+  mPendingAutoBrightnessAdjustment=NaN
+  mTemporaryAutoBrightnessAdjustment=NaN
+  mShouldResetShortTermModel=false
+  mAppliedAutoBrightness=false
+  mAutoBrightnessAdjustmentChanged=false
+  mAppliedTemporaryAutoBrightnessAdjustment=false
+  mUseAutoBrightness=false
+  mIsAutoBrightnessOverriddenInDoze=false
+  mWasShortTermModelActive=false
+  mAutoBrightnessAdjustmentReasonsFlags=0
+OffloadBrightnessStrategy:
+  mOffloadScreenBrightness:NaN
+AutoBrightnessFallbackStrategy:
+  mLeadDisplayId=-1
+  mIsDisplayEnabled=true
+
+
+BrightnessClamperController:
+LightSensorController
+  mLightSensor={Sensor name="rohm_bu27030 Ambient Light Sensor Non-wakeup", vendor="Rohm", version=65536, type=5, maxRange=65535.0, resolution=0.01, power=0.12, minDelay=0}
+  mRegisteredLightSensor=null
+BrightnessExternalModifier:
+  mBrightnessCapMap: []
+  mBrightnessCap: 1.0
+  mBrightnessCapReason: 0
+  mApplied: false
+  mStopped: false
+DisplayDimModifier:
+  mScreenBrightnessDimConfig=0.015
+  mScreenBrightnessMinimumDimAmount=0.04
+BrightnessModifier:
+  mApplied=false
+BrightnessLowPowerModeModifier:
+BrightnessModifier:
+  mApplied=false
+HdrBrightnessModifier:
+  mHdrBrightnessData=null
+  mScreenSize=2592000.0
+  mMaxDesiredHdrRatio=1.0
+  mHdrLayerSize=-1.0
+  mAmbientLux=-1.0
+  mLowPowerMode=false
+  mMode=NO_HDR
+  mMaxBrightness=1.0
+  mPendingMaxBrightness=1.0
+  mTransitionRate=-1.0
+  mPendingTransitionRate=-1.0
+  mHdrListener registered=false
+  mHdrOverrideListener registered=false
+  mLowPowerModeSettingObserver.mRegistered=false
+  mHdrSettingsObserver.mRegistered=false
+  mHdrBrightnessEnabled=true
+  mHdrBrightnessBoostLevel=1.0
+  ratioScaleFactor=1.0
+  mHdrBoostOverride=null
+BrightnessPluginModifier:
+  mMaxBrightnessCap=1.0
+  mReasonModifier=0
+  mRegisteredUniqueDisplayId=local:4630946711218184577
+BrightnessMaxLuxModifier:
+  mAutoBrightnessEnabled=false
+  mIsHbmAllowed=false
+  mAmbientLux=-1.0
+  mMaxBrightness=1.0
+  mMaxBrightnessLimits={}
+  shouldListenToLightSensor=false
+
+BrightnessRangeController:
+HighBrightnessModeController:
+  mHbmControllerIsEnabled=true
+  mBrightness=0.0
+  mUnthrottledBrightness=0.0
+  mThrottlingReason=none
+  mCurrentMin=0.0
+  mCurrentMax=1.0
+  mHbmMode=off
+  mHbmStatsState=HBM_OFF
+  mHbmData=null
+  mAmbientLux=0.0 (old/invalid)
+  mIsInAllowedAmbientRange=false
+  mIsAutoBrightnessEnabled=false
+  mIsAutoBrightnessOffByState=false
+  mIsHdrLayerPresent=false
+  mBrightnessMin=0.0
+  mBrightnessMax=1.0
+  remainingTime=0
+  mIsTimeAvailable= false
+  mIsBlockedByLowPowerMode=false
+  width*height=1080*2400
+  mHdrBoostDisabled=true
+  mRunningStartTimeMillis=-1 (30897158 ms ago)
+  mEvents=
+
+
+OplusAutomaticBrightnessController State:
+  mDisplayId=0
+  mDisplayPolicy=OFF
+  mRemapDisable=false
+  mScreenAutoBrightness=7653.0
+  mManualBrightness=-1.0
+  mManualBrightnessSlide=false
+  mRawAutoBrightness=NaN
+  mAutoStrategyEnable=false
+
+OplusBrightnessAmbientAdapter dump:
+  [SensorDelegate]
+    mainLightSensorName=android.sensor.light mainLightSensorDisplayName=rohm_bu27030 Ambient Light Sensor Non-wakeup
+    auxLightSensorName=ARC isDualLightSensorSupport=false isRGBMainLightSensor=false
+    proximitySensorName=android.sensor.proximity subProximitySensorName=ARC isSubProximitySupport=false
+  [DayNightMode]
+    isTakeEffect=false isBrightMode=false mDayNightModeTime=-1 mHateDargTime=-1
+    mDayNightModeScene= null
+  [InterimMode]
+    isTakeEffect=false mHateDargTime=-1
+    mInterimModeScene= null
+    mInterimModeList size=0
+  [DarkestMode]
+    isTakeEffect=false mDarkestModeTime=-1
+    mDarkestModeScene= null
+  [MotionMode]
+    isTakeEffect=false mMotionModeTime=-1 mHateDargTime=-1 mCurrentMotionLux=NaN
+    DEFAULT_MOTION_EXIT_DELAY_TIME=60000 ms
+  [CurrentLuxResult] null
+Automatic Brightness Adjustments Last 100 Events: 
+  12-02 21:05:57.403 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:05:58.100 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:05:58.142 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:05:58.245 - BrightnessEvent: brt=4.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=ScreenOffBrightnessStrategy, state=OFF, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=-1.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:06:38.308 - BrightnessEvent: brt=7653.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=BRIGHT, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:06:45.345 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:06:49.253 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:06:49.256 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:06:49.398 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:06:54.281 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:06:54.976 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:06:55.023 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:06:55.122 - BrightnessEvent: brt=4.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=ScreenOffBrightnessStrategy, state=OFF, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=-1.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:06:55.618 - BrightnessEvent: brt=7653.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=BRIGHT, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:02.684 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:06.588 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:06.591 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:06.717 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:11.617 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:12.310 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:12.359 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:12.456 - BrightnessEvent: brt=4.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=ScreenOffBrightnessStrategy, state=OFF, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=-1.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:15.213 - BrightnessEvent: brt=7653.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=BRIGHT, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:22.282 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:26.186 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:26.187 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:26.606 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:26.613 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:26.686 - BrightnessEvent: brt=7653.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=BRIGHT, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:33.729 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:37.638 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:37.641 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:37.766 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:42.664 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:43.362 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:43.407 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:07:43.492 - BrightnessEvent: brt=4.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=ScreenOffBrightnessStrategy, state=OFF, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=-1.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:11:43.773 - BrightnessEvent: brt=7653.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=BRIGHT, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:11:50.791 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:11:54.694 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:11:54.696 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:11:54.841 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:11:59.714 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:12:00.412 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:12:00.458 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:12:00.558 - BrightnessEvent: brt=4.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=ScreenOffBrightnessStrategy, state=OFF, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=-1.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:12:37.640 - BrightnessEvent: brt=7653.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=BRIGHT, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:12:44.736 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:12:48.635 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:12:48.646 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:12:48.802 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:12:53.671 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:12:54.368 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:12:54.413 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:12:54.515 - BrightnessEvent: brt=4.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=ScreenOffBrightnessStrategy, state=OFF, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=-1.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 21:12:56.980 - BrightnessEvent: brt=7653.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=BRIGHT, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:26.415 - BrightnessEvent: brt=2870.075(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=2870.075, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:29.135 - BrightnessEvent: brt=2870.075(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=2870.075, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:29.139 - BrightnessEvent: brt=2870.075(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=2870.075, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:29.294 - BrightnessEvent: brt=2870.075(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=2870.075, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:29.704 - BrightnessEvent: brt=2870.075(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=2870.075, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:30.603 - BrightnessEvent: brt=2870.075(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=2870.075, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:32.655 - BrightnessEvent: brt=2870.075(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=2870.075, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:33.153 - BrightnessEvent: brt=2870.075(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=2870.075, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:34.155 - BrightnessEvent: brt=2870.075(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=2870.075, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:34.851 - BrightnessEvent: brt=2870.075(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=2870.075, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:34.897 - BrightnessEvent: brt=2870.075(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=2870.075, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:34.997 - BrightnessEvent: brt=4.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=ScreenOffBrightnessStrategy, state=OFF, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=-1.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:37.389 - BrightnessEvent: brt=7653.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=BRIGHT, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:44.492 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:48.395 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:48.398 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:48.568 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:53.419 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:54.114 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:54.158 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:21:54.258 - BrightnessEvent: brt=4.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=ScreenOffBrightnessStrategy, state=OFF, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=-1.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:22:08.087 - BrightnessEvent: brt=7653.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=BRIGHT, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:22:15.101 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:22:15.993 - BrightnessEvent: brt=7653.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=BRIGHT, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:40:47.939 - BrightnessEvent: brt=4.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=DIM, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:40:48.092 - BrightnessEvent: brt=7653.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=OFF, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:40:48.250 - BrightnessEvent: brt=4.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=ScreenOffBrightnessStrategy, state=OFF, stateReason=DEFAULT_POLICY, policy=OFF, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=-1.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:40:49.495 - BrightnessEvent: brt=4.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=ScreenOffBrightnessStrategy, state=OFF, stateReason=DEFAULT_POLICY, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=-1.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:40:49.612 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:40:53.600 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:40:54.619 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:40:55.317 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:40:55.367 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:40:55.450 - BrightnessEvent: brt=4.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=ScreenOffBrightnessStrategy, state=OFF, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=-1.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:42:10.291 - BrightnessEvent: brt=7653.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=BRIGHT, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:42:13.298 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:42:17.215 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=ON, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:42:17.217 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:42:17.388 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:42:22.243 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:42:22.941 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE_SUSPEND, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:42:22.987 - BrightnessEvent: brt=773.95276(100.0%), nits=0.0, lux=-1.0, reason=0, strat=DozeBrightnessStrategy, state=DOZE, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=773.95276, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:42:23.074 - BrightnessEvent: brt=4.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=ScreenOffBrightnessStrategy, state=OFF, stateReason=UNKNOWN, policy=DOZE, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=-1.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+  12-02 22:42:25.288 - BrightnessEvent: brt=7653.0(100.0%), nits=0.0, lux=-1.0, reason=0, strat=FallbackBrightnessStrategy, state=ON, stateReason=DEFAULT_POLICY, policy=BRIGHT, flags=, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, preLux=0.0, wasShortTermModelActive=false, autoBrightness=false (default), unclampedBrt=7653.0, hbmMax=1.0, hbmMode=off, thrmMax=1.0, rbcStrength=70, powerFactor=1.0, physDisp=Built-in screen(local:4630946711218184577), logicalId=0, slowChange=false, rampSpeed=0.0, colorTemp=NaN, thermalStatus=none
+No Reduce Bright Colors Adjustments
+
+
+OplusDisplayPowerControllerExtImpl:
+  mDisplayId=0
+  mIsPrimaryDisplay=true
+  mPendingScreenOnUnblockerFromBiometrics=null
+  mScreenOnBlockedByFace=false
+  mPendingDisplayReadyBlocker=false
+    BrightnessModel:
+        mPhysicalDisplayId=4630946711218184577
+        mMinBrightness=4.0
+        mMaxBrightness=8191.0
+        mNormalMaxNit=455.0
+        mTotalBrightness=8191.0
+        mMaxPanelBrightness=8191.0
+        rateFast=6400
+        rateSlow=1280
+        rateScreenOn=3840
+        rateEdrEnterDef=8160
+        rateEdrExitDef=1504
+        rateHdrVisionEnterDef=3008
+        dragCurve=
+        dragPoints=SegmentDragPoints[unallocated]
+        splineCurve=MonotoneCubicSpline{[(0.0, 2.0: 0.5), (1.0, 2.5: 1.0), (2.0, 4.0: 1.75), (4.0, 8.0: 2.25), (6.0, 13.0: 2.5), (8.0, 18.0: 2.75), (10.0, 24.0: 2.5), (15.0, 34.0: 2.0), (20.0, 44.0: 1.9), (25.0, 53.0: 1.5999999), (30.0, 60.0: 1.1), (40.0, 68.0: 0.75), (50.0, 75.0: 0.65), (65.0, 84.0: 0.5666667), (80.0, 92.0: 0.51666665), (100.0, 102.0: 0.45), (130.0, 114.0: 0.38333333), (160.0, 125.0: 0.34583333), (200.0, 138.0: 0.3025), (250.0, 152.0: 0.26999998), (300.0, 165.0: 0.245), (400.0, 188.0: 0.215), (500.0, 208.0: 0.18), (700.0, 240.0: 0.15), (900.0, 268.0: 0.13), (1100.0, 292.0: 0.114999995), (1300.0, 314.0: 0.105000004), (1500.0, 334.0: 0.093333334), (1800.0, 360.0: 0.08333333), (2000.0, 376.0: 0.072), (2500.0, 408.0: 0.054), (3000.0, 430.0: 0.037), (3500.0, 445.0: 0.024999999), (4000.0, 455.0: 0.0), (10000.0, 455.0: 0.0)]}
+    BrightnessConfig:
+        displayId=-1
+        manufacture=unknown
+        factoryEngineeringVersion=release
+        brightnessCurveProp=unknow
+        voltageMaxVersion=-1
+        brightnessCurveName=unknow
+        luxId=99
+        hbmLuxId=-1
+        mLuxTable size=0
+        mNitTableLevel1 size=0
+        mNitTableLevel2 size=0
+        mNitTableLevel3 size=0
+        mNitTableLevel4 size=0
+        mNitTableLevel5 size=0
+        mNitTableLevel6 size=0
+
+OplusDisplayFeatureManager:
+  mSupportPwEdrEnhance = false
+  mPWMBacklightSupport = false
+  mRiderModeSupport = false
+  mEnhanceHDRBrightnessSupport = false
+  mSupportEdrEnhance = false
+  mSupportEdrNoUiDimming = false
+  mSupportEdrWithUiDimming = false
+  mSettingsMinBrightnessSupport = false
+  mSinglePulseDimmingSupport = true
+  mCoverModeBrightnessSupport = false
+  mSupportVideoAssist = false
+  mSupportVisualComfort = false
+  mDynamicBrightnessRangeFeatureSupport = false
+  Support Feature size=16
+OplusFeatureDimPolicy
+  mDimState = -1
+OplusFeatureLowPowerModeBrightness
+  mLowPowerMode = false
+OplusFeatureReduceBrightness
+OplusFeatureCameraBrightness
+  mRecordDolbyState = 0
+  mBrightnessRangeStatus = 0
+OplusFeatureCameraCurveBrightness
+    mSupportCameraCurve = false
+    mCameraCurveEnable = false
+    isSupportLiveBrightness = false
+OplusFeatureTemperatureLimitBrightness
+  mLimitNit = 9999.0
+  mIsLimitTakeEffect = false
+  mCurLevel = 0
+  mCurTemperature = 32
+  mIsCameraLimit = false
+  mHadDragPoint = false
+  mCurrentControlInfo ControlInfo:[ gear = 0 reason = com.android.launcher@temperature@0@normal gearNit = 9999.0 package = com.android.launcher type = temperature temperature = 0 priority = normal rate = -1]
+OplusFeatureGlobalLimitBrightness
+  mPrimaryLimitNit = 0.0
+OplusFeatureSellModeBrightness
+  mSaleModeDevice=false
+  mIsUltimateBrightnessModeForSaleMode=false
+  mRMSaleModeState=false
+OplusFeatureLongTakeBrightness
+  mLongTakeStatus = 0
+  mFullScreenAodSupport = false
+  mAodTargetNit = 50.0
+  mOnToDozeDuring = 800
+  mDozeToOnDuring = 800
+  mRate = 6400
+  mRateIn = 6400
+  mRateOut = 6400
+  mOldAodNit = 50.0
+OplusFeatureSinglePulseDimming
+  mSettingSPDMode=0
+OplusFeatureLowVoltageLimitBrightness
+    mSupport false
+    mIndex 0
+    mIsLimit false
+    mTemperatureLevel -1000.0
+    mBatteryLevel 0
+    mCompositeState 0
+    mLimitNit 0
+OplusFeatureSatelliteLimitBrightness
+  mSatelliteState=0
+OplusFeatureWindowBrightness
+  mLimitNit=800.0
+  mIsLimit=false
+OplusFeatureBoostMode
+OplusFeaturePanoramicBrightness[0]
+  mPanoramicAodSupport=true
+  mPanoramicAodRate=2000
+  mPanoramicStatus=DEFAULT
+OplusFeatureDarkEnvReduceBrightness
+  mShouldReduce = false
+  mIsReduce = false
+  mScreenOnTime = 1970-01-01 05:30:00
+  mScreenOffTime = 1970-01-01 05:30:00
+  mEffectiveTime = 1970-01-01 05:30:00
+  mFinalLux = -1.0
+
+OplusDisplayBrightnessBroadcastReceiver:
+action and listeners
+action = android.intent.action.TIMEZONE_CHANGED , listener = [com.android.server.display.color.control.DisplayColorController$$ExternalSyntheticLambda5@ddd1bec]
+action = android.intent.action.PACKAGE_ADDED , listener = [com.android.server.display.OplusDisplayPowerControllerExtImpl$OplusDpcExtBroadcastReceiver@1333c04]
+action = android.intent.action.PACKAGE_REMOVED , listener = [com.android.server.display.OplusDisplayPowerControllerExtImpl$OplusDpcExtBroadcastReceiver@1333c04]
+action = android.intent.action.PACKAGE_DATA_CLEARED , listener = [com.android.server.display.color.control.DisplayColorController$$ExternalSyntheticLambda9@4412aeb]
+action = android.intent.action.SCREEN_OFF , listener = [com.android.server.display.color.control.DisplayColorController$$ExternalSyntheticLambda1@83dbad1]
+action = android.intent.action.TIME_TICK , listener = [com.android.server.display.color.control.DisplayColorController$$ExternalSyntheticLambda5@ddd1bec]
+action = android.intent.action.TIME_SET , listener = [com.android.server.display.color.control.DisplayColorController$$ExternalSyntheticLambda5@ddd1bec]
+action = android.intent.action.ACTION_SHUTDOWN , listener = [com.android.server.display.feature.stat.TrackManager$EventReceiver@7951048]
+action = android.intent.action.USER_SWITCHED , listener = [com.android.server.display.color.feature.OplusFeatureColorMode$UserSwitchedReceiver@51e0ee1]
+action = android.intent.action.SCREEN_ON , listener = [com.android.server.display.color.control.DisplayColorController$$ExternalSyntheticLambda1@83dbad1]
+action = android.intent.action.REBOOT , listener = [com.android.server.display.feature.stat.TrackManager$EventReceiver@7951048]
+
+action = android.intent.action.TIMEZONE_CHANGED , isRegist = true
+action = android.intent.action.PACKAGE_ADDED , isRegist = true
+action = android.intent.action.PACKAGE_REMOVED , isRegist = true
+action = android.intent.action.PACKAGE_DATA_CLEARED , isRegist = true
+action = android.intent.action.SCREEN_OFF , isRegist = true
+action = android.intent.action.TIME_TICK , isRegist = true
+action = android.intent.action.TIME_SET , isRegist = true
+action = android.intent.action.ACTION_SHUTDOWN , isRegist = true
+action = android.intent.action.USER_SWITCHED , isRegist = true
+action = android.intent.action.SCREEN_ON , isRegist = true
+action = android.intent.action.REBOOT , isRegist = true
+
+EyeProtect:
+
+TrackManager:
+  mBackLightStatSupport=true
+  FIXED_NIT_BINS=[1.5, 2.5, 6.0, 7.5, 13.0, 18.0, 25.0, 30.0, 38.0, 45.0, 50.0, 55.0, 60.0, 70.0, 79.0, 82.0, 90.0, 98.0, 106.0, 113.0, 152.0, 160.0, 168.0, 177.0, 185.0, 194.0, 203.0, 212.0, 222.0, 232.0, 243.0, 293.0, 343.0, 391.0, 441.0, 500.0, 545.0, 600.0, 650.0, 720.0, 800.0, 900.0, 1000.0, 1100.0, 1200.0, 1400.0, 1600.0, 1800.0, 2000.0, 2200.0, 2400.0, 2600.0, 2800.0, 3000.0]
+  FIXED_LUX_BINS=[0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 15.0, 20.0, 25.0, 30.0, 40.0, 60.0, 95.0, 100.0, 200.0, 300.0, 400.0, 500.0, 600.0, 700.0, 800.0, 900.0, 1000.0, 1100.0, 1200.0, 1300.0, 1400.0, 1500.0, 1600.0, 1700.0, 1800.0, 1900.0, 2000.0, 4000.0, 7000.0, 10000.0, 12000.0, 15000.0, 30000.0, 40000.0, 65000.0, 90000.0, 115000.0, 150000.0, 180000.0, 220000.0, 270000.0, 300000.0]
+
+WakelockController State:
+-------------------------
+  mDisplayId=0
+  mUnfinishedBusiness=false
+  mOnStateChangePending=false
+  mOnProximityPositiveMessages=false
+  mOnProximityNegativeMessages=false
+  mIsOverrideDozeScreenStateAcquired=false
+
+DisplayStateController:
+-----------------------
+  mShouldSkipScreenOffTransition=false
+  mPerformScreenOffTransition=false
+  mDozeStateOverride=0
+
+DisplayPowerProximityStateController:
+-------------------------------------
+  mPendingWaitForNegativeProximityLocked=false
+  mDisplayId=0
+  mWaitingForNegativeProximity=false
+  mIgnoreProximityUntilChanged=false
+  mProximitySensor={Sensor name="Xiaomi Proximity", vendor="Xiaomi", version=1, type=8, maxRange=5.0, resolution=1.0, power=0.5, minDelay=0}
+  mProximitySensorEnabled=false
+  mProximityThreshold=5.0
+  mProximity=Unknown
+  mPendingProximity=Unknown
+  mPendingProximityDebounceTime=-1 (30897174 ms ago)
+  mScreenOffBecauseOfProximity=false
+  mSkipRampBecauseOfProximityChangeToNegative=false
+
+DisplayModeDirector:
+--------------------
+  mSupportedModesByDisplay:
+    0 -> [{id=1, parentModeId=-1, sfModeId=0, flags=, width=1080, height=2400, fps=120.00001, vsync=120.00001, alternativeRefreshRates=[60.000004], supportedHdrTypes=[2, 3, 4]}, {id=2, parentModeId=-1, sfModeId=1, flags=, width=1080, height=2400, fps=60.000004, vsync=60.000004, alternativeRefreshRates=[120.00001], supportedHdrTypes=[2, 3, 4]}]
+  mDefaultModeByDisplay:
+    0 -> {id=1, parentModeId=-1, sfModeId=0, flags=, width=1080, height=2400, fps=120.00001, vsync=120.00001, alternativeRefreshRates=[60.000004], supportedHdrTypes=[2, 3, 4]}
+  mModeSwitchingType: SWITCHING_TYPE_WITHIN_GROUPS
+  mAlwaysRespectAppRequest: false
+  SettingsObserver
+    mDefaultRefreshRate: 120.0
+    mDefaultPeakRefreshRate: 120.0
+  AppRequestObserver
+  BrightnessObserver
+    mAmbientLux: 0.029875038
+    mBrightness: 7653.0
+    mDefaultDisplayState: 2
+    mLowPowerModeEnabled: false
+    mRefreshRateChangeable: true
+    mShouldObserveDisplayLowChange: true
+    mShouldObserveAmbientLowChange: true
+    mRefreshRateInLowZone: 120
+    mDisplayLowBrightnessThreshold: 0.035433073
+    mDisplayLowBrightnessThreshold: 0.051181104
+    mAmbientLowBrightnessThreshold: -1.0
+    mAmbientLowBrightnessThreshold: 20.0
+    mShouldObserveDisplayHighChange: false
+    mShouldObserveAmbientHighChange: false
+    mRefreshRateInHighZone: 0
+    mRegisteredLightSensor: {Sensor name="rohm_bu27030 Ambient Light Sensor Non-wakeup", vendor="Rohm", version=65536, type=5, maxRange=65535.0, resolution=0.01, power=0.12, minDelay=0}
+    mLightSensor: {Sensor name="rohm_bu27030 Ambient Light Sensor Non-wakeup", vendor="Rohm", version=65536, type=5, maxRange=65535.0, resolution=0.01, power=0.12, minDelay=0}
+    mLightSensorName: 
+    mLightSensorType: 
+    mLastSensorData: 0.0
+    mTimestamp: 2026-12-02 23:35:56.206
+  DisplayModeDirector
+    mLoggingEnabled=false
+    mHorizon=10000
+    mBuffer=[0.0 @ 30887135, 1.45375 @ 30890332, 0.96875 @ 30890431, 0.0 @ 30890634, 0.0 @ 30891134, 0.0 @ 30891634, 0.0 @ 30892134, 0.0 @ 30892634, 0.0 @ 30893134, 0.0 @ 30893635, 0.0 @ 30894135, 0.0 @ 30894635, 0.0 @ 30895135, 0.0 @ 30895635, 0.0 @ 30896135, 0.0 @ 30896635, 0.0 @ 30897135]
+    mIntercept=10.0
+  UdfpsObserver
+    mUdfpsRefreshRateEnabled: 
+    mAuthenticationPossible: 
+   HbmObserver
+     mHbmMode: {}
+     mHbmActive: {}
+     mRefreshRateInHbmSunlight: 0
+     mRefreshRateInHbmHdr: 0
+  SkinThermalStatusObserver:
+    mStatus: 0
+    mThermalThrottlingByDisplay: {0={}}
+    mThermalWorkDurationsByDisplay: {0=null}
+  mVotesByDisplay:
+    -1:
+      PRIORITY_DEFAULT_REFRESH_RATE -> RenderVote{ RefreshRateVote{  mMinRefreshRate=0.0, mMaxRefreshRate=120.0 } }
+    0:
+      PRIORITY_USER_SETTING_PEAK_RENDER_FRAME_RATE -> RenderVote{ RefreshRateVote{  mMinRefreshRate=0.0, mMaxRefreshRate=120.0 } }
+      PRIORITY_USER_SETTING_PEAK_REFRESH_RATE -> CombinedVote{ mVotes=[PhysicalVote{ RefreshRateVote{  mMinRefreshRate=0.0, mMaxRefreshRate=120.0 } }, DisableRefreshRateSwitchingVote{ mDisableRefreshRateSwitching=false }] }
+      PRIORITY_APP_REQUEST_SIZE -> SizeVote{ mWidth=1080, mHeight=2400, mMinWidth=1080, mMinHeight=2400 }
+      PRIORITY_APP_REQUEST_BASE_MODE_REFRESH_RATE -> BaseModeRefreshRateVote{ mAppRequestBaseModeRefreshRate=120.00001 }
+      PRIORITY_APP_REQUEST_RENDER_FRAME_RATE_RANGE -> RenderVote{ RefreshRateVote{  mMinRefreshRate=0.0, mMaxRefreshRate=120.00001 } }
+      PRIORITY_USER_SETTING_MIN_RENDER_FRAME_RATE -> RenderVote{ RefreshRateVote{  mMinRefreshRate=0.0, mMaxRefreshRate=Infinity } }
+  SensorObserver
+    mIsProxActive=true
+    mDozeStateByDisplay:
+      0 -> false
+
+BrightnessSynchronizer:
+-----------------------
+  mLatestIntBrightness=255
+  mLatestFloatBrightness=5934.735
+  mCurrentUpdate={[1] 5934.735(f), mUpdatedTypes=1, mConfirmedTypes=0, mTimeUpdated=34343}
+  mPendingUpdate=null
+
+Small area detection allowlist:
+-------------------------------
+  Packages:
+
+Display Topology Coordinator:
+----------------------------------------
+  isExtendedDisplayAllowed=true
+  shouldIncludeDefaultDisplayInTopology=false
+  DisplayTopology:
+  --------------------
+    mPrimaryDisplayId: 0
+    Topology tree:
+      Display {id=0, logical width=1080, logical height=2400, logical density=440, position=left, offset=0.0}
+
+    PluginManager:
+    PluginStorage:
+    values={}
+    listeners={}
+    PluginEventStorage:
+
+DisplayManagerFlags:
+--------------------
+ display_topology_api:                                 true (def:true)
+ enable_power_throttling_clamper:                      true (def:true)
+ synced_resolution_switch:                             false (def:false)
+ fast_hdr_transitions:                                 true (def:true)
+ sensor_based_brightness_throttling:                   true (def:true)
+ use_fusion_prox_sensor:                               true (def:true)
+ normal_brightness_for_doze_parameter:                 true (def:true)
+ block_autobrightness_changes_on_stylus_usage:         true (def:true)
+ enable_has_arr_support:                               true (def:true)
+ enable_get_supported_refresh_rates:                   true (def:true)
+ display_listener_performance_improvements:            true (def:true)
+ subscribe_granular_display_events:                    true (def:true)
+ enable_display_content_mode_management:               true (def:true)
+ framerate_override_triggers_rr_callbacks:             true (def:true)
+ refresh_rate_event_for_foreground_apps:               false (def:false)
+ committed_state_separate_event:                       true (def:true)
+ separate_timeouts:                                    true (def:true)
+ delay_implicit_rr_registration_until_rr_accessed:     true (def:true)
+ ensure_color_fade_when_turning_on:                    false (def:false)
+ enable_logging_for_display_events:                    true (def:true)
+ minmode_cap_brightness_enabled:                       false (def:false)
+
+OplusDisplayGlobalConfig:
+--------------------
+mForceControlTemperatureLimit=49
+mTemperatureNitTable={0=9999.0, 1=700.0, 2=600.0, 3=500.0, 4=450.0, 5=400.0, 6=350.0, 7=300.0, 8=250.0, 9=200.0, 10=150.0, 11=100.0, 12=800.0, 13=900.0, 14=1000.0, 15=1100.0, 16=1200.0, 17=1300.0, 18=1400.0, 19=1600.0, 20=1800.0, 21=2000.0}
+mPowerSaveInfoList=[PowerSaveReduceBrightnessInfo: id = 0 switch = 1 batteryLevelRange = [0-20] mRatio =  mNits = , PowerSaveReduceBrightnessInfo: id = 1 switch = 1 batteryLevelRange = [20-100] mRatio = 0.0 0.2 0.2 0.15 0.15  mNits = 70.0 88.0 200.0 210.0 2000.0 ]
+mCameraLimitNitTable={}
+mGlobalBrightnessLimitInfo=GlobalBrightnessLimitInfo GlobalLimit=1200 AppSize=5 AppList=[com.oplus.engineermode, com.oplus.autotest.mmdisplaytool, com.coloros.gallery3d, com.oneplus.gallery, com.android.launcher]
+mBackLightStateInfo=BackLightStateInfo: mId = 0 mSupport = true
+mEdrNormalLimit=-1.0
+mBrightnessDragOptSupport=true
+mEdrOvrBacklightType=0
+Game EDR Config Origin Nits:
+  Factor 25: [0, 60, 60, 150, 150, 600, 600, 2000]
+  Factor 27: [0, 60, 60, 150, 150, 600, 600, 2000]
+Game EDR Config Enhance Nits:
+  Factor 25: [0, 120, 138, 345, 345, 600, 600, 2000]
+  Factor 27: [0, 120, 150, 375, 375, 600, 600, 2000]
+mBrightnessReportOstatsSupport=true
+mBrightnessReportOstatsInfoList=[BrightnessReportOstatsInfo: mDelta = 1 mMin = 0 mMax = 10, BrightnessReportOstatsInfo: mDelta = 20 mMin = 10 mMax = 110, BrightnessReportOstatsInfo: mDelta = 50 mMin = 110 mMax = 600, BrightnessReportOstatsInfo: mDelta = 100 mMin = 600 mMax = 2210]
+HDR UI EDR Config Infos:
+mHdrUiSupport =true
+mHdrUiForceScale =-1.0
+mHdrUiLimitMaxNit =-1.0
+mAppListFileMaxVersion =20261021
+Dynamic Brightness Range Config:
+Drag Restore Limits Config:
+lux: 0.0,2.0,4.0,6.0,8.0,10.0,15.0,20.0,25.0,30.0,40.0,60.0,95.0,100.0,200.0,300.0,400.0,500.0,1000.0,1100.0,1200.0,1300.0,1400.0,1500.0,1600.0,1700.0,1800.0,1900.0,2000.0,4000.0,5000.0,6000.0,8000.0,9000.0,10000.0,11667.0,15000.0,40000.0,65000.0,90000.0,115000.0,140000.0,150000.0,200000.0,250000.0
+limit-min: 1.0,2.3,3.2,3.8,4.5,5.3,6.6,7.2,7.6,8.1,8.8,10.3,14.4,15.0,25.3,33.0,38.5,42.7,53.0,54.0,56.0,57.2,59.6,60.5,62.0,64.5,66.2,67.5,69.2,91.0,100.0,106.0,118.0,123.0,128.0,135.0,149.0,200.0,230.0,250.0,270.0,282.0,290.0,320.0,350.0
+limit-max: 35.0,40.0,45.0,50.0,54.0,58.0,68.0,87.0,120.0,125.0,148.0,182.0,218.0,223.0,293.0,351.0,404.0,456.0,680.0,710.0,750.0,775.0,800.0,825.0,850.0,875.0,900.0,920.0,940.0,1240.0,1350.0,1440.0,1600.0,1660.0,1720.0,1810.0,1980.0,2680.0,3100.0,3380.0,3600.0,3800.0,3880.0,4170.0,4450.0
+OplusDisplayState:[OplusDisplayStateInfo: logicalId = 0 physicalId = 4630946711218184577 mState = 2, OplusDisplayStateInfo: logicalId = -1 physicalId = 0 mState = 0]
+
+AntiDizzyManager: 
+-------------------------
+  mIsSupport=false
+  mInstances={}
+  mGlobalSkipScreenshot=true

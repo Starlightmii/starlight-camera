@@ -1,0 +1,2 @@
+wm_size=Physical size: 1080x2400
+wm_density=Physical density: 440

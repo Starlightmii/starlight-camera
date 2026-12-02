@@ -1,0 +1,83 @@
+# KernelSU module inventory
+## hypercool
+id=hypercool
+name=HyperCool - Heat & Battery Fix
+version=v2.5.0
+versionCode=250
+author=Yudharn
+banner=banner.jpg
+updateJson=https://raw.githubusercontent.com/yudharn/HyperCool/master/update.json
+description=Heat and battery fix for Android - Device: Qualcomm✓ | MediaTek (one-shot at boot). Last boot: 32 applied, 0 partial, 2 unsupported, 0 failed, 59 off. Configure in WebUI. Telegram Channel: @ModuleArchives.
+disable=absent
+
+## miuicamera_leica_61
+id=miuicamera_leica_61
+name=MiuiCamera 6.1 Leica (ColorOS 17)
+version=v6.1.000360.0-leica-r1
+versionCode=610003600
+author=starlight (port: @CharlieOS_Cloud)
+description=MIUI 6.1 Leica camera as privileged app for ColorOS 17 sweetin. Hidden-API allowlist + aux-camera exposure. Does NOT replace com.oplus.camera.
+disable=present
+
+## mountify
+id=mountify
+name=mountify
+version=v2.0.5
+versionCode=205
+author=xx, KOWX712
+metamodule=true
+description=mode: auto 🤖 | fstype: tmpfs 🦾 | modules: miuicamera_leica_61  
+updateJson=https://raw.githubusercontent.com/backslashxx/mountify/master/update.json
+disable=present
+
+## rezygisk
+id=rezygisk
+name=BreZygisk
+version=v1.0.0 (551-10-8806ea1-release)
+versionCode=551
+author=rrr333nnn333 & The PerformanC Organization
+description=[Monitor: ✅, ReZygisk 64-bit: ✅] A ReZygisk Fork - Transparent implementation of Zygisk.
+managedFeatures=kernel_umount
+disable=absent
+
+## starlight_colorui_unified
+id=starlight_colorui_unified
+name=Starlight ColorUI 17
+version=v2.0
+versionCode=2
+author=Starlight
+description=ColorOS 17 themes, wallpaper videos and hold-video switching with a glass WebUI and live Settings refresh.
+banner=banner.png
+webui=true
+disable=present
+
+## starlight_sysui_bt_fix
+id=starlight_sysui_bt_fix
+name=Starlight SystemUI Bluetooth Fix
+version=v1.0
+versionCode=1
+author=Starlight
+description=Grants android.permission.BLUETOOTH_CONNECT to com.android.systemui so SystemUI does not crash-loop at boot (black screen fix).
+disable=present
+
+## sweet_logo_studio
+id=sweet_logo_studio
+name=Sweet Logo Studio
+version=v2.2.0
+versionCode=220
+banner=banner.png
+author=starlight & Behruz
+description=Custom device boot logo & boot animation manager for Redmi Note 10 Pro/Pro Max (sweet/sweetin). Applies a static logo or a boot animation; works on any ROM and any root manager.
+disable=present
+
+## zygisk_lsposed
+id=zygisk_lsposed
+name=LSPosed
+version=v2.2.2 (7954)
+versionCode=7954
+author=LSPosed Developers
+description=Another enhanced implementation of Xposed Framework. Supports Android 9 ~ 17. Requires Zygisk enabled.
+updateJson=https://lsposed.zip/update.json
+actionIcon=launcher.png
+disable=absent
+

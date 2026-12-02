@@ -1,0 +1,587 @@
+Activity Resolver Table:
+  Non-Data Actions:
+      miui.intent.action.APP_SETTINGS:
+        3faf549 com.android.camera/.CameraPreferenceActivity filter 80cde4e
+          Action: "miui.intent.action.APP_SETTINGS"
+      android.media.action.IMAGE_CAPTURE:
+        b17676 com.android.camera/.OneShotCamera filter 2eb9477
+          Action: "android.media.action.IMAGE_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      android.media.action.IMAGE_CAPTURE_SECURE:
+        b17676 com.android.camera/.OneShotCamera filter 94a8e4
+          Action: "android.media.action.IMAGE_CAPTURE_SECURE"
+          Category: "android.intent.category.DEFAULT"
+      android.media.action.VOICE_COMMAND:
+        e59b138 com.android.camera/.VoiceCamera filter 97fb511
+          Action: "android.media.action.VOICE_COMMAND"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.VOICE"
+      android.intent.action.MAIN:
+        c858923 com.android.camera/.Camera filter 8b63e20
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.LAUNCHER"
+      android.service.quicksettings.action.QS_TILE_PREFERENCES:
+        3faf549 com.android.camera/.CameraPreferenceActivity filter 78a9b6f
+          Action: "android.service.quicksettings.action.QS_TILE_PREFERENCES"
+          Action: "android.intent.action.SEARCH"
+          Category: "android.intent.category.DEFAULT"
+      com.xiaomi.camera.action.VIDEO_CAST:
+        c858923 com.android.camera/.Camera filter b1d947f
+          Action: "com.xiaomi.camera.action.VIDEO_CAST"
+          Category: "android.intent.category.DEFAULT"
+      android.media.action.STILL_IMAGE_CAMERA:
+        6b68402 com.android.camera/.AssistantCamera filter 37b0113
+          Action: "android.media.action.STILL_IMAGE_CAMERA"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.VOICE"
+      android.media.action.STILL_IMAGE_CAMERA_SECURE:
+        c858923 com.android.camera/.Camera filter 83ad19e
+          Action: "android.media.action.STILL_IMAGE_CAMERA_SECURE"
+          Category: "android.intent.category.DEFAULT"
+        6b68402 com.android.camera/.AssistantCamera filter d656f50
+          Action: "android.media.action.STILL_IMAGE_CAMERA_SECURE"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.VOICE"
+      android.media.action.VIDEO_CAPTURE:
+        b17676 com.android.camera/.OneShotCamera filter f19914d
+          Action: "android.media.action.VIDEO_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      android.media.action.VIDEO_CAMERA:
+        dfe69aa com.android.camera/.VideoCamera filter d00f99b
+          Action: "android.media.action.VIDEO_CAMERA"
+          Category: "android.intent.category.DEFAULT"
+      hyperos.action.AIACTION_ACTIVITY:
+        8111c4c com.android.camera/.AgentCamera filter 4b06495
+          Action: "hyperos.action.AIACTION_ACTIVITY"
+          Category: "android.intent.category.DEFAULT"
+      com.android.camera.action.IDPHOTO:
+        c858923 com.android.camera/.Camera filter 94663d9
+          Action: "com.android.camera.action.IDPHOTO"
+          Category: "android.intent.category.DEFAULT"
+      android.intent.action.SEARCH:
+        3faf549 com.android.camera/.CameraPreferenceActivity filter 78a9b6f
+          Action: "android.service.quicksettings.action.QS_TILE_PREFERENCES"
+          Action: "android.intent.action.SEARCH"
+          Category: "android.intent.category.DEFAULT"
+
+Receiver Resolver Table:
+  Non-Data Actions:
+      com.xiaomi.mipush.MESSAGE_ARRIVED:
+        803617b com.android.camera/com.miui.camerainfra.cloudconfig.push.cn.MiPushMessageReceiver filter bb90ff1
+          Action: "com.xiaomi.mipush.MESSAGE_ARRIVED"
+      com.xiaomi.mipush.ERROR:
+        803617b com.android.camera/com.miui.camerainfra.cloudconfig.push.cn.MiPushMessageReceiver filter 60d67d6
+          Action: "com.xiaomi.mipush.ERROR"
+      androidx.profileinstaller.action.SAVE_PROFILE:
+        edc9a57 com.android.camera/androidx.profileinstaller.ProfileInstallReceiver filter 6d02b62
+          Action: "androidx.profileinstaller.action.SAVE_PROFILE"
+      miui.intent.action.RESET_CAMERA_PREF:
+        3270481 com.android.camera/.preferences.ResetPreferenceBroadcastReceiver filter 7c26926
+          Action: "miui.intent.action.RESET_CAMERA_PREF"
+      miui.intent.action.PRIORITY_STORAGE:
+        2afd175 com.android.camera/.storage.PriorityStorageBroadcastReceiver filter c2c050a
+          Action: "miui.intent.action.PRIORITY_STORAGE"
+      android.intent.action.CAMERA_BUTTON:
+        83a307c com.android.camera/.CameraButtonIntentReceiver filter 7749d05
+          Action: "android.intent.action.CAMERA_BUTTON"
+      androidx.profileinstaller.action.INSTALL_PROFILE:
+        edc9a57 com.android.camera/androidx.profileinstaller.ProfileInstallReceiver filter 13e6944
+          Action: "androidx.profileinstaller.action.INSTALL_PROFILE"
+      androidx.profileinstaller.action.SKIP_FILE:
+        edc9a57 com.android.camera/androidx.profileinstaller.ProfileInstallReceiver filter a3dba2d
+          Action: "androidx.profileinstaller.action.SKIP_FILE"
+      androidx.profileinstaller.action.BENCHMARK_OPERATION:
+        edc9a57 com.android.camera/androidx.profileinstaller.ProfileInstallReceiver filter 3a684f3
+          Action: "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+      android.intent.action.BOOT_COMPLETED:
+        b5c915a com.android.camera/.PreloadReceiver filter 4f7f8b
+          Action: "android.intent.action.BOOT_COMPLETED"
+      miui.intent.action.POPUP_UPDOWN_FAILED:
+        b5c915a com.android.camera/.PreloadReceiver filter b37d868
+          Action: "miui.intent.action.POPUP_UPDOWN_FAILED"
+      com.xiaomi.push.PING_TIMER:
+        15ad5b0 com.android.camera/com.xiaomi.push.service.receivers.PingReceiver filter 6e8cc29
+          Action: "com.xiaomi.push.PING_TIMER"
+      com.xiaomi.mipush.RECEIVE_MESSAGE:
+        803617b com.android.camera/com.miui.camerainfra.cloudconfig.push.cn.MiPushMessageReceiver filter 1462b98
+          Action: "com.xiaomi.mipush.RECEIVE_MESSAGE"
+      android.appwidget.action.APPWIDGET_UPDATE:
+        3348967 com.android.camera/com.android.camera2.compat.theme.custom.cv.widget.CameraFiltersWidgetProvider filter be61314
+          Action: "android.appwidget.action.APPWIDGET_UPDATE"
+        3e67bd com.android.camera/com.android.camera2.compat.theme.custom.cv.widget.CameraLensWidgetProvider filter 75bf1b2
+          Action: "android.appwidget.action.APPWIDGET_UPDATE"
+        7765503 com.android.camera/com.android.camera2.compat.theme.custom.cv.widget.CameraLens2WidgetProvider filter e9b4c80
+          Action: "android.appwidget.action.APPWIDGET_UPDATE"
+        46ec2b9 com.android.camera/com.android.camera2.compat.theme.custom.cv.widget.CameraRedCaptureWidgetProvider filter 69376fe
+          Action: "android.appwidget.action.APPWIDGET_UPDATE"
+        17f3e5f com.android.camera/com.android.camera2.compat.theme.custom.cv.widget.CameraRedVideoWidgetProvider filter 4a8b0ac
+          Action: "android.appwidget.action.APPWIDGET_UPDATE"
+
+Service Resolver Table:
+  Non-Data Actions:
+      android.service.quicksettings.action.QS_TILE:
+        630ab74 com.android.camera/com.xiaomi.camera.videocast.VideoCastTileService filter 6ae889d permission android.permission.BIND_QUICK_SETTINGS_TILE
+          Action: "android.service.quicksettings.action.QS_TILE"
+        c5e3112 com.android.camera/.DocumentTileService filter cfa90e3 permission android.permission.BIND_QUICK_SETTINGS_TILE
+          Action: "android.service.quicksettings.action.QS_TILE"
+      com.xiaomi.camera.REMOTE_CONTROL_SERVICE_BIND:
+        42d7286 com.android.camera/com.xiaomi.camera.rcs.service.RemoteControlService filter 9e2c747
+          Action: "com.xiaomi.camera.REMOTE_CONTROL_SERVICE_BIND"
+      com.xiaomi.continuity.action.STATIC_CONFIG_ACTION:
+        2e7aac8 com.android.camera/com.xiaomi.camera.rcs.service.ContinuityListenerService filter 15cd761 permission com.xiaomi.permission.BIND_CONTINUITY_LISTENER_SERVICE
+          Action: "com.xiaomi.continuity.action.STATIC_CONFIG_ACTION"
+      com.iqiyi.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE:
+        1670ae0 com.android.camera/com.iqiyi.android.qigsaw.core.splitinstall.remote.SplitInstallService filter 7701199
+          Action: "com.iqiyi.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE"
+
+Provider Resolver Table:
+  Non-Data Actions:
+      com.miui.bugreport.intent.ACTION_DUMP_CACHED_LOG:
+        557c4ba com.android.camera/.provider.CameraDumpLogProvider filter 62b9f6b
+          Action: "com.miui.bugreport.intent.ACTION_DUMP_CACHED_LOG"
+      miui.intent.action.SETTINGS_SEARCH_PROVIDER:
+        f8f9cdc com.android.camera/.settings.CameraSettingsSearchProvider filter 1901e5
+          Action: "miui.intent.action.SETTINGS_SEARCH_PROVIDER"
+      hyperos.action.AIACTION_PROVIDER:
+        99bae com.android.camera/.provider.CameraAgentProvider filter 81a7d4f
+          Action: "hyperos.action.AIACTION_PROVIDER"
+          Category: "android.intent.category.DEFAULT"
+
+Domain verification status:
+
+Permissions:
+  Permission [com.android.camera.permission.CAMERA_STATUS] (5564844):
+    sourcePackage=com.android.camera
+    uid=10476 gids=[] type=0 prot=signature|privileged
+    perm=PermissionInfo{93ded73 com.android.camera.permission.CAMERA_STATUS}
+    flags=0x0
+
+Permissions:
+  Permission [com.xiaomi.camera.permission.VIDEO_RECORD_INFO] (859ad2d):
+    sourcePackage=com.android.camera
+    uid=10476 gids=[] type=0 prot=signature|privileged
+    perm=PermissionInfo{7dfa8a9 com.xiaomi.camera.permission.VIDEO_RECORD_INFO}
+    flags=0x0
+
+Permissions:
+  Permission [com.android.camera.permission.SPLASH] (ec0a262):
+    sourcePackage=com.android.camera
+    uid=10476 gids=[] type=0 prot=signature|privileged
+    perm=PermissionInfo{6ffedcf com.android.camera.permission.SPLASH}
+    flags=0x0
+
+Permissions:
+  Permission [com.android.camera.permission.DebugProvider] (34b2ff3):
+    sourcePackage=com.android.camera
+    uid=10476 gids=[] type=0 prot=signature
+    perm=PermissionInfo{2e12665 com.android.camera.permission.DebugProvider}
+    flags=0x0
+
+Permissions:
+  Permission [com.android.camera.permission.RESET_PREF] (891a4b0):
+    sourcePackage=com.android.camera
+    uid=10476 gids=[] type=0 prot=normal
+    perm=PermissionInfo{93797eb com.android.camera.permission.RESET_PREF}
+    flags=0x0
+
+Permissions:
+  Permission [com.android.camera.permission.MIPUSH_RECEIVE] (650ef29):
+    sourcePackage=com.android.camera
+    uid=10476 gids=[] type=0 prot=signature
+    perm=PermissionInfo{5c2c3e1 com.android.camera.permission.MIPUSH_RECEIVE}
+    flags=0x0
+
+Permissions:
+  Permission [com.xiaomi.camera.AUX_CONTROL] (c0a82ae):
+    sourcePackage=com.android.camera
+    uid=10476 gids=[] type=0 prot=signature|privileged
+    perm=PermissionInfo{f5c7c7 com.xiaomi.camera.AUX_CONTROL}
+    flags=0x0
+
+Permissions:
+  Permission [com.android.camera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION] (4ded84f):
+    sourcePackage=com.android.camera
+    uid=10476 gids=[] type=0 prot=signature
+    perm=PermissionInfo{cc6bd1d com.android.camera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION}
+    flags=0x0
+
+Registered ContentProviders:
+  com.android.camera/androidx.startup.InitializationProvider:
+    Provider{fab8b92 com.android.camera/androidx.startup.InitializationProvider}
+  com.android.camera/com.xiaomi.camera.parallelservice.provider.ParallelProcessProvider:
+    Provider{57d1963 com.android.camera/com.xiaomi.camera.parallelservice.provider.ParallelProcessProvider}
+  com.android.camera/.settings.CameraSettingsSearchProvider:
+    Provider{f8f9cdc com.android.camera/.settings.CameraSettingsSearchProvider}
+  com.android.camera/.provider.CameraDumpLogProvider:
+    Provider{557c4ba com.android.camera/.provider.CameraDumpLogProvider}
+  com.android.camera/.provider.SplashProvider:
+    Provider{9922960 com.android.camera/.provider.SplashProvider}
+  com.android.camera/.provider.CameraFileProvider:
+    Provider{c170e19 com.android.camera/.provider.CameraFileProvider}
+  com.android.camera/.provider.VideoRecordInfoProvider:
+    Provider{c72cede com.android.camera/.provider.VideoRecordInfoProvider}
+  com.android.camera/com.miui.camerainfra.debug.DebugProvider:
+    Provider{59de8bf com.android.camera/com.miui.camerainfra.debug.DebugProvider}
+  com.android.camera/.provider.CameraAgentProvider:
+    Provider{99bae com.android.camera/.provider.CameraAgentProvider}
+  com.android.camera/.external.mivi.MiviInfoContentProvider:
+    Provider{3e07b8c com.android.camera/.external.mivi.MiviInfoContentProvider}
+  com.android.camera/com.xiaomi.continuity.InitializationProvider:
+    Provider{68172d5 com.android.camera/com.xiaomi.continuity.InitializationProvider}
+
+ContentProvider Authorities:
+  [com.android.camera.agentProvider]:
+    Provider{99bae com.android.camera/.provider.CameraAgentProvider}
+      applicationInfo=ApplicationInfo{4e45bdc com.android.camera}
+  [com.android.camera.settings.CameraSettingsSearchProvider]:
+    Provider{f8f9cdc com.android.camera/.settings.CameraSettingsSearchProvider}
+      applicationInfo=ApplicationInfo{16054e5 com.android.camera}
+  [com.android.camera.fileProvider]:
+    Provider{c170e19 com.android.camera/.provider.CameraFileProvider}
+      applicationInfo=ApplicationInfo{e001bba com.android.camera}
+  [com.android.camera.miviInfoProvider]:
+    Provider{3e07b8c com.android.camera/.external.mivi.MiviInfoContentProvider}
+      applicationInfo=ApplicationInfo{a5aaa6b com.android.camera}
+  [com.android.camera.provider.bugreport]:
+    Provider{557c4ba com.android.camera/.provider.CameraDumpLogProvider}
+      applicationInfo=ApplicationInfo{24959c8 com.android.camera}
+  [com.android.camera.androidx-startup]:
+    Provider{fab8b92 com.android.camera/androidx.startup.InitializationProvider}
+      applicationInfo=ApplicationInfo{b465a61 com.android.camera}
+  [com.android.camera.video.record.info.provider]:
+    Provider{c72cede com.android.camera/.provider.VideoRecordInfoProvider}
+      applicationInfo=ApplicationInfo{4843986 com.android.camera}
+  [com.android.camera.debug.provider]:
+    Provider{59de8bf com.android.camera/com.miui.camerainfra.debug.DebugProvider}
+      applicationInfo=ApplicationInfo{9778247 com.android.camera}
+  [com.xiaomi.camera.parallelservice.provider.SpecialTypesProvider]:
+    Provider{57d1963 com.android.camera/com.xiaomi.camera.parallelservice.provider.ParallelProcessProvider}
+      applicationInfo=ApplicationInfo{b7e4a74 com.android.camera}
+  [com.android.camera.continuity-startup]:
+    Provider{68172d5 com.android.camera/com.xiaomi.continuity.InitializationProvider}
+      applicationInfo=ApplicationInfo{92d3b9d com.android.camera}
+  [com.android.camera.splashProvider]:
+    Provider{9922960 com.android.camera/.provider.SplashProvider}
+      applicationInfo=ApplicationInfo{8da6812 com.android.camera}
+
+Key Set Manager:
+  [com.android.camera]
+      Signing KeySets: 145
+
+Packages:
+  Package [com.android.camera] (78b7ec6):
+    appId=10476
+    pccId=-1
+    pkg=Package{66aaf89 com.android.camera}
+    codePath=/data/app/~~4XqodQEbDuh4SPIRFJGgpg==/com.android.camera-Cyta_d2BtGIUxhO7pWwHKw==
+    resourcePath=/data/app/~~4XqodQEbDuh4SPIRFJGgpg==/com.android.camera-Cyta_d2BtGIUxhO7pWwHKw==
+    legacyNativeLibraryDir=/data/app/~~4XqodQEbDuh4SPIRFJGgpg==/com.android.camera-Cyta_d2BtGIUxhO7pWwHKw==/lib
+    extractNativeLibs=false
+    primaryCpuAbi=arm64-v8a
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=1502307088 minSdk=29 targetSdk=34
+    minExtensionVersions=[]
+    versionName=6.1.000360.0
+    hiddenApiEnforcementPolicy=2
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=3
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA LARGE_HEAP ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_UNRESIZEABLE ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    pageSizeCompat=0
+    queriesPackages=[com.xiaomi.continuity.networking, com.android.contacts, com.android.email, com.android.mms, com.xiaomi.mi_connect_service, com.android.contacts, com.xiaomi.scanner, com.android.htmlviewer, com.miui.gallery, com.xiaomi.wearable]
+    queriesIntents=[Intent { act=com.xiaomi.continuity.networking.service.NetworkingService }, Intent { act=android.intent.action.SEND dat=content://*/... typ=image/jpeg;video/mpeg;video/mp4;image/gif }]
+    scannedAsStoppedSystemApp=false
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    usesOptionalLibraries:
+      miui-cameraopt
+      androidx.window.extensions
+      androidx.window.sidecar
+    usesOptionalNativeLibraries:
+      libSNPE.so
+      libOpenCL.so
+      libcdsprpc.so
+      libmialgo_ai_vision.so
+      libxmi_slow_motion_mein.so
+      libmialgo_utils.so
+      libmiocr.so
+      libcamera_ispinterface_jni.xiaomi.so
+      libcamera_algoup_jni.xiaomi.so
+      libcamera_imagecodec_jni.xiaomi.so
+      libneuron_adapter_mgvi.so
+      libneuron_adapter.so
+      libneuronusdk_adapter.mtk.so
+    usesLibraryFiles:
+      /system_ext/framework/androidx.window.extensions.jar
+      /system_ext/framework/androidx.window.sidecar.jar
+      libSNPE.so
+      libOpenCL.so
+      libcdsprpc.so
+      libmialgo_utils.so
+    timeStamp=2026-12-02 19:00:14
+    lastUpdateTime=2026-12-02 19:00:27
+    installerPackageName=com.google.android.packageinstaller
+    installerPackageUid=10350
+    initiatingPackageName=com.google.android.packageinstaller
+    originatingPackageName=com.android.chrome
+    packageSource=4
+    appMetadataFilePath=null
+    appMetadataSource=0
+    signatures=PackageSignatures{9deab8e version:3, signatures:[e3d1d1cc], past signatures:[]}
+    oplusSignaturesInfoPlus=[com.android.camera] Fingerprint:9A6DC7D253682441312484631015BDAFB05A0360DE9844B2A846847E2E25ACC6 SignatureAlgorithm:SHA384withRSA SignType:UNKNOWN
+    allowArchive=true
+    installPermissionsFixed=false
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA LARGE_HEAP ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_UNRESIZEABLE ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    apexModuleName=null
+    declared permissions:
+      com.android.camera.permission.RESET_PREF: prot=normal
+      com.xiaomi.camera.AUX_CONTROL: prot=signature|privileged
+      com.android.camera.permission.SPLASH: prot=signature|privileged
+      com.xiaomi.camera.permission.VIDEO_RECORD_INFO: prot=signature|privileged
+      com.android.camera.permission.CAMERA_STATUS: prot=signature|privileged
+      com.android.camera.permission.DebugProvider: prot=signature
+      com.android.camera.permission.MIPUSH_RECEIVE: prot=signature
+      com.android.camera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: prot=signature
+    requested permissions:
+      android.permission.FOREGROUND_SERVICE_CAMERA
+      com.android.settings.permission.CLOUD_SETTINGS_PROVIDER
+      android.permission.WRITE_SETTINGS
+      android.permission.POST_NOTIFICATIONS
+      android.permission.ACCESS_FINE_LOCATION
+      android.permission.MODIFY_AUDIO_SETTINGS
+      android.permission.MANAGE_EXTERNAL_STORAGE
+      android.permission.ACCESS_LOCAL_NETWORK
+      android.permission.SYSTEM_ALERT_WINDOW
+      com.miui.securitycenter.permission.ACCESS_SECURITY_CENTER_PROVIDER
+      miui.permission.BUGREPORT
+      com.miui.security.permission.DETECT_TEXT
+      com.android.SystemUI.permission.TIGGER_TOGGLE
+      android.permission.CHANGE_NETWORK_STATE
+      android.permission.FOREGROUND_SERVICE
+      android.permission.READ_MEDIA_VISUAL_USER_SELECTED
+      android.permission.RECEIVE_BOOT_COMPLETED
+      android.permission.DEVICE_POWER
+      android.permission.BLUETOOTH_CONNECT
+      android.permission.BLUETOOTH
+      android.permission.traceur.DUMP_TRACE
+      android.permission.WRITE_MEDIA_STORAGE
+      com.xiaomi.permission.BIND_CONTINUITY_SERVICE
+      android.permission.INTERNET
+      com.xiaomi.permission.BIND_CONTINUITY_SERVICE_INTERNAL
+      android.permission.BLUETOOTH_ADMIN
+      com.miui.gallery.permission.BIND_SERVICE
+      android.permission.READ_EXTERNAL_STORAGE
+      com.xiaomi.scanner.receiver.RECEIVER
+      android.permission.MANAGE_USB
+      android.permission.INTERACT_ACROSS_USERS_FULL
+      miui.permission.DUMP_CACHED_LOG
+      android.permission.SYSTEM_CAMERA
+      com.miui.gallery.permission.MEDIA_SCANNER
+      android.permission.WRITE_SECURE_SETTINGS
+      com.miui.securitycenter.permission.SYSTEM_PERMISSION_DECLARE
+      android.permission.ACCESS_COARSE_LOCATION
+      android.permission.CONTROL_DEVICE_STATE
+      android.permission.READ_PHONE_STATE
+      android.permission.LOG_COMPAT_CHANGE
+      com.xiaomi.permission.CLOUD_MANAGER
+      android.permission.READ_MEDIA_IMAGES
+      android.permission.CONTROL_DISPLAY_BRIGHTNESS
+      android.permission.CHANGE_WIFI_STATE
+      com.android.camera.permission.DebugProvider
+      android.permission.ACCESS_NETWORK_STATE
+      android.permission.CAMERA
+      com.miui.bugreport.permission.DUMP_CACHED_LOG
+      android.permission.INTERACT_ACROSS_USERS
+      com.miui.maintenancemode.model.MaintenanceModeProvider.write
+      android.permission.READ_MEDIA_AUDIO
+      android.permission.READ_MEDIA_VIDEO
+      android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION
+      com.miui.powerkeeper.permission.KILL_CAMERA
+      android.permission.BLUETOOTH_ADVERTISE
+      android.permission.START_ACTIVITIES_FROM_BACKGROUND
+      android.permission.READ_COMPAT_CHANGE_CONFIG
+      mediatek.permission.ACCESS_APU_SYS
+      android.permission.WRITE_EXTERNAL_STORAGE
+      android.permission.VIBRATE
+      com.miui.securitycenter.permission.PERM_USE_INFO
+      android.permission.ACCESS_WIFI_STATE
+      android.permission.TURN_SCREEN_ON
+      com.android.camera.permission.MIPUSH_RECEIVE
+      com.miui.maintenancemode.model.MaintenanceModeProvider.read
+      android.permission.RECORD_AUDIO
+      android.permission.WAKE_LOCK
+      android.permission.INJECT_EVENTS
+      com.android.camera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+      com.xiaomi.mi_connect_service.permission.RECEIVE_ENDPOINT
+      android.permission.BLUETOOTH_SCAN
+    install permissions:
+      android.permission.FOREGROUND_SERVICE_CAMERA: granted=true
+      android.permission.MODIFY_AUDIO_SETTINGS: granted=true
+      android.permission.CHANGE_NETWORK_STATE: granted=true
+      android.permission.FOREGROUND_SERVICE: granted=true
+      android.permission.RECEIVE_BOOT_COMPLETED: granted=true
+      android.permission.BLUETOOTH: granted=true
+      android.permission.INTERNET: granted=true
+      android.permission.BLUETOOTH_ADMIN: granted=true
+      android.permission.CHANGE_WIFI_STATE: granted=true
+      com.android.camera.permission.DebugProvider: granted=true
+      android.permission.ACCESS_NETWORK_STATE: granted=true
+      android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION: granted=true
+      mediatek.permission.ACCESS_APU_SYS: granted=true
+      android.permission.VIBRATE: granted=true
+      android.permission.ACCESS_WIFI_STATE: granted=true
+      com.android.camera.permission.MIPUSH_RECEIVE: granted=true
+      android.permission.WAKE_LOCK: granted=true
+      com.android.camera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: granted=true
+    User 0: ceDataInode=97658 deDataInode=180168 pccCeDataInode=0 pccDeDataInode=0 installed=true hidden=false suspended=false appLockEnabled=false distractionFlags=0 stopped=false notLaunched=false enabled=0 ofs=0 pdm=false instant=false virtual=false quarantined=false
+      installReason=4
+      dataDir=/data/user/0/com.android.camera
+      firstInstallTime=2026-12-02 19:00:27
+      uninstallReason=0
+      overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+        /data/resource-cache/com.android.systemui-neutral-hMel.frro
+        /data/resource-cache/com.android.systemui-accent-nTMt.frro
+        /data/resource-cache/com.android.systemui-dynamic-VRCJ.frro
+      legacy overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      lastDisabledCaller: com.google.android.packageinstaller
+      gids=[3002, 3003, 3001, 1006]
+      runtime permissions:
+        android.permission.POST_NOTIFICATIONS: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_FINE_LOCATION: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|SELECTED_LOCATION_ACCURACY]
+        android.permission.ACCESS_LOCAL_NETWORK: granted=true, flags=[ REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_VISUAL_USER_SELECTED: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.BLUETOOTH_CONNECT: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_EXTERNAL_STORAGE: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT]
+        android.permission.ACCESS_COARSE_LOCATION: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_PHONE_STATE: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_IMAGES: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.CAMERA: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_AUDIO: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_VIDEO: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.BLUETOOTH_ADVERTISE: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.WRITE_EXTERNAL_STORAGE: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT]
+        android.permission.RECORD_AUDIO: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.BLUETOOTH_SCAN: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+      disabledComponents:
+        com.android.camera2.compat.theme.custom.cv.widget.CameraLensWidgetProvider
+        com.android.camera2.compat.theme.custom.cv.widget.CameraLens2WidgetProvider
+        com.android.camera.DocumentTileService
+        com.android.camera2.compat.theme.custom.cv.widget.CameraFiltersWidgetProvider
+
+Queries:
+  system apps queryable: false
+  queries via forceQueryable:
+  queries via package name:
+    com.android.camera:
+      com.android.contacts
+      com.android.mms
+      com.android.htmlviewer
+  queries via component:
+    com.google.android.as:
+      com.android.camera
+    com.mventus.selfcare.activity:
+      com.android.camera
+    com.google.android.as.oss:
+      com.android.camera
+    com.oppo.quicksearchbox:
+      com.android.camera
+    com.oplus.themestore:
+      com.android.camera
+    com.oplus.games:
+      com.android.camera
+    com.google.android.apps.nbu.paisa.user:
+      com.android.camera
+    com.google.android.gm:
+      com.android.camera
+    com.google.android.apps.maps:
+      com.android.camera
+    com.google.android.apps.photos:
+      com.android.camera
+    com.google.android.youtube:
+      com.android.camera
+    com.oneplus.deskclock:
+      com.android.camera
+    com.heytap.cloud:
+      com.android.camera
+    com.oplus.pay:
+      com.android.camera
+    com.heytap.htms:
+      com.android.camera
+    com.redteamobile.roaming:
+      com.android.camera
+    com.android.settings.intelligence:
+      com.android.camera
+    com.android.systemui:
+      com.android.camera
+    com.phonepe.app:
+      com.android.camera
+    com.naviapp:
+      com.android.camera
+    ru.zdevs.zarchiver:
+      com.android.camera
+    com.oplus.matrix:
+      com.android.camera
+    com.oplus.aiassistant:
+      com.android.camera
+    com.whatsapp:
+      com.android.camera
+    idm.internet.download.manager:
+      com.android.camera
+    com.openai.chatgpt:
+      com.android.camera
+    com.olacabs.customer:
+      com.android.camera
+    com.rapido.passenger:
+      com.android.camera
+    com.android.camera:
+      com.google.android.apps.nbu.files
+      com.google.android.googlequicksearchbox
+      com.android.mms
+      com.microsoft.appmanager
+      com.oneplus.oshare
+      com.google.android.apps.nbu.paisa.user
+      com.google.android.apps.bard
+      com.google.android.gm
+      com.google.android.apps.maps
+      com.google.android.apps.photos
+      com.oneplus.filemanager
+      com.coloros.smartsidebar
+      com.android.bips
+      com.google.android.apps.docs
+      com.oneplus.note
+      com.phonepe.app
+      com.naviapp
+      tw.nekomimi.nekogram
+      ru.zdevs.zarchiver
+      com.oplus.aiassistant
+      com.whatsapp
+      idm.internet.download.manager
+      com.openai.chatgpt
+      org.videolan.vlc
+  queryable via interaction:
+    User 0:
+      [com.oplus.obrain,com.heytap.mcs,com.oplus.appplatform,com.oplus.mediaturbo,com.wapi.wapicertmanage,android,com.oplus.stdid,com.oplus.logkit,com.oplus.healthservice,com.android.inputdevices,com.oplus.subsys,com.oplus.onetrace,com.android.DeviceAsWebcam,com.oplus.sau,com.oplus.athena,com.oplus.audio.effectcenter,com.oplus.lfeh,com.oplus.exsystemservice,com.android.providers.settings,com.oplus.trafficmonitor,com.oplus.owkservice,com.oplus.wirelesssettings,com.oplus.qualityprotect,com.oplus.sauhelper,com.android.dynsystem,com.android.server.telecom,com.oplus.atlas,com.oplus.safecenter,com.oplus.voice.crs,com.oplus.securitypermission,com.oplus.battery,vendor.qti.frameworks.utils,com.android.localtransport,com.qualcomm.qti.xrvd.service,com.oplus.powermonitor,com.oplus.wifibackuprestore,com.oplus.postmanservice,com.android.settings,com.oplus.appbooster,com.oplus.bttestmode,oplus,com.oplus.engineermode,com.oplus.engineernetwork,com.oplus.olc,com.android.location.fused,com.oplus.notificationmanager,com.oplus.nearcomm,com.android.keychain]:
+        com.android.camera
+      com.google.android.inputmethod.latin:
+        com.android.camera
+      com.android.systemui:
+        com.android.camera
+      com.google.android.permissioncontroller:
+        com.android.camera
+      com.google.android.providers.media.module:
+        com.android.camera
+      com.google.android.gms:
+        com.android.camera
+  queryable via uses-library:
+
+Dexopt state:
+  [com.android.camera]
+    path: /data/app/~~4XqodQEbDuh4SPIRFJGgpg==/com.android.camera-Cyta_d2BtGIUxhO7pWwHKw==/base.apk
+      arm64: [status=verify] [reason=install] [primary-abi]
+        [location is /data/app/~~4XqodQEbDuh4SPIRFJGgpg==/com.android.camera-Cyta_d2BtGIUxhO7pWwHKw==/oat/arm64/base.odex]

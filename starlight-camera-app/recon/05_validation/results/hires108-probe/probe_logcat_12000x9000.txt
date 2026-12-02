@@ -1,0 +1,21 @@
+12-03 02:40:12.446 I/StarlightProbe(15800): onCreate
+12-03 02:40:12.447 I/StarlightProbe(15800): camera=0 size=12000x9000
+12-03 02:40:12.456 I/StarlightProbe.ids(15800): [0, 1, 2, 3, 4, 5, 6, 7, 8]
+12-03 02:40:12.466 I/StarlightProbe.pixel(15800): 4000x3000
+12-03 02:40:12.472 I/StarlightProbe.jpegSizes(15800): [4000x3000, 4000x2252, 3840x2160, 3280x2464, 2592x1944, 2400x1080, 2320x1744, 1920x1080, 1600x1200, 1600x720, 1440x1080, 1280x960, 1560x720, 1440x720, 1280x720, 800x600, 720x480, 640x480, 352x288, 320x240, 176x144]
+12-03 02:40:12.681 I/StarlightProbe(15800): onOpened
+12-03 02:40:12.877 I/StarlightProbe(15800): onConfigured: session ready
+12-03 02:40:12.878 I/StarlightProbe.step(15800): createCaptureRequest(still) ok
+12-03 02:40:12.878 I/StarlightProbe.step(15800): addTarget(jpeg) ok
+12-03 02:40:12.878 I/StarlightProbe.step(15800): addTarget(preview) ok
+12-03 02:40:12.878 I/StarlightProbe.step(15800): skip set() calls
+12-03 02:40:12.879 I/StarlightProbe.step(15800): build(still) ok
+12-03 02:40:12.880 I/StarlightProbe.step(15800): build(preview) ok
+12-03 02:40:12.885 I/StarlightProbe.step(15800): setRepeatingRequest ok
+12-03 02:40:13.069 I/StarlightProbe(15800): capture submitted
+12-03 02:40:13.446 I/StarlightProbe.jpeg(15800): jpeg image received
+12-03 02:40:13.446 I/StarlightProbe.jpeg.h(15800): 9000
+12-03 02:40:13.446 I/StarlightProbe.jpeg.format(15800): 256
+12-03 02:40:13.447 I/StarlightProbe(15800): finish code=0 jpeg frame
+12-03 02:40:13.715 I/StarlightProbe(15800): onClosed
+12-03 02:40:14.206 I/StarlightProbe(15800): onDestroy

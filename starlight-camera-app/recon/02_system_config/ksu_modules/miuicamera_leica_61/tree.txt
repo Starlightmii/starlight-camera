@@ -1,0 +1,10 @@
+309 /data/adb/modules/miuicamera_leica_61/post-fs-data.sh
+312 /data/adb/modules/miuicamera_leica_61/module.prop
+2276624 /data/adb/modules/miuicamera_leica_61/system/vendor/lib64/lib_sr_models.so
+4136488 /data/adb/modules/miuicamera_leica_61/system/vendor/lib64/libbeauty_face_interface.so
+27930352 /data/adb/modules/miuicamera_leica_61/system/vendor/lib64/libmiai_portraitsupernight.so
+6736136 /data/adb/modules/miuicamera_leica_61/system/vendor/lib64/libmialgo_ie_capture.so
+476536 /data/adb/modules/miuicamera_leica_61/system/vendor/lib64/libmialgoengine.so
+91925120 /data/adb/modules/miuicamera_leica_61/system/vendor/lib64/librelight_only.so
+31302320 /data/adb/modules/miuicamera_leica_61/system/vendor/lib64/libsdk_sr.so
+0 /data/adb/modules/miuicamera_leica_61/disable

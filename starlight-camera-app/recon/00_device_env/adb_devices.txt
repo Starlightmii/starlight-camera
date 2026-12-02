@@ -1,0 +1,3 @@
+List of devices attached
+dd89fda1               device usb:1-2 product:CPH2573IN model:CPH2573 device:OP595DL1 transport_id:5
+

@@ -1,0 +1,9 @@
+=== com.android.camera.action.REVIEW ===
+priority=0 preferredOrder=0 match=0x0 specificIndex=-1 isDefault=false
+android/com.android.internal.app.ResolverActivity
+=== com.oppo.gallery3d.action.review ===
+priority=0 preferredOrder=0 match=0x608000 specificIndex=-1 isDefault=true
+com.oneplus.gallery/com.oppo.gallery3d.app.Gallery2
+=== oplus.gallery.action.review ===
+priority=0 preferredOrder=0 match=0x608000 specificIndex=-1 isDefault=true
+com.oneplus.gallery/com.oppo.gallery3d.app.Gallery2

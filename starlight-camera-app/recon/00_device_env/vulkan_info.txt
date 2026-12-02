@@ -1,0 +1,80 @@
+{
+	"apiVersion" : 4210688.0,
+	"deviceGroups" : 
+	[
+		{
+			"devices" : 
+			[
+				0.0
+			],
+			"subsetAllocation" : 0.0
+		}
+	],
+	"devices" : 
+	[
+		{
+			"VK_EXT_blend_operation_advanced" : 
+			{
+				"blendOperationAdvancedFeaturesEXT" : 
+				{
+					"advancedBlendCoherentOperations" : 0.0
+				},
+				"blendOperationAdvancedPropertiesEXT" : 
+				{
+					"advancedBlendAllOperations" : 0.0,
+					"advancedBlendCorrelatedOverlap" : 0.0,
+					"advancedBlendIndependentBlend" : 0.0,
+					"advancedBlendMaxColorAttachments" : 1.0,
+					"advancedBlendNonPremultipliedDstColor" : 0.0,
+					"advancedBlendNonPremultipliedSrcColor" : 0.0
+				}
+			},
+			"VK_EXT_custom_border_color" : 
+			{
+				"customBorderColorFeaturesEXT" : 
+				{
+					"customBorderColorWithoutFormat" : 1.0,
+					"customBorderColors" : 1.0
+				},
+				"customBorderColorPropertiesEXT" : 
+				{
+					"maxCustomBorderColorSamplers" : 4000.0
+				}
+			},
+			"VK_EXT_depth_clip_enable" : 
+			{
+				"depthClipEnableFeaturesEXT" : 
+				{
+					"depthClipEnable" : 1.0
+				}
+			},
+			"VK_EXT_descriptor_indexing" : 
+			{
+				"descriptorIndexingFeaturesEXT" : 
+				{
+					"descriptorBindingPartiallyBound" : 1.0,
+					"descriptorBindingSampledImageUpdateAfterBind" : 1.0,
+					"descriptorBindingStorageBufferUpdateAfterBind" : 1.0,
+					"descriptorBindingStorageImageUpdateAfterBind" : 1.0,
+					"descriptorBindingStorageTexelBufferUpdateAfterBind" : 1.0,
+					"descriptorBindingUniformBufferUpdateAfterBind" : 1.0,
+					"descriptorBindingUniformTexelBufferUpdateAfterBind" : 1.0,
+					"descriptorBindingUpdateUnusedWhilePending" : 1.0,
+					"descriptorBindingVariableDescriptorCount" : 1.0,
+					"runtimeDescriptorArray" : 1.0,
+					"shaderInputAttachmentArrayDynamicIndexing" : 1.0,
+					"shaderInputAttachmentArrayNonUniformIndexing" : 1.0,
+					"shaderSampledImageArrayNonUniformIndexing" : 1.0,
+					"shaderStorageBufferArrayNonUniformIndexing" : 1.0,
+					"shaderStorageImageArrayNonUniformIndexing" : 1.0,
+					"shaderStorageTexelBufferArrayDynamicIndexing" : 1.0,
+					"shaderStorageTexelBufferArrayNonUniformIndexing" : 1.0,
+					"shaderUniformBufferArrayNonUniformIndexing" : 1.0,
+					"shaderUniformTexelBufferArrayDynamicIndexing" : 1.0,
+					"shaderUniformTexelBufferArrayNonUniformIndexing" : 1.0
+				},
+				"descriptorIndexingPropertiesEXT" : 
+				{
+					"maxDescriptorSetUpdateAfterBindInputAttachments" : 8.0,
+					"maxDescriptorSetUpdateAfterBindSampledImages" : 524288.0,
+					"maxDescriptorSetUpdateAfterBindSamplers" : 524288.0,

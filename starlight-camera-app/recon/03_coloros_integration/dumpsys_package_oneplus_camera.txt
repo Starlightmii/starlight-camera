@@ -1,0 +1,102 @@
+Activity Resolver Table:
+  Non-Data Actions:
+      android.media.action.STILL_IMAGE_CAMERA:
+        14f4634 com.oneplus.camera/.CameraActivity filter 65cec5d
+          Action: "android.media.action.STILL_IMAGE_CAMERA"
+          Action: "android.media.action.STILL_IMAGE_CAMERA_SECURE"
+          Category: "android.intent.category.DEFAULT"
+      android.media.action.STILL_IMAGE_CAMERA_SECURE:
+        14f4634 com.oneplus.camera/.CameraActivity filter 65cec5d
+          Action: "android.media.action.STILL_IMAGE_CAMERA"
+          Action: "android.media.action.STILL_IMAGE_CAMERA_SECURE"
+          Category: "android.intent.category.DEFAULT"
+
+Domain verification status:
+
+Key Set Manager:
+  [com.oneplus.camera]
+      Signing KeySets: 6
+
+Packages:
+  Package [com.oneplus.camera] (8ebe319):
+    appId=10136
+    pccId=-1
+    pkg=Package{9f77fde com.oneplus.camera}
+    codePath=/system/app/OnePlusCameraTrampoline
+    resourcePath=/system/app/OnePlusCameraTrampoline
+    legacyNativeLibraryDir=/system/app/OnePlusCameraTrampoline/lib
+    extractNativeLibs=true
+    primaryCpuAbi=null
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=1 minSdk=33 targetSdk=35
+    minExtensionVersions=[]
+    versionName=1.0
+    hiddenApiEnforcementPolicy=0
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=3
+    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    pageSizeCompat=0
+    scannedAsStoppedSystemApp=false
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    timeStamp=1970-01-01 05:30:00
+    lastUpdateTime=1973-04-08 01:20:49
+    installerPackageName=null
+    installerPackageUid=-1
+    initiatingPackageName=null
+    originatingPackageName=null
+    packageSource=0
+    appMetadataFilePath=null
+    appMetadataSource=0
+    signatures=PackageSignatures{b0b45bf version:3, signatures:[b4addb29], past signatures:[]}
+    oplusSignaturesInfoPlus=[com.oneplus.camera] Fingerprint:C8A2E9BCCF597C2FB6DC66BEE293FC13F2FC47EC77BC6B2B0D52C11F51192AB8 SignatureAlgorithm:MD5withRSA SignType:UNKNOWN
+    allowArchive=true
+    installPermissionsFixed=false
+    pkgFlags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    apexModuleName=null
+    User 0: ceDataInode=6432 deDataInode=4928 pccCeDataInode=0 pccDeDataInode=0 installed=true hidden=false suspended=false appLockEnabled=false distractionFlags=0 stopped=false notLaunched=false enabled=0 ofs=0 pdm=false instant=false virtual=false quarantined=false
+      installReason=0
+      dataDir=/data/user/0/com.oneplus.camera
+      firstInstallTime=1973-04-08 01:20:49
+      uninstallReason=0
+      overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+        /data/resource-cache/com.android.systemui-neutral-hMel.frro
+        /data/resource-cache/com.android.systemui-accent-nTMt.frro
+        /data/resource-cache/com.android.systemui-dynamic-VRCJ.frro
+      legacy overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      runtime permissions:
+
+Queries:
+  system apps queryable: false
+  queries via forceQueryable:
+  queries via package name:
+    com.oplus.aiunit:
+      com.oneplus.camera
+    com.oneplus.account:
+      com.oneplus.camera
+    com.oplus.screenrecorder:
+      com.oneplus.camera
+    com.oneplus.gallery:
+      com.oneplus.camera
+    com.oneplus.soundrecorder:
+      com.oneplus.camera
+    com.oneplus.brickmode:
+      com.oneplus.camera
+  queries via component:
+    com.google.android.apps.photos:
+      com.oneplus.camera
+  queryable via interaction:
+    User 0:
+  queryable via uses-library:
+
+Dexopt state:
+  [com.oneplus.camera]
+    path: /system/app/OnePlusCameraTrampoline/OnePlusCameraTrampoline.apk
+      arm64: [status=run-from-apk] [reason=unknown] [primary-abi]
+        [location is error]

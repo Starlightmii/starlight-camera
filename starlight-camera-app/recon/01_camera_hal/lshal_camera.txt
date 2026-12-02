@@ -1,0 +1,6 @@
+FM    Y android.frameworks.cameraservice.service@2.0::ICameraService/default                                   0/4        1791   
+FM    Y android.frameworks.cameraservice.service@2.1::ICameraService/default                                   0/4        1791   
+FM    Y android.frameworks.cameraservice.service@2.2::ICameraService/default                                   0/4        1791   
+DM,FC Y android.hardware.camera.provider@2.4::ICameraProvider/legacy/0                                         0/4        10192  
+FC    ? android.hardware.camera.provider@2.4::ICameraProvider/legacy/0                N/A        N/A    10192
+X     ? android.hardware.camera.provider@2.4::I*/* (/vendor/lib64/hw/)                N/A        N/A    10192

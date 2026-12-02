@@ -1,0 +1,6 @@
+id=miuicamera_leica_61
+name=MiuiCamera 6.1 Leica (ColorOS 17)
+version=v6.1.000360.0-leica-r1
+versionCode=610003600
+author=starlight (port: @CharlieOS_Cloud)
+description=MIUI 6.1 Leica camera as privileged app for ColorOS 17 sweetin. Hidden-API allowlist + aux-camera exposure. Does NOT replace com.oplus.camera.

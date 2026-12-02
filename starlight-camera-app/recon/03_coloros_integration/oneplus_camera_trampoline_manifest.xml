@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:compileSdkVersion="37" android:compileSdkVersionCodename="17" package="com.oneplus.camera" platformBuildVersionCode="37" platformBuildVersionName="17">
+    <application android:allowBackup="false" android:label="Camera">
+        <activity android:excludeFromRecents="true" android:exported="true" android:name="com.oneplus.camera.CameraActivity" android:noHistory="true" android:showWhenLocked="true" android:theme="@android:style/Theme.NoDisplay" android:turnScreenOn="true">
+            <intent-filter>
+                <action android:name="android.media.action.STILL_IMAGE_CAMERA"/>
+                <action android:name="android.media.action.STILL_IMAGE_CAMERA_SECURE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

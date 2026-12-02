@@ -1,0 +1,184 @@
+  Package [com.oplus.camera] (65c146d):
+    appId=10228
+    pccId=-1
+    pkg=Package{cbc18a2 com.oplus.camera}
+    codePath=/product/app/OplusCamera
+    resourcePath=/product/app/OplusCamera
+    legacyNativeLibraryDir=/product/app/OplusCamera/lib
+    extractNativeLibs=true
+    primaryCpuAbi=arm64-v8a
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=60000 minSdk=35 targetSdk=36
+    minExtensionVersions=[]
+    versionName=7.006.191
+    hiddenApiEnforcementPolicy=0
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=3
+    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA LARGE_HEAP ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_UNRESIZEABLE ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRODUCT PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=true
+    pageSizeCompat=0
+    queriesPackages=[com.oplus.vip, com.heytap.vip, com.heytap.openid, com.oplus.stdid, com.xingin.xhs, com.oplus.deepthinker, com.aiunit.aon, com.oppo.daydreamvideo, com.oplus.sysaccount, com.oneplus.sysaccount, com.oplus.account, com.heytap.usercenter, com.oppo.usercenter, com.oneplus.account, com.oppo.service.account, com.coloros.ocrscanner, com.coloros.translate.engine, com.heytap.accessory, com.coloros.assistantscreen, com.oplus.metis, com.oplus.pantanal.ums, com.oplus.travelengine, com.oplus.ocar, com.oplus.aiunit, com.coloros.ocrservice, com.oplus.services, com.oplus.framework.network.drs]
+    queriesIntents=[Intent { act=com.oplus.bootreg.activity.statementpage }, Intent { act=com.coloros.bootreg.activity.statementpage }, Intent { act=android.intent.action.DIAL dat=tel:xx }, Intent { act=android.intent.action.SENDTO dat=sms:xx }, Intent { act=android.intent.action.SENDTO dat=mailto:xx }, Intent { act=oppo.intent.action.INSERT_OR_EDIT_IN_MMS dat=content://*/... typ=vnd.android.cursor.item/contact }, Intent { act=oplus.intent.action.INSERT_OR_EDIT_IN_MMS dat=content://*/... typ=vnd.android.cursor.item/contact }, Intent { act=android.intent.action.VIEW dat=http*:/... }, Intent { act=android.intent.action.INSERT dat=content://*/... typ=vnd.android.cursor.dir/bookmark }]
+    scannedAsStoppedSystemApp=true
+    supportsScreens=[medium, large, xlarge, resizeable, anyDensity]
+    usesOptionalLibraries:
+      org.apache.http.legacy
+      com.oplus.camera.unit.sdk
+      androidx.window.extensions
+      androidx.window.sidecar
+    usesOptionalNativeLibraries:
+      libcdsprpc.so
+      libneuron_adapter.so
+      libneuron_adapter_mgvi.so
+      libOpenCL.so
+    usesLibraryFiles:
+      /system/framework/org.apache.http.legacy.jar
+      /product/framework/com.oplus.camera.unit.sdk.jar
+      /system_ext/framework/androidx.window.extensions.jar
+      /system_ext/framework/androidx.window.sidecar.jar
+      libcdsprpc.so
+      libOpenCL.so
+    timeStamp=1970-01-01 05:30:00
+    lastUpdateTime=1973-04-08 01:20:51
+    installerPackageName=null
+    installerPackageUid=-1
+    initiatingPackageName=null
+    originatingPackageName=null
+    packageSource=0
+    appMetadataFilePath=null
+    appMetadataSource=0
+    signatures=PackageSignatures{ae40933 version:3, signatures:[5221e274], past signatures:[1d2c8cca flags: 17, 5221e274 flags: 17]}
+    oplusSignaturesInfoPlus=[com.oplus.camera] Fingerprint:C9305EE38A28E5EE0E469B7F66164AF4DC680D6141B8F56A090E6DE25578B651 SignatureAlgorithm:SHA256withRSA SignType:oplus_app_sha256
+    allowArchive=true
+    installPermissionsFixed=false
+    pkgFlags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA LARGE_HEAP ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_UNRESIZEABLE ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRODUCT PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    apexModuleName=null
+    declared permissions:
+      com.oplus.camera.sandbox.permission.SANDBOX_PROVIDER: prot=signature|privileged
+      com.oplus.camera.remote.service.permission.CAPTURE_PREVIEW: prot=normal
+      com.oplus.camera.permission.ENTRY_SETTING: prot=normal
+      com.oplus.camera.permission.ENTRY_PROVIDER: prot=signature|privileged
+      com.oplus.camera.permission.CAMERA_MAGIC_PROVIDER: prot=signature|privileged
+      com.oplus.camera.permission.ENTRY_PROVIDER_BLUETOOTH: prot=normal
+      com.oplus.camera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: prot=signature
+    requested permissions:
+      android.permission.WRITE_SETTINGS
+      com.oplus.permission.safe.AI_APP
+      android.permission.CONTROL_KEYGUARD
+      com.oplus.permission.safe.BACKUP
+      com.oplus.permission.safe.CAMERA
+      oplus.permission.OPLUS_COMPONENT_SAFE
+      android.permission.ACCESS_FINE_LOCATION
+      com.heytap.accessory.permission.ACCESSORY_FRAMEWORK
+      android.permission.MODIFY_AUDIO_SETTINGS
+      android.permission.MANAGE_EXTERNAL_STORAGE
+      android.permission.ACCESS_LOCAL_NETWORK
+      com.oplus.permission.safe.ASSISTANT
+      android.permission.SYSTEM_ALERT_WINDOW
+      com.oplus.permission.safe.WINDOW
+      com.oppo.permission.safe.AUTHENTICATE
+      com.oppo.permission.safe.KEY_EVENT
+      android.permission.CHANGE_NETWORK_STATE
+      android.permission.FOREGROUND_SERVICE
+      android.permission.READ_MEDIA_VISUAL_USER_SELECTED
+      com.oppo.permission.safe.APP_MANAGER
+      com.oplus.permission.safe.APP_MANAGER
+      android.permission.DEVICE_POWER
+      android.permission.BLUETOOTH_CONNECT
+      com.oppo.permission.safe.PHONE
+      android.permission.BLUETOOTH
+      android.permission.WRITE_MEDIA_STORAGE
+      android.permission.INTERNET
+      com.oppo.permission.safe.PRIVATE
+      com.oppo.permission.safe.PROTECT
+      com.oppo.permission.safe.LOG
+      com.oppo.permission.safe.SAU
+      android.permission.BLUETOOTH_ADMIN
+      android.permission.UPDATE_DEVICE_STATS
+      android.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE
+      com.oplus.synergy.permission.NORMAL_ENGINE
+      com.oppo.permission.safe.PERSISTENT
+      com.oplus.permission.safe.PHONE
+      com.oplus.permission.safe.POWER
+      android.permission.INTERACT_ACROSS_USERS_FULL
+      android.permission.SYSTEM_CAMERA
+      android.permission.WRITE_SECURE_SETTINGS
+      heytap.speechassist.permission.FLOAT_WINDOW_STATUS
+      android.permission.ACCESS_COARSE_LOCATION
+      android.permission.STATUS_BAR_SERVICE
+      com.oplusos.videoeditor.camera.permission.TEMPLATE
+      com.oppo.permission.safe.SECURITY
+      android.permission.READ_MEDIA_IMAGES
+      android.permission.CONTROL_DISPLAY_BRIGHTNESS
+      com.oplus.permission.safe.SECURITY
+      android.permission.FOREGROUND_SERVICE_DATA_SYNC
+      android.permission.ACCESS_NETWORK_STATE
+      android.permission.CAMERA
+      android.permission.INTERACT_ACROSS_USERS
+      com.oplus.permission.safe.KEY_EVENT
+      com.oppo.permission.safe.SETTINGS
+      android.permission.READ_MEDIA_VIDEO
+      android.permission.USE_FINGERPRINT
+      com.oplus.permission.safe.SETTINGS
+      com.oppo.permission.safe.AI_APP
+      com.oppo.permission.safe.BACKUP
+      com.oppo.permission.safe.CAMERA
+      com.oplus.permission.safe.PRIVATE
+      com.oplus.permission.safe.PROTECT
+      com.oppo.permission.safe.READ_COMMON
+      com.oplus.gallery3d.permission.PROVIDER
+      com.oppo.permission.safe.ASSISTANT
+      com.oplus.permission.safe.READ_COMMON
+      com.oplus.permission.OCLICK
+      android.permission.MANAGE_NOTIFICATIONS
+      oplus.permission.APP_SETTING
+      mediatek.permission.ACCESS_APU_SYS
+      com.oppo.permission.safe.ACCOUNTS
+      android.permission.VIBRATE
+      com.oplus.permission.safe.AUTHENTICATE
+      com.oplus.permission.safe.ACCOUNTS
+      com.oplus.camera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+      android.permission.ACCESS_WIFI_STATE
+      android.permission.TURN_SCREEN_ON
+      android.permission.MANAGE_APP_OPS_MODES
+      com.oplus.metis.factdata.permission.DATABASE
+      android.permission.QUERY_ALL_PACKAGES
+      com.oplus.pantaconnect.permission.CONNECTIVITY
+      android.permission.RECORD_AUDIO
+      oppo.permission.OPPO_COMPONENT_SAFE
+      com.oplus.permission.safe.LOG
+      com.oplus.permission.safe.SAU
+      android.permission.WAKE_LOCK
+      com.oplus.permission.safe.PERSISTENT
+      android.permission.ACCESS_BACKGROUND_LOCATION
+      android.permission.BLUETOOTH_SCAN
+    install permissions:
+      android.permission.WRITE_SETTINGS: granted=true
+      com.oplus.permission.safe.AI_APP: granted=true
+      com.oplus.permission.safe.BACKUP: granted=true
+      com.oplus.permission.safe.CAMERA: granted=true
+      oplus.permission.OPLUS_COMPONENT_SAFE: granted=true
+      com.heytap.accessory.permission.ACCESSORY_FRAMEWORK: granted=true
+      android.permission.MODIFY_AUDIO_SETTINGS: granted=true
+      android.permission.MANAGE_EXTERNAL_STORAGE: granted=true
+      com.oplus.permission.safe.ASSISTANT: granted=true
+      com.oplus.permission.safe.WINDOW: granted=true
+      com.oppo.permission.safe.AUTHENTICATE: granted=true
+      com.oppo.permission.safe.KEY_EVENT: granted=true
+      android.permission.CHANGE_NETWORK_STATE: granted=true
+      android.permission.FOREGROUND_SERVICE: granted=true
+      com.oppo.permission.safe.APP_MANAGER: granted=true
+      com.oplus.permission.safe.APP_MANAGER: granted=true
+      com.oppo.permission.safe.PHONE: granted=true
+      android.permission.BLUETOOTH: granted=true
+      android.permission.INTERNET: granted=true
+      com.oppo.permission.safe.PRIVATE: granted=true
+      com.oppo.permission.safe.PROTECT: granted=true
+      com.oppo.permission.safe.LOG: granted=true
+      com.oppo.permission.safe.SAU: granted=true
+      android.permission.BLUETOOTH_ADMIN: granted=true
+      com.oplus.synergy.permission.NORMAL_ENGINE: granted=true

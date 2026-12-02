@@ -1,0 +1,915 @@
+{
+  "source_apk": "/home/starlight/Projects/Starlight Ports/roms/coloros/coloros17-sweet-17.0.0.181-live/apps/oplus/OplusCamera.apk",
+  "source_apk_sha256": "d3b55fcee1f7bdbcbe997498a58ed14c789815b654058ce24c2240c7a08dcd36",
+  "source_package": "com.oplus.camera",
+  "source_version": "7.006.191 (60000)",
+  "extracted_files": 128,
+  "categories": {
+    "shaders": {
+      "count": 124,
+      "bytes": 154540
+    },
+    "fonts": {
+      "count": 4,
+      "bytes": 229240
+    }
+  },
+  "files": [
+    {
+      "category": "shaders",
+      "apk_path": "res/0QT.glsl",
+      "path": "shaders/res/0QT.glsl",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/4AI.glsl",
+      "path": "shaders/res/4AI.glsl",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/Alc.glsl",
+      "path": "shaders/res/Alc.glsl",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/FoC.glsl",
+      "path": "shaders/res/FoC.glsl",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/QBM.glsl",
+      "path": "shaders/res/QBM.glsl",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/v0M.glsl",
+      "path": "shaders/res/v0M.glsl",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/yrw.glsl",
+      "path": "shaders/res/yrw.glsl",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/filter_menu.frag",
+      "path": "shaders/assets/filter_menu.frag",
+      "size": 5317,
+      "sha256": "50a2c02e58f2de8e78c962a70618d799a17dd9a1e8cb074b08fea3e45f0b9310"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/filter_menu.vert",
+      "path": "shaders/assets/filter_menu.vert",
+      "size": 201,
+      "sha256": "6e60083c2a9ced8bed59fc844a47b661554df7dc289637becda31d64d1db4cc0"
+    },
+    {
+      "category": "fonts",
+      "apk_path": "assets/fonts/OnePlusSansText-55Rg.ttf",
+      "path": "fonts/assets/fonts/OnePlusSansText-55Rg.ttf",
+      "size": 73028,
+      "sha256": "7e3e5ce747090a35b0ec89ca02990832e75e0436eab5d0eda4b2d860e25bb20d"
+    },
+    {
+      "category": "fonts",
+      "apk_path": "assets/fonts/RadomirTinkovGilroy-Medium.otf",
+      "path": "fonts/assets/fonts/RadomirTinkovGilroy-Medium.otf",
+      "size": 54972,
+      "sha256": "6f83677606b2235e0a687535c7a0a96156b554d622c659ceea7dbb90372225c6"
+    },
+    {
+      "category": "fonts",
+      "apk_path": "assets/fonts/SlateForOnePlus-Bold.ttf",
+      "path": "fonts/assets/fonts/SlateForOnePlus-Bold.ttf",
+      "size": 37332,
+      "sha256": "46f776e953487ac7fa75961f0f6ee31619539e50a872d0f7067140bf8cb7aa4e"
+    },
+    {
+      "category": "fonts",
+      "apk_path": "assets/fonts/nhgoneplustext_regular.ttf",
+      "path": "fonts/assets/fonts/nhgoneplustext_regular.ttf",
+      "size": 63908,
+      "sha256": "73ac0a79369a134a4ab7f413be11f7da383aeb52416127baecbb95ff6d0141e5"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/frag_oes_tex.sh",
+      "path": "shaders/assets/frag_oes_tex.sh",
+      "size": 242,
+      "sha256": "20d529456f466a734ad8ed6632a92164e015a54712448f970518380df500478b"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/frag_oes_tex_light.sh",
+      "path": "shaders/assets/frag_oes_tex_light.sh",
+      "size": 370,
+      "sha256": "9509a3af9ef774a06bd57ae46450a6cc5d3d0c3c2238f56582570b6fef432122"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/frag_tex.sh",
+      "path": "shaders/assets/frag_tex.sh",
+      "size": 187,
+      "sha256": "e5dc38d3936f3cb68267dc57b39bcd54b514bc18fc578c104fbf2ad3991f0f57"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/frag_tex_light.sh",
+      "path": "shaders/assets/frag_tex_light.sh",
+      "size": 314,
+      "sha256": "61ad0c1b3ad0e90205fef0c7ac8a55b444ec440acd33f36c3d27c2c47fd17967"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/headline_frag.sh",
+      "path": "shaders/assets/headline_frag.sh",
+      "size": 842,
+      "sha256": "d4c04803bffae526b64d2f1e3fd74d76286b2451f6e7aaebb82492e312074b63"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/headline_vertex.sh",
+      "path": "shaders/assets/headline_vertex.sh",
+      "size": 251,
+      "sha256": "2a4cbaefdefc29cf95edbd219e9cddea8b87da9385c1f06be68c1b410b5b5dd6"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/batchCutBlit.fs",
+      "path": "shaders/assets/postprocess/shaders/batchCutBlit.fs",
+      "size": 176,
+      "sha256": "1d1085e485e760cd91bd31d9d88a85f5b015841233f8d5efee314801b6bb4e48"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/batchCutBlit.vs",
+      "path": "shaders/assets/postprocess/shaders/batchCutBlit.vs",
+      "size": 743,
+      "sha256": "af4329e99acfe7a2cc498e2ac7a55c84aaf791bd85ccd47e68f4611eb7804064"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/batchCutLayer.fs",
+      "path": "shaders/assets/postprocess/shaders/batchCutLayer.fs",
+      "size": 176,
+      "sha256": "1d1085e485e760cd91bd31d9d88a85f5b015841233f8d5efee314801b6bb4e48"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/batchCutLayer.vs",
+      "path": "shaders/assets/postprocess/shaders/batchCutLayer.vs",
+      "size": 1063,
+      "sha256": "88b7d3fb50902550b4281a037be8d7ae294bea92d808454933a74f51d3d01005"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/blend.fs",
+      "path": "shaders/assets/postprocess/shaders/blend.fs",
+      "size": 1330,
+      "sha256": "de05aac44c4cdde682893fb0d6f2de6ef85650d9883cb88cd03bb5a4c50483dc"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/blend.vs",
+      "path": "shaders/assets/postprocess/shaders/blend.vs",
+      "size": 202,
+      "sha256": "5c6e84bfec06437bbaf25546f000a14e8c2209c3ad9219400552fad68f43e331"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/blit.fs",
+      "path": "shaders/assets/postprocess/shaders/blit.fs",
+      "size": 205,
+      "sha256": "dfb3e5e32f58b9f20eb2f1d15ce94f499a8faaf1393c6383894e967715e1b4b4"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/blit.vs",
+      "path": "shaders/assets/postprocess/shaders/blit.vs",
+      "size": 272,
+      "sha256": "9514a19c1308f477c64324c4b42e0dfa6272129b3cc34aae30e3a116582548fc"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/blitInstanced.fs",
+      "path": "shaders/assets/postprocess/shaders/blitInstanced.fs",
+      "size": 257,
+      "sha256": "2cb47562553aa964a9cfdc61165096b9be08de0b3cf23f8e18aa660edf0a7710"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/blitInstanced.vs",
+      "path": "shaders/assets/postprocess/shaders/blitInstanced.vs",
+      "size": 328,
+      "sha256": "3a38566a54b4fc94cef5f27fed5d6e8889cdc62375dae0b659389dbc79567669"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/cutBlit.fs",
+      "path": "shaders/assets/postprocess/shaders/cutBlit.fs",
+      "size": 176,
+      "sha256": "1d1085e485e760cd91bd31d9d88a85f5b015841233f8d5efee314801b6bb4e48"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/cutBlit.vs",
+      "path": "shaders/assets/postprocess/shaders/cutBlit.vs",
+      "size": 282,
+      "sha256": "4f92d00f958ed6367153b665f800a4f757455da6fafc6ba256a40a7a2199c1dd"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/cutLayer.fs",
+      "path": "shaders/assets/postprocess/shaders/cutLayer.fs",
+      "size": 176,
+      "sha256": "1d1085e485e760cd91bd31d9d88a85f5b015841233f8d5efee314801b6bb4e48"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/cutLayer.vs",
+      "path": "shaders/assets/postprocess/shaders/cutLayer.vs",
+      "size": 317,
+      "sha256": "596af8f807cc79993c401cd917069c46fda721716a620497502ac8121831d4e7"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/gaussianBlur.fs",
+      "path": "shaders/assets/postprocess/shaders/gaussianBlur.fs",
+      "size": 736,
+      "sha256": "2ddb87845ec2b78a4809a1e7d54eaede5a7c78758248edb7b75aff50a658b239"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/gaussianBlur.vs",
+      "path": "shaders/assets/postprocess/shaders/gaussianBlur.vs",
+      "size": 246,
+      "sha256": "d0ed78e52a5bec3b9d0f25d1e34cbd831fab99d0ee6759712a14c6a838cf7c5e"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/maskblit.fs",
+      "path": "shaders/assets/postprocess/shaders/maskblit.fs",
+      "size": 138,
+      "sha256": "7506dfd102ef66fef0f8f57380e8712c6704fb8825df7c05ed3cf0b6e1ad2f4a"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/maskblit.vs",
+      "path": "shaders/assets/postprocess/shaders/maskblit.vs",
+      "size": 247,
+      "sha256": "e4d38cf3218f2398edc64da6b8e9b180568ac633458c9b7534e3e4392cb1460b"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/maskblitInstanced.fs",
+      "path": "shaders/assets/postprocess/shaders/maskblitInstanced.fs",
+      "size": 222,
+      "sha256": "ffd3153a6d6a8dba5da63a5dabcd8b34fad9930cafbd0c952b782e7b46657a19"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/maskblitInstanced.vs",
+      "path": "shaders/assets/postprocess/shaders/maskblitInstanced.vs",
+      "size": 354,
+      "sha256": "2eaeb724a2b66c8c7d4b875fc9bb9fb93683367efc259895d1150c53102a776e"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/postprocess0.fs",
+      "path": "shaders/assets/postprocess/shaders/postprocess0.fs",
+      "size": 179,
+      "sha256": "95775bf93e04e4fecb9ab1b70a72538869e603b923a642f91236ebdc9483b815"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/postprocess0.vs",
+      "path": "shaders/assets/postprocess/shaders/postprocess0.vs",
+      "size": 246,
+      "sha256": "a5271fa4d327c99159667470d57fdbae7e7bb174a0847070690fe0a7a46d51bc"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/postprocess1.fs",
+      "path": "shaders/assets/postprocess/shaders/postprocess1.fs",
+      "size": 455,
+      "sha256": "6814810b6ad6cee63e502cd66aeb121088a0ab05c1ea2280729195b7c7e160af"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/postprocess1.vs",
+      "path": "shaders/assets/postprocess/shaders/postprocess1.vs",
+      "size": 319,
+      "sha256": "23f1f94e3eaf63489810bffe3412e128fa18e8de81781aedbb507e077684bfee"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/postprocess2.fs",
+      "path": "shaders/assets/postprocess/shaders/postprocess2.fs",
+      "size": 201,
+      "sha256": "41259bc4bb7717e7feb2c40b4621ba618ed4cf2bc418634af3513fad11c608f1"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/postprocess3.fs",
+      "path": "shaders/assets/postprocess/shaders/postprocess3.fs",
+      "size": 365,
+      "sha256": "2e1aa35e4be187924957288dfd4d79dafd8008990ce96541a6120def597fca4f"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/postprocess4.fs",
+      "path": "shaders/assets/postprocess/shaders/postprocess4.fs",
+      "size": 284,
+      "sha256": "68e0a24bee0670be9f81a9b8aa6e9b2a3d3f01330cebb68d34a0351d3319b8c5"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/postprocess/shaders/postprocess5.fs",
+      "path": "shaders/assets/postprocess/shaders/postprocess5.fs",
+      "size": 284,
+      "sha256": "fcf2cc4987fdc7fc51a1a1c6fdea63714fb1ac5f2df1551856859313619113f8"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/vertex_tex.sh",
+      "path": "shaders/assets/vertex_tex.sh",
+      "size": 201,
+      "sha256": "6e60083c2a9ced8bed59fc844a47b661554df7dc289637becda31d64d1db4cc0"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "assets/vertex_tex_light.sh",
+      "path": "shaders/assets/vertex_tex_light.sh",
+      "size": 1522,
+      "sha256": "1accfa127310b2f1916aaf14c96541ff348f95b53274ae9d1d09c943644c995d"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/--_.glsl",
+      "path": "shaders/res/--_.glsl",
+      "size": 1640,
+      "sha256": "ab89f9c6018c8fdd54bf1fafcb79587d7f7e3fc2b68f00de3c6d690ecc17b129"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/-kp.glsl",
+      "path": "shaders/res/-kp.glsl",
+      "size": 1815,
+      "sha256": "32230c12ca8b03d1049b10d54550f08796a39ad410e7eb6e0f31f435de11bb25"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/02t.glsl",
+      "path": "shaders/res/02t.glsl",
+      "size": 166,
+      "sha256": "75817a6b25170024065328fd61ae9b23357be10fe34105ce0ca01cfc9ea2718e"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/0S2.glsl",
+      "path": "shaders/res/0S2.glsl",
+      "size": 278,
+      "sha256": "f82d5cb24c7be0b5920b49c6864cdc029a524eed69c90cbdb418844cdd30eebe"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/11v.glsl",
+      "path": "shaders/res/11v.glsl",
+      "size": 209,
+      "sha256": "a6cd5268654a9a0d625e7bc25a423b3c7844d88dd1f71aada607cd1d2f667c2d"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/2cd.glsl",
+      "path": "shaders/res/2cd.glsl",
+      "size": 1891,
+      "sha256": "33bd6e7fdeda0571ee0bec013ade6292ada01149d105795102710ace785a72d4"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/2zp.glsl",
+      "path": "shaders/res/2zp.glsl",
+      "size": 241,
+      "sha256": "680dddff27dde342428845f403060b6fb3bb583be0aa107acea68049b76aa63f"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/3Nt.glsl",
+      "path": "shaders/res/3Nt.glsl",
+      "size": 1215,
+      "sha256": "f3155f3dbd7a5370a4fd2e20c714b9df8406119a7532dafeedd17db4b2abef42"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/3yT.glsl",
+      "path": "shaders/res/3yT.glsl",
+      "size": 195,
+      "sha256": "be340f662def0e1d4a5c359255d9e5d14c0eaa64ff695b6a9199dc72c4050f55"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/4Lz.glsl",
+      "path": "shaders/res/4Lz.glsl",
+      "size": 6924,
+      "sha256": "f9bad66203dc43717d207972986cae67cac4a0b2aa05e374d157c881ce3334d2"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/4TB.glsl",
+      "path": "shaders/res/4TB.glsl",
+      "size": 459,
+      "sha256": "5fc6af91767808a6d0fcd0f353e1a5fdc229f158f0467884763f2742227140b7"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/5Mm.glsl",
+      "path": "shaders/res/5Mm.glsl",
+      "size": 2102,
+      "sha256": "abc4ae383c7d6a7f7c2e8fd7812f40758d993c4c072a733fce25e02c3971ba2f"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/7dT.glsl",
+      "path": "shaders/res/7dT.glsl",
+      "size": 338,
+      "sha256": "37b0be4911b3cf3c8bf7c740277d900ba548e99b068d0783a9ca765b18336ba3"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/84s.glsl",
+      "path": "shaders/res/84s.glsl",
+      "size": 6604,
+      "sha256": "24715ca84d0807a5cf272a18f7d8fb536eceed04aaa764a2a8a26ee2f0c4d6ad"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/8QV.glsl",
+      "path": "shaders/res/8QV.glsl",
+      "size": 225,
+      "sha256": "963e6e2eb3449beba6994f262cf69aba00cfcd6f59761b845e257df2ec755659"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/8sj.glsl",
+      "path": "shaders/res/8sj.glsl",
+      "size": 1635,
+      "sha256": "a2f01aa2928fd5fd80815bfa9a1c2b16ffd7da7a0d145cd4151684736c1bd7b5"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/BDK.glsl",
+      "path": "shaders/res/BDK.glsl",
+      "size": 1395,
+      "sha256": "a135afc7212b9eae4535607711098dda63660b3e43cb34527f018ce18db3cca6"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/CiJ.glsl",
+      "path": "shaders/res/CiJ.glsl",
+      "size": 1017,
+      "sha256": "537546735dfee072dded3f78bea229d0d0b3509802c1b1cd3a6251830e50fb64"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/EAw.glsl",
+      "path": "shaders/res/EAw.glsl",
+      "size": 394,
+      "sha256": "c62eb90c6df30fc4da8a21572adbe879b51733363e203cc194bc11a164e2b85d"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/EFx.glsl",
+      "path": "shaders/res/EFx.glsl",
+      "size": 434,
+      "sha256": "153ca5072a3361d0dce7933f5e2d908b6b199707034208c3401ce6c1edb91356"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/EJ6.glsl",
+      "path": "shaders/res/EJ6.glsl",
+      "size": 924,
+      "sha256": "2ee128ce9bb3b76f83a561037e3be288f2ae55f55a618c02a794418440c14ee9"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/F6d.glsl",
+      "path": "shaders/res/F6d.glsl",
+      "size": 9480,
+      "sha256": "a7a70f22afd3958007499f3fb5157520c8bedadbee91e4349611252e2d71af79"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/GFb.glsl",
+      "path": "shaders/res/GFb.glsl",
+      "size": 1181,
+      "sha256": "5053b8bc0aee6d7ec8edf392531ff1f93f33189a112b38df7342e9605f28fe32"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/GZ3.glsl",
+      "path": "shaders/res/GZ3.glsl",
+      "size": 241,
+      "sha256": "135c5a6e25b674a458c7c70af94b0e1eec5168a04fe362e1b51d2aa60a2341e5"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/Gks.glsl",
+      "path": "shaders/res/Gks.glsl",
+      "size": 2890,
+      "sha256": "f6639ad14e69528f635dec5dadb682a9fc45ae76546c8d6bdc4add5db183eba5"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/HOy.glsl",
+      "path": "shaders/res/HOy.glsl",
+      "size": 417,
+      "sha256": "542c15a2d531f595dfabaabac0b187d7e6f340de98bfb59c7710ed40f38c501e"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/IuU.glsl",
+      "path": "shaders/res/IuU.glsl",
+      "size": 779,
+      "sha256": "9685d7b74dd6b3301e975cf54065a80aed66ea79fba6a9bd3bd1ab6cea1e3061"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/LAE.glsl",
+      "path": "shaders/res/LAE.glsl",
+      "size": 353,
+      "sha256": "3f59eb2798c1d4ae33d834c3d40c3e436b1560e95cb2058ce8823ee9b798c37e"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/NJH.glsl",
+      "path": "shaders/res/NJH.glsl",
+      "size": 269,
+      "sha256": "c7c98eb7c8fac80c827c75b60e33ea83317241ba04ea5bdd6291db2392c20084"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/Nyh.glsl",
+      "path": "shaders/res/Nyh.glsl",
+      "size": 242,
+      "sha256": "3f39abd79c73738ea26fcfcf948f94ddc295fc5b39ab70a0bcc523addd2f2cf0"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/OJ-.glsl",
+      "path": "shaders/res/OJ-.glsl",
+      "size": 2048,
+      "sha256": "9cc14647a21e57ea1bbc491b2b5dc3ace4444cedb538716bc8a582141837a3d9"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/Og3.glsl",
+      "path": "shaders/res/Og3.glsl",
+      "size": 243,
+      "sha256": "7c838e78d367d82d43a3a02944a430cf5283fa59420fd3688fdfd2d11b62df0f"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/OoY.glsl",
+      "path": "shaders/res/OoY.glsl",
+      "size": 2704,
+      "sha256": "f875fcf234b85dacafb4ac608f4a33fa9d29e5cab6a5c4054022b82abcebd9f6"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/OsW.glsl",
+      "path": "shaders/res/OsW.glsl",
+      "size": 1196,
+      "sha256": "00e59c1cd5493dd4f7ed72b58ebbd79f5f8cb0c8c4c6bb985a8924256d08f8c2"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/PIp.glsl",
+      "path": "shaders/res/PIp.glsl",
+      "size": 779,
+      "sha256": "5bbbf2c9b3b15a36349be17949fa53021a8c4f7c8839ae9a79c74259fc3b895c"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/PWi.glsl",
+      "path": "shaders/res/PWi.glsl",
+      "size": 1039,
+      "sha256": "24f4aca9a9f04adb40e3f10d53c53631648dacffd240294c12c03d9f9827636d"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/Pwb.glsl",
+      "path": "shaders/res/Pwb.glsl",
+      "size": 1877,
+      "sha256": "a03e9f13857a9537ecb236616fae6e016ea3661f7ae202564f375c4963a72d68"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/QJ6.glsl",
+      "path": "shaders/res/QJ6.glsl",
+      "size": 1237,
+      "sha256": "b33dcbc3951e808d9c6a6e20f2f5ff736802057d9e7d3cab3248b39e5f0de422"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/RPj.glsl",
+      "path": "shaders/res/RPj.glsl",
+      "size": 487,
+      "sha256": "b711a7a967dc6dbc75623b654030432eced228ecaf755691b12cf798d6abf827"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/T71.glsl",
+      "path": "shaders/res/T71.glsl",
+      "size": 258,
+      "sha256": "a6e46edf6d9a1fcfb23549b3682c97349a389a5538f57107c6244b15119bd722"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/TYn.glsl",
+      "path": "shaders/res/TYn.glsl",
+      "size": 1119,
+      "sha256": "6a4d341f55361384bd770e891d6828af1752967c5d70969eb0d76b5064a7b08a"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/Tvg.glsl",
+      "path": "shaders/res/Tvg.glsl",
+      "size": 15666,
+      "sha256": "695a8fe752cdd603dfb524f963786288126a16f450699364ebce6e1ce706637d"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/U-r.glsl",
+      "path": "shaders/res/U-r.glsl",
+      "size": 5091,
+      "sha256": "2e56611188f939270651c8f9ee4bbe5ec852a962a45548a0cdb3f8a403d28693"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/WY1.glsl",
+      "path": "shaders/res/WY1.glsl",
+      "size": 1079,
+      "sha256": "016c607ec314242d12817ad626807a7054064dd6ea8a5eedd8158989b4ad6e6c"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/Xbm.glsl",
+      "path": "shaders/res/Xbm.glsl",
+      "size": 151,
+      "sha256": "b6972c74d32937062d435d4d11401344f332c37d73fb53209a0eba3b7691866e"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/Y08.glsl",
+      "path": "shaders/res/Y08.glsl",
+      "size": 3336,
+      "sha256": "b3620756f0579ed5df6bd7e019db368191b0b3f0c084e8c908d2f0ae4ee3f596"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/YsH.glsl",
+      "path": "shaders/res/YsH.glsl",
+      "size": 3696,
+      "sha256": "4643dca79d123507c4eb54553216f7dc8924b187fbb820a8a53917dc0ef08d16"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/Z5O.glsl",
+      "path": "shaders/res/Z5O.glsl",
+      "size": 1306,
+      "sha256": "d259f2c874267edeb5eb3a2a16d477fe22cf725027591c846f44c2c0237f7592"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/ZmD.glsl",
+      "path": "shaders/res/ZmD.glsl",
+      "size": 178,
+      "sha256": "8f205bcd212ba8c32b44af637a5fb988a548305ddea280ec0998adc0b5b6a0bc"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/_AF.glsl",
+      "path": "shaders/res/_AF.glsl",
+      "size": 673,
+      "sha256": "c41dfaf53027a4ecd585d88cacf95e2bfbc136c5ad9dcc33758c04843ff0db03"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/bZ4.glsl",
+      "path": "shaders/res/bZ4.glsl",
+      "size": 306,
+      "sha256": "162f21829b462c46292df444e4c135d9e0924be4753f1c57cb779b3606185e2e"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/bm6.glsl",
+      "path": "shaders/res/bm6.glsl",
+      "size": 2111,
+      "sha256": "ab31fde2139cc998e8271a490ab766d4b829a6d1927ede5debed372149d34818"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/bvS.glsl",
+      "path": "shaders/res/bvS.glsl",
+      "size": 293,
+      "sha256": "4e7c074358740af2bbba394d85608cb7060ec24bbd98d20ce44ad0425b33afe5"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/cKb.glsl",
+      "path": "shaders/res/cKb.glsl",
+      "size": 626,
+      "sha256": "acae57b10429a78b6ef801cfa28e91704bd4b0976f4380002a59079a57ab922e"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/eSp.glsl",
+      "path": "shaders/res/eSp.glsl",
+      "size": 140,
+      "sha256": "4f6cfb86d90aa353da12bc1ee3dbd4fbc428cb517a28aa2aea5ed687630b895f"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/fz0.glsl",
+      "path": "shaders/res/fz0.glsl",
+      "size": 2389,
+      "sha256": "846ab4575e0684d672cf54db16cf80f51129b282920d82f031726204a52df616"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/gSk.glsl",
+      "path": "shaders/res/gSk.glsl",
+      "size": 2224,
+      "sha256": "feb9a23f9cf69518f6273a01251485624766b630163f2c1ff725036c218e390f"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/hbA.glsl",
+      "path": "shaders/res/hbA.glsl",
+      "size": 90,
+      "sha256": "1975661685d2acd77035cef8e4d534ee178e28f531e3614f7626fa1f53638489"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/i60.glsl",
+      "path": "shaders/res/i60.glsl",
+      "size": 5487,
+      "sha256": "16e1440b60462539bbeef8784a3f0202807ac542f80ddfe3a30614d89236cfb2"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/iLK.glsl",
+      "path": "shaders/res/iLK.glsl",
+      "size": 1317,
+      "sha256": "af2c385b2a5768c9b549f2fa31ec18eef7c5d779e392a27a9b8e6381f618803b"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/iYa.glsl",
+      "path": "shaders/res/iYa.glsl",
+      "size": 6754,
+      "sha256": "287d2d48edd8c94bff43a19906daf52a313b7f1af60ef33c818fc3bd15cb81c0"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/ip2.glsl",
+      "path": "shaders/res/ip2.glsl",
+      "size": 481,
+      "sha256": "fd0c460ed695b1bbd4fd5a7d5842289c583f63320ee1956a96f9de494dc3deb4"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/jp6.glsl",
+      "path": "shaders/res/jp6.glsl",
+      "size": 4060,
+      "sha256": "4b94ad4392660f0d2f78cdecccf7820985970a5071c3f50d5b76288aa4cc3467"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/ky_.glsl",
+      "path": "shaders/res/ky_.glsl",
+      "size": 226,
+      "sha256": "412cfa9e2857691720d974163f8a16bbac9764b465ee56333154947e89ac1d9b"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/lna.glsl",
+      "path": "shaders/res/lna.glsl",
+      "size": 150,
+      "sha256": "1e9d64189f2b1ba3e54ce3950565e5db957f7cda41d476b2c73661bb37a7ea3d"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/mZn.glsl",
+      "path": "shaders/res/mZn.glsl",
+      "size": 8402,
+      "sha256": "7977b18b4e1c9790f229a40377ddcdcb0bacb77299613572a6de8efdb9d5d37e"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/mcR.glsl",
+      "path": "shaders/res/mcR.glsl",
+      "size": 224,
+      "sha256": "eea4412a29171d5a4e69c56856de0a6df6edcc5de9eacd5a421095ae2ee03d98"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/noC.glsl",
+      "path": "shaders/res/noC.glsl",
+      "size": 249,
+      "sha256": "67bf70f9707bd54a9587514410802430c6f5b9890da852decf9cd2cd306c670f"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/ov2.glsl",
+      "path": "shaders/res/ov2.glsl",
+      "size": 865,
+      "sha256": "5ac1536e15a82fee68587329d23be594e84248256633a3529a60b54a4a191927"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/pVh.glsl",
+      "path": "shaders/res/pVh.glsl",
+      "size": 207,
+      "sha256": "109dcce4ac2ef74bc5e799cb03c1c8b07648a771f66d4f26af2df353d4eb358b"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/paM.glsl",
+      "path": "shaders/res/paM.glsl",
+      "size": 166,
+      "sha256": "75817a6b25170024065328fd61ae9b23357be10fe34105ce0ca01cfc9ea2718e"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/qek.glsl",
+      "path": "shaders/res/qek.glsl",
+      "size": 367,
+      "sha256": "4867084f5b6ef3b8a2e1cab222a8d9e3e111d736941e1c89cccd400207cc1d9d"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/r1w.glsl",
+      "path": "shaders/res/r1w.glsl",
+      "size": 2617,
+      "sha256": "7d9cb74963513fff8449794cf31ec27781ef1a1645fa9f5a620921bf63c998ca"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/sfv.glsl",
+      "path": "shaders/res/sfv.glsl",
+      "size": 1996,
+      "sha256": "336106151423deed434ef8cf4e136a8d035144753cf4106c1d27ff866c2365b8"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/vv3.glsl",
+      "path": "shaders/res/vv3.glsl",
+      "size": 2293,
+      "sha256": "360d33968cbcbce51e73d52274825ffa6e7224cdd81fa581de3d7f741f783331"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/xL5.glsl",
+      "path": "shaders/res/xL5.glsl",
+      "size": 261,
+      "sha256": "a1ad5c57b7e21eb08d3a9f05f9fba03af4a5b8bed243d63627724f292dccdbbb"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/xSr.glsl",
+      "path": "shaders/res/xSr.glsl",
+      "size": 310,
+      "sha256": "e52f529b9fe2ced387784c101622002f69415c5628850d5d0314c3ba3b0c8c6e"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/xpE.glsl",
+      "path": "shaders/res/xpE.glsl",
+      "size": 181,
+      "sha256": "66766b4b1a770ec779118ff0e9592bbe70a3227c168b55bf96ad8fbd5b533ae7"
+    },
+    {
+      "category": "shaders",
+      "apk_path": "res/zzf.glsl",
+      "path": "shaders/res/zzf.glsl",
+      "size": 206,
+      "sha256": "b7c5c9219cd396929c8c805119864d08e5a17dffb11a6c8199939d9f40881ec6"
+    }
+  ]
+}

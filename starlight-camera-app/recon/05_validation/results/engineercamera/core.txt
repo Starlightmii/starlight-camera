@@ -1,0 +1,8 @@
+package:/system_ext/app/OplusCommercialEngineerCamera/OplusCommercialEngineerCamera.apk
+    codePath=/system_ext/app/OplusCommercialEngineerCamera
+    resourcePath=/system_ext/app/OplusCommercialEngineerCamera
+    primaryCpuAbi=arm64-v8a
+    versionCode=40 minSdk=33 targetSdk=36
+    versionName=V4.0
+    lastUpdateTime=1973-04-08 01:20:52
+      firstInstallTime=1973-04-08 01:20:52

@@ -1,0 +1,3 @@
+    topResumedActivity=ActivityRecord{82247083 u0 com.oneplus.gallery/com.oppo.gallery3d.app.Gallery2 t3087}
+  mCurrentFocus=Window{4b46bf8 u0 com.oneplus.gallery/com.oppo.gallery3d.app.Gallery2}
+  mFocusedApp=ActivityRecord{82247083 u0 com.oneplus.gallery/com.oppo.gallery3d.app.Gallery2 t3087}

@@ -1,0 +1,4 @@
+/vendor/lib64/libmialgo_fs.so
+/vendor/lib64/libmialgo_rfs.so
+/vendor/lib64/libmialgo_sd.so
+/vendor/lib64/libmialgo_utils.so

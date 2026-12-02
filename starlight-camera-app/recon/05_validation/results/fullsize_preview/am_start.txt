@@ -1,0 +1,7 @@
+Starting: Intent { act=com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW (has extras) }
+Status: ok
+LaunchState: WARM
+Activity: com.oplus.engineercamera/.autotest.CameraAutoTest
+TotalTime: 211
+WaitTime: 216
+Complete

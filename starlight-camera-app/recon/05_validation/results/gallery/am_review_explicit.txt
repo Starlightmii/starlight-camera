@@ -1,0 +1,7 @@
+Starting: Intent { act=com.oppo.gallery3d.action.review dat=content://media/... typ=image/jpeg pkg=com.oneplus.gallery }
+Status: ok
+LaunchState: WARM
+Activity: com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery
+TotalTime: 709
+WaitTime: 754
+Complete

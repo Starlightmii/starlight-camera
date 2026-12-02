@@ -1,0 +1,4 @@
+22	android.frameworks.cameraservice.service.ICameraService/default: [android.frameworks.cameraservice.service.ICameraService]
+181	media.camera: [android.hardware.ICameraService]
+182	media.camera.proxy: [android.hardware.ICameraServiceProxy]
+361	vendor.oplus.hardware.sendextcamcmd.ISendExtCamCmdService/default: [vendor.oplus.hardware.sendextcamcmd.ISendExtCamCmdService]

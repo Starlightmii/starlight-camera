@@ -1,0 +1,11 @@
+total 30
+drwxr-xr-x 10 root root 3452 1973-04-12 16:03 .
+drwx------ 14 root root 3452 2026-12-02 19:08 ..
+drwxr-xr-x  4 root root 3452 2026-12-02 10:52 hypercool
+drwxr-xr-x  3 root root 3452 2026-12-01 10:51 miuicamera_leica_61
+drwxr-xr-x  5 root root 3452 2026-12-01 10:51 mountify
+drwxr-xr-x  5 root root 3452 1973-04-08 01:46 rezygisk
+drwxr-xr-x  8 root root 3452 2026-12-01 00:11 starlight_colorui_unified
+drwxrwx--x  3 root root 3452 2026-11-29 20:49 starlight_sysui_bt_fix
+drwxr-xr-x  5 root root 3452 2026-11-28 11:59 sweet_logo_studio
+drwxr-xr-x  6 root root 3452 2026-11-30 23:52 zygisk_lsposed

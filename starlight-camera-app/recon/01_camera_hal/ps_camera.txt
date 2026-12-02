@@ -1,0 +1,12 @@
+root           348     2          0      0 rescuer_thread      0 I [cam-cpas]
+root           349     2          0      0 rescuer_thread      0 I [qcom,cam_virtua]
+root           351     2          0      0 rescuer_thread      0 I [qcom,cam170-cpa]
+root           353     2          0      0 rescuer_thread      0 I [cam_cci_wq]
+root           354     2          0      0 rescuer_thread      0 I [cam_cci_wq]
+root           355     2          0      0 rescuer_thread      0 I [cam_cci_wq]
+root           356     2          0      0 rescuer_thread      0 I [cam_cci_wq]
+cameraserver  1791     1   12333848   8452 binder_ioctl_write_read 0 S cameraserver
+system        2556  1272   15461536  71140 do_freezer_trap     0 S com.android.DeviceAsWebcam
+u0_a369       5747  1272   16346632  59652 do_epoll_wait       0 S com.google.android.providers.media.module
+cameraserver 10192     1   13616084   5684 binder_ioctl_write_read 0 S android.hardware.camera.provider@2.4-service_64
+u0_a228      24136  1272   18487340  67168 do_epoll_wait       0 S com.oplus.camera

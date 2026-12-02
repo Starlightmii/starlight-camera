@@ -1,0 +1,1226 @@
+Activity Resolver Table:
+  Non-Data Actions:
+      com.oplus.engineercamera.action.CameraInterferenceTest.REAR_CAMERA:
+        7c4c35 com.oplus.engineercamera/.interferencetest.CameraInterferenceTest filter a22c8ca
+          Action: "com.oplus.engineercamera.action.CameraInterferenceTest.REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraInterferenceTest.FRONT_CAMERA"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAfterSaleFrontDualCalibrationTest:
+        450b1f com.oplus.engineercamera/.aftersaledualtest.CameraAfterSaleFrontDualCalibrationTest filter fc35e6c
+          Action: "com.oplus.engineercamera.action.CameraAfterSaleFrontDualCalibrationTest"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_FRONT_CAMERA:
+        7b276b1 com.oplus.engineercamera/.stateverify.CameraCloudEepromVerification filter 50ca796
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FOURTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIFTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.THIRD_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAfterSaleEfficiencyTripleCalibration:
+        b451179 com.oplus.engineercamera/.aftersaletripletest.CameraAfterSaleEfficiencyTripleCalibration filter 4517ebe
+          Action: "com.oplus.engineercamera.action.CameraAfterSaleEfficiencyTripleCalibration"
+          Action: "com.oplus.engineercamera.action.CameraAfterSaleEfficiencyTripleCalibration.EXTENTION"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraTestResult:
+        a49a84b com.oplus.engineercamera/.manualtest.CameraTestResult filter 7a5b228
+          Action: "com.oplus.engineercamera.action.CameraTestResult"
+          Action: "com.oplus.engineercamera.action.CameraTestController"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.MultiSpectralDualCalibrationVerification.AFTERSALE_CALIBRATION:
+        659aca5 com.oplus.engineercamera/.multispectraltest.MultiSpectralDualCalibrationVerification filter 366f87a
+          Action: "com.oplus.engineercamera.action.MultiSpectralDualCalibrationVerification.AFTERSALE_CALIBRATION"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraSensorInformation.SECOND_FRONT_CAMERA_SENSOR_INFO:
+        c3d1d3 com.oplus.engineercamera/.information.CameraSensorInformation filter 980d110
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FOURTH_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.CAMERA_SENSOR_CONFIG_STREAM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.THIRD_REAR_CAMERA_SENSOR_INFO"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.diagnostic.CameraAfterSaleTripleCalibrationTest:
+        6504ae9 com.oplus.engineercamera/.diagnostic.DiagnosticAfterActivity filter 39136e
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleTripleCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleQuadrupleCalibration"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.HEALTH_STATE"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleFrontDualCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.PROGRAM"
+          Action: "com.oplus.engineercamera.action.diagnostic.all.camera.preview"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.DEFECTIVE_SENSOR_ID"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleCalibrationTest"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.TestResultReport:
+        846cced com.oplus.engineercamera/.modeltest.TestResultReport filter 4e3a722
+          Action: "com.oplus.engineercamera.action.TestResultReport"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_REAR_CAMERA:
+        7b276b1 com.oplus.engineercamera/.stateverify.CameraCloudEepromVerification filter 50ca796
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FOURTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIFTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.THIRD_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAfterSaleEfficiencyTripleCalibration.EXTENTION:
+        b451179 com.oplus.engineercamera/.aftersaletripletest.CameraAfterSaleEfficiencyTripleCalibration filter 4517ebe
+          Action: "com.oplus.engineercamera.action.CameraAfterSaleEfficiencyTripleCalibration"
+          Action: "com.oplus.engineercamera.action.CameraAfterSaleEfficiencyTripleCalibration.EXTENTION"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.diagnostic.CameraAfterSaleQuadrupleCalibration:
+        6504ae9 com.oplus.engineercamera/.diagnostic.DiagnosticAfterActivity filter 39136e
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleTripleCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleQuadrupleCalibration"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.HEALTH_STATE"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleFrontDualCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.PROGRAM"
+          Action: "com.oplus.engineercamera.action.diagnostic.all.camera.preview"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.DEFECTIVE_SENSOR_ID"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleCalibrationTest"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraCloudEepromVerification.FOURTH_REAR_CAMERA:
+        7b276b1 com.oplus.engineercamera/.stateverify.CameraCloudEepromVerification filter 50ca796
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FOURTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIFTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.THIRD_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_REAR_CAMERA_EEPROM_CHECKSUM_INFO:
+        d6fb82f com.oplus.engineercamera/.stateverify.CameraEepromChecksumInformation filter 609ee3c
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_FRONT_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_FRONT_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.THIRD_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FOURTH_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.HEALTH_STATE:
+        6504ae9 com.oplus.engineercamera/.diagnostic.DiagnosticAfterActivity filter 39136e
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleTripleCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleQuadrupleCalibration"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.HEALTH_STATE"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleFrontDualCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.PROGRAM"
+          Action: "com.oplus.engineercamera.action.diagnostic.all.camera.preview"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.DEFECTIVE_SENSOR_ID"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleCalibrationTest"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_FRONT_CAMERA_EEPROM_CHECKSUM_INFO:
+        d6fb82f com.oplus.engineercamera/.stateverify.CameraEepromChecksumInformation filter 609ee3c
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_FRONT_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_FRONT_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.THIRD_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FOURTH_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraOisStillCalibrate.ULTRATELE_OIS:
+        738e7c5 com.oplus.engineercamera/.oistest.CameraOisStillCalibrate filter 136e51a
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.ULTRATELE_OIS"
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.TELE_OIS"
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.DOUBLE_OIS_STILL"
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.MAIN_OIS"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraSensorInformation.SECOND_REAR_CAMERA_SENSOR_INFO:
+        c3d1d3 com.oplus.engineercamera/.information.CameraSensorInformation filter 980d110
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FOURTH_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.CAMERA_SENSOR_CONFIG_STREAM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.THIRD_REAR_CAMERA_SENSOR_INFO"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAfterSaleTripleCalibrationTest:
+        7f4d5c3 com.oplus.engineercamera/.aftersaletripletest.CameraAfterSaleTripleCalibrationTest filter 4329e40
+          Action: "com.oplus.engineercamera.action.CameraAfterSaleTripleCalibrationTest"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.EngineerCameraMain:
+        c0b725b com.oplus.engineercamera/.EngineerCameraMain filter b199af8
+          Action: "com.oplus.engineercamera.action.EngineerCameraMain"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraCloudEepromVerification.FIFTH_REAR_CAMERA:
+        7b276b1 com.oplus.engineercamera/.stateverify.CameraCloudEepromVerification filter 50ca796
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FOURTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIFTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.THIRD_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.diagnostic.CameraAfterSaleFrontDualCalibrationTest:
+        6504ae9 com.oplus.engineercamera/.diagnostic.DiagnosticAfterActivity filter 39136e
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleTripleCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleQuadrupleCalibration"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.HEALTH_STATE"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleFrontDualCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.PROGRAM"
+          Action: "com.oplus.engineercamera.action.diagnostic.all.camera.preview"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.DEFECTIVE_SENSOR_ID"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleCalibrationTest"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraManualTest:
+        904d937 com.oplus.engineercamera/.manualtest.CameraManualTest filter 8c96ea4
+          Action: "com.oplus.engineercamera.action.CameraManualTest"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraCloudEepromVerification.THIRD_REAR_CAMERA:
+        7b276b1 com.oplus.engineercamera/.stateverify.CameraCloudEepromVerification filter 50ca796
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FOURTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIFTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.THIRD_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.PROGRAM:
+        6504ae9 com.oplus.engineercamera/.diagnostic.DiagnosticAfterActivity filter 39136e
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleTripleCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleQuadrupleCalibration"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.HEALTH_STATE"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleFrontDualCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.PROGRAM"
+          Action: "com.oplus.engineercamera.action.diagnostic.all.camera.preview"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.DEFECTIVE_SENSOR_ID"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleCalibrationTest"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraTestGuideActivity.ULTRATELE_GUIDE_OIS_STILL:
+        393a3b com.oplus.engineercamera/.CameraTestGuideActivity filter cbdf558
+          Action: "com.oplus.engineercamera.action.CameraTestGuideActivity.ULTRATELE_GUIDE_OIS_STILL"
+          Action: "com.oplus.engineercamera.action.CameraTestGuideActivity.MAIN_GUIDE_OIS_STILL"
+          Action: "com.oplus.engineercamera.action.CameraTestGuideActivity.TELE_GUIDE_OIS_STILL"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.diagnostic.all.camera.preview:
+        6504ae9 com.oplus.engineercamera/.diagnostic.DiagnosticAfterActivity filter 39136e
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleTripleCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleQuadrupleCalibration"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.HEALTH_STATE"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleFrontDualCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.PROGRAM"
+          Action: "com.oplus.engineercamera.action.diagnostic.all.camera.preview"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.DEFECTIVE_SENSOR_ID"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleCalibrationTest"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraSensorInformation.REAR_CAMERA_SENSOR_INFO:
+        c3d1d3 com.oplus.engineercamera/.information.CameraSensorInformation filter 980d110
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FOURTH_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.CAMERA_SENSOR_CONFIG_STREAM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.THIRD_REAR_CAMERA_SENSOR_INFO"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraTestGuideActivity.MAIN_GUIDE_OIS_STILL:
+        393a3b com.oplus.engineercamera/.CameraTestGuideActivity filter cbdf558
+          Action: "com.oplus.engineercamera.action.CameraTestGuideActivity.ULTRATELE_GUIDE_OIS_STILL"
+          Action: "com.oplus.engineercamera.action.CameraTestGuideActivity.MAIN_GUIDE_OIS_STILL"
+          Action: "com.oplus.engineercamera.action.CameraTestGuideActivity.TELE_GUIDE_OIS_STILL"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraTestGuideActivity.TELE_GUIDE_OIS_STILL:
+        393a3b com.oplus.engineercamera/.CameraTestGuideActivity filter cbdf558
+          Action: "com.oplus.engineercamera.action.CameraTestGuideActivity.ULTRATELE_GUIDE_OIS_STILL"
+          Action: "com.oplus.engineercamera.action.CameraTestGuideActivity.MAIN_GUIDE_OIS_STILL"
+          Action: "com.oplus.engineercamera.action.CameraTestGuideActivity.TELE_GUIDE_OIS_STILL"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.DEFECTIVE_SENSOR_ID:
+        6504ae9 com.oplus.engineercamera/.diagnostic.DiagnosticAfterActivity filter 39136e
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleTripleCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleQuadrupleCalibration"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.HEALTH_STATE"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleFrontDualCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.PROGRAM"
+          Action: "com.oplus.engineercamera.action.diagnostic.all.camera.preview"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.DEFECTIVE_SENSOR_ID"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleCalibrationTest"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraSensorInformation.FRONT_CAMERA_SENSOR_INFO:
+        c3d1d3 com.oplus.engineercamera/.information.CameraSensorInformation filter 980d110
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FOURTH_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.CAMERA_SENSOR_CONFIG_STREAM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.THIRD_REAR_CAMERA_SENSOR_INFO"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraTestController:
+        a49a84b com.oplus.engineercamera/.manualtest.CameraTestResult filter 7a5b228
+          Action: "com.oplus.engineercamera.action.CameraTestResult"
+          Action: "com.oplus.engineercamera.action.CameraTestController"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraSensorInformation.FOURTH_REAR_CAMERA_SENSOR_INFO:
+        c3d1d3 com.oplus.engineercamera/.information.CameraSensorInformation filter 980d110
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FOURTH_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.CAMERA_SENSOR_CONFIG_STREAM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.THIRD_REAR_CAMERA_SENSOR_INFO"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_FRONT_CAMERA:
+        7b276b1 com.oplus.engineercamera/.stateverify.CameraCloudEepromVerification filter 50ca796
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FOURTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIFTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.THIRD_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.APP_OPEN_SOURCE:
+        aeebbd1 com.oplus.engineercamera/.information.CameraOpenSourceSettingActivity filter 985d636
+          Action: "oplus.intent.action.APP_OPEN_SOURCE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraOisStillCalibrate.TELE_OIS:
+        738e7c5 com.oplus.engineercamera/.oistest.CameraOisStillCalibrate filter 136e51a
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.ULTRATELE_OIS"
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.TELE_OIS"
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.DOUBLE_OIS_STILL"
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.MAIN_OIS"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_FRONT_CAMERA_EEPROM_CHECKSUM_INFO:
+        d6fb82f com.oplus.engineercamera/.stateverify.CameraEepromChecksumInformation filter 609ee3c
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_FRONT_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_FRONT_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.THIRD_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FOURTH_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraSpectrumSensorChecksumInformation:
+        dec1409 com.oplus.engineercamera/.stateverify.CameraSpectrumSensorChecksumInformation filter 395760e
+          Action: "com.oplus.engineercamera.action.CameraSpectrumSensorChecksumInformation"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAfterSaleQuadrupleCalibration:
+        b887e27 com.oplus.engineercamera/.aftersalequadrupletest.CameraAfterSaleQuadrupleCalibration filter 8b7c8d4
+          Action: "com.oplus.engineercamera.action.CameraAfterSaleQuadrupleCalibration"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraLaserFocusDistanceTest:
+        826b5b3 com.oplus.engineercamera/.laserfocustest.CameraLaserFocusDistanceTest filter f4a1770
+          Action: "com.oplus.engineercamera.action.CameraLaserFocusDistanceTest"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraInterferenceTest.FRONT_CAMERA:
+        7c4c35 com.oplus.engineercamera/.interferencetest.CameraInterferenceTest filter a22c8ca
+          Action: "com.oplus.engineercamera.action.CameraInterferenceTest.REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraInterferenceTest.FRONT_CAMERA"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraEepromChecksumInformation.THIRD_REAR_CAMERA_EEPROM_CHECKSUM_INFO:
+        d6fb82f com.oplus.engineercamera/.stateverify.CameraEepromChecksumInformation filter 609ee3c
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_FRONT_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_FRONT_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.THIRD_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FOURTH_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAftersaleCloudEepromTest.HEALTH_STATE:
+        14cfa0f com.oplus.engineercamera/.aftersalecloudeeprom.CameraAftersaleCloudEepromTest filter 8913a9c
+          Action: "com.oplus.engineercamera.action.CameraAftersaleCloudEepromTest.HEALTH_STATE"
+          Action: "com.oplus.engineercamera.action.CameraAftersaleCloudEepromTest.PROGRAM"
+          Action: "com.oplus.engineercamera.action.CameraAftersaleCloudEepromTest.DEFECTIVE_SENSOR_ID"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAftersaleCloudEepromTest.PROGRAM:
+        14cfa0f com.oplus.engineercamera/.aftersalecloudeeprom.CameraAftersaleCloudEepromTest filter 8913a9c
+          Action: "com.oplus.engineercamera.action.CameraAftersaleCloudEepromTest.HEALTH_STATE"
+          Action: "com.oplus.engineercamera.action.CameraAftersaleCloudEepromTest.PROGRAM"
+          Action: "com.oplus.engineercamera.action.CameraAftersaleCloudEepromTest.DEFECTIVE_SENSOR_ID"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.Camera:
+        5773f17 com.oplus.engineercamera/.Camera filter bc90f04
+          Action: "com.oplus.engineercamera.action.Camera"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAftersaleCloudEepromTest.DEFECTIVE_SENSOR_ID:
+        14cfa0f com.oplus.engineercamera/.aftersalecloudeeprom.CameraAftersaleCloudEepromTest filter 8913a9c
+          Action: "com.oplus.engineercamera.action.CameraAftersaleCloudEepromTest.HEALTH_STATE"
+          Action: "com.oplus.engineercamera.action.CameraAftersaleCloudEepromTest.PROGRAM"
+          Action: "com.oplus.engineercamera.action.CameraAftersaleCloudEepromTest.DEFECTIVE_SENSOR_ID"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_REAR_CAMERA:
+        7b276b1 com.oplus.engineercamera/.stateverify.CameraCloudEepromVerification filter 50ca796
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FOURTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIFTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.THIRD_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraOisStillCalibrate.DOUBLE_OIS_STILL:
+        738e7c5 com.oplus.engineercamera/.oistest.CameraOisStillCalibrate filter 136e51a
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.ULTRATELE_OIS"
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.TELE_OIS"
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.DOUBLE_OIS_STILL"
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.MAIN_OIS"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_REAR_CAMERA_EEPROM_CHECKSUM_INFO:
+        d6fb82f com.oplus.engineercamera/.stateverify.CameraEepromChecksumInformation filter 609ee3c
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_FRONT_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_FRONT_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.THIRD_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FOURTH_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.ArcSoftAfterSaleDualCameraCalibration:
+        d694a7d com.oplus.engineercamera/.aftersaledualtest.ArcSoftAfterSaleDualCameraCalibration filter 434fd72
+          Action: "com.oplus.engineercamera.action.ArcSoftAfterSaleDualCameraCalibration"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraEepromChecksumInformation.FOURTH_REAR_CAMERA_EEPROM_CHECKSUM_INFO:
+        d6fb82f com.oplus.engineercamera/.stateverify.CameraEepromChecksumInformation filter 609ee3c
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_FRONT_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.SECOND_FRONT_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.THIRD_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FIRST_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraEepromChecksumInformation.FOURTH_REAR_CAMERA_EEPROM_CHECKSUM_INFO"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraSensorInformation.CAMERA_SENSOR_CONFIG_STREAM_INFO:
+        c3d1d3 com.oplus.engineercamera/.information.CameraSensorInformation filter 980d110
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FOURTH_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.CAMERA_SENSOR_CONFIG_STREAM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.THIRD_REAR_CAMERA_SENSOR_INFO"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraOisStillCalibrate.MAIN_OIS:
+        738e7c5 com.oplus.engineercamera/.oistest.CameraOisStillCalibrate filter 136e51a
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.ULTRATELE_OIS"
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.TELE_OIS"
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.DOUBLE_OIS_STILL"
+          Action: "com.oplus.engineercamera.action.CameraOisStillCalibrate.MAIN_OIS"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.diagnostic.CameraAfterSaleCalibrationTest:
+        6504ae9 com.oplus.engineercamera/.diagnostic.DiagnosticAfterActivity filter 39136e
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleTripleCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleQuadrupleCalibration"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.HEALTH_STATE"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleFrontDualCalibrationTest"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.PROGRAM"
+          Action: "com.oplus.engineercamera.action.diagnostic.all.camera.preview"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAftersaleCloudEepromTest.DEFECTIVE_SENSOR_ID"
+          Action: "com.oplus.engineercamera.action.diagnostic.CameraAfterSaleCalibrationTest"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE:
+        452440d com.oplus.engineercamera/.autotest.CameraAutoTest filter 6d11fc2
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.EXPLORER_CAMERA_BLURRED_SCREEN_DETECT_TEST"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_FRONT_CAMERA_RECORD"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FIRST_FRONT_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FRONT_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.REAR_CAMERA_CAPTURE"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_MOTOR_FOCUS"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.SECOND_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.FOURTH_REAR_CAMERA_PREVIEW"
+          Action: "com.oplus.engineercamera.action.CameraAutoTest.THIRD_REAR_CAMERA_CAPTURE"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraAfterSaleCalibrationTest:
+        c53b41 com.oplus.engineercamera/.aftersaledualtest.CameraAfterSaleCalibrationTest filter 14e38e6
+          Action: "com.oplus.engineercamera.action.CameraAfterSaleCalibrationTest"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraCloudEepromVerification:
+        7b276b1 com.oplus.engineercamera/.stateverify.CameraCloudEepromVerification filter 50ca796
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.SECOND_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FOURTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIFTH_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.THIRD_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_FRONT_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification.FIRST_REAR_CAMERA"
+          Action: "com.oplus.engineercamera.action.CameraCloudEepromVerification"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.engineercamera.action.CameraSensorInformation.THIRD_REAR_CAMERA_SENSOR_INFO:
+        c3d1d3 com.oplus.engineercamera/.information.CameraSensorInformation filter 980d110
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.SECOND_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FRONT_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.FOURTH_REAR_CAMERA_SENSOR_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.CAMERA_SENSOR_CONFIG_STREAM_INFO"
+          Action: "com.oplus.engineercamera.action.CameraSensorInformation.THIRD_REAR_CAMERA_SENSOR_INFO"
+          Category: "android.intent.category.DEFAULT"
+
+Service Resolver Table:
+  Non-Data Actions:
+      com.oplus.engineercamera.action.CameraDetectService:
+        ae9282b com.oplus.engineercamera/.stateverify.CameraDetectService filter bc56488
+          Action: "com.oplus.engineercamera.action.CameraDetectService"
+          Category: "android.intent.category.DEFAULT"
+
+Domain verification status:
+
+Permissions:
+  Permission [oplus.permission.OPLUS_ENGINEER_CAMERA_SAFE] (7b6762c):
+    sourcePackage=com.oplus.engineercamera
+    uid=10331 gids=[] type=0 prot=signature|privileged
+    perm=PermissionInfo{2b9e8f5 oplus.permission.OPLUS_ENGINEER_CAMERA_SAFE}
+    flags=0x0
+
+Key Set Manager:
+  [com.oplus.engineercamera]
+      Signing KeySets: 1
+
+Packages:
+  Package [com.oplus.engineercamera] (a1068a):
+    appId=10331
+    pccId=-1
+    pkg=Package{d4a04fb com.oplus.engineercamera}
+    codePath=/system_ext/app/OplusCommercialEngineerCamera
+    resourcePath=/system_ext/app/OplusCommercialEngineerCamera
+    legacyNativeLibraryDir=/system_ext/app/OplusCommercialEngineerCamera/lib
+    extractNativeLibs=true
+    primaryCpuAbi=arm64-v8a
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=40 minSdk=33 targetSdk=36
+    minExtensionVersions=[]
+    versionName=V4.0
+    hiddenApiEnforcementPolicy=0
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=3
+    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA LARGE_HEAP ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_UNRESIZEABLE ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_REQUEST_LEGACY_EXTERNAL_STORAGE DEFAULT_TO_DEVICE_PROTECTED_STORAGE DIRECT_BOOT_AWARE SYSTEM_EXT PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    pageSizeCompat=0
+    scannedAsStoppedSystemApp=false
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    usesOptionalLibraries:
+      vendor.oplus.hardware.engineer-V1.0
+      vendor.oplus.hardware.engineer-V1-java
+      vendor.oplus.hardware.wifi-V1.1
+      androidx.window.extensions
+      androidx.window.sidecar
+    usesOptionalNativeLibraries:
+      libOpenCL.so
+    usesLibraryFiles:
+      /system/system_ext/framework/vendor.oplus.hardware.engineer-V1-java.jar
+      /system_ext/framework/androidx.window.extensions.jar
+      /system_ext/framework/androidx.window.sidecar.jar
+      libOpenCL.so
+    timeStamp=1970-01-01 05:30:00
+    lastUpdateTime=1973-04-08 01:20:52
+    installerPackageName=null
+    installerPackageUid=-1
+    initiatingPackageName=null
+    originatingPackageName=null
+    packageSource=0
+    appMetadataFilePath=null
+    appMetadataSource=0
+    signatures=PackageSignatures{b2ac918 version:3, signatures:[1f86190a], past signatures:[17e1e36b flags: 17, 1f86190a flags: 17]}
+    oplusSignaturesInfoPlus=[com.oplus.engineercamera] Fingerprint:E49802409584CE53152A9000820A51E4FA8A723B7BCC263E335240ACF100BF9E SignatureAlgorithm:SHA256withRSA SignType:platform_sha256
+    allowArchive=true
+    installPermissionsFixed=false
+    pkgFlags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA LARGE_HEAP ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_UNRESIZEABLE ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_REQUEST_LEGACY_EXTERNAL_STORAGE DEFAULT_TO_DEVICE_PROTECTED_STORAGE DIRECT_BOOT_AWARE SYSTEM_EXT PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    apexModuleName=null
+    declared permissions:
+      oplus.permission.OPLUS_ENGINEER_CAMERA_SAFE: prot=signature|privileged
+    requested permissions:
+      oplus.permission.OPLUS_COMPONENT_SAFE
+      android.permission.MANAGE_EXTERNAL_STORAGE
+      android.permission.SYSTEM_ALERT_WINDOW
+      android.permission.SYSTEM_CAMERA
+      android.permission.READ_PRIVILEGED_PHONE_STATE
+      android.permission.CAMERA
+      android.permission.INTERACT_ACROSS_USERS
+      oplus.permission.engineermode.COMPONENT_SAFE
+      android.permission.RECORD_AUDIO
+      oppo.permission.OPPO_COMPONENT_SAFE
+      android.permission.WAKE_LOCK
+    install permissions:
+      oplus.permission.OPLUS_COMPONENT_SAFE: granted=true
+      android.permission.MANAGE_EXTERNAL_STORAGE: granted=true
+      android.permission.SYSTEM_ALERT_WINDOW: granted=true
+      android.permission.SYSTEM_CAMERA: granted=true
+      android.permission.READ_PRIVILEGED_PHONE_STATE: granted=true
+      android.permission.INTERACT_ACROSS_USERS: granted=true
+      oppo.permission.OPPO_COMPONENT_SAFE: granted=true
+      android.permission.WAKE_LOCK: granted=true
+    User 0: ceDataInode=625 deDataInode=4571 pccCeDataInode=0 pccDeDataInode=0 installed=true hidden=false suspended=false appLockEnabled=false distractionFlags=0 stopped=false notLaunched=false enabled=0 ofs=0 pdm=false instant=false virtual=false quarantined=false
+      installReason=0
+      dataDir=/data/user_de/0/com.oplus.engineercamera
+      firstInstallTime=1973-04-08 01:20:52
+      uninstallReason=0
+      overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+        /data/resource-cache/com.android.systemui-neutral-hMel.frro
+        /data/resource-cache/com.android.systemui-accent-nTMt.frro
+        /data/resource-cache/com.android.systemui-dynamic-VRCJ.frro
+      legacy overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      runtime permissions:
+        android.permission.CAMERA: granted=true, flags=[ GRANTED_BY_DEFAULT]
+        android.permission.RECORD_AUDIO: granted=true, flags=[ GRANTED_BY_DEFAULT]
+
+Queries:
+  system apps queryable: false
+  queries via forceQueryable:
+  forceQueryable:
+    com.oplus.engineercamera
+  queries via package name:
+  queries via component:
+  queryable via interaction:
+    User 0:
+  queryable via uses-library:
+
+Dexopt state:
+  [com.oplus.engineercamera]
+    path: /system_ext/app/OplusCommercialEngineerCamera/OplusCommercialEngineerCamera.apk
+      arm64: [status=run-from-apk] [reason=unknown] [primary-abi]
+        [location is error]

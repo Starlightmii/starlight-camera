@@ -1,0 +1,601 @@
+--------- beginning of main
+12-03 01:02:11.444 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.444 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.444 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.444 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.444 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.444 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.444 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.444 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.444 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.444 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.444 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.444 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.445 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.445 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.445 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.445 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.446 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.446 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.446 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.446 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.446 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.446 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.446 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.446 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.446 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.446 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.447 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.448 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.448 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.448 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.448 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.448 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.448 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:11.481 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.514 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.546 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.579 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.613 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.648 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.680 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.716 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.747 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.780 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.813 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.848 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.880 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.913 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.946 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:11.981 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.013 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.047 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.081 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.114 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.147 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.180 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.213 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.248 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.280 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.315 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.349 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.381 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.413 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.447 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.481 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.514 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.547 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.581 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.615 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.646 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.681 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.713 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.747 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.779 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.812 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.848 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.883 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.914 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.947 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:12.980 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.013 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.047 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.072  3550  3550 E ServiceMessengerHelper: handleSendErrorResponse error 1
+12-03 01:02:13.080 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.114 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.151 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.182 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.219 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.247 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.281 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.313 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.346 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.380 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.413 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.446 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.483 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.517 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.546 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.579 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.614 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.632 22763 22801 W Melody_WhitelistUtils: findWhitelistConfig failed error={"code":404,"cause":null,"detailMessage":"None by 120805(EMPTY)","stackTrace":[]}
+12-03 01:02:13.633 22763 22801 W Melody_WhitelistUtils: findWhitelistConfig failed error={"code":404,"cause":null,"detailMessage":"None by 050812(EMPTY)","stackTrace":[]}
+12-03 01:02:13.635 22763 22801 E Melody_ScanResultParser: parseManufactureData expect accountKeyFilter but data=[1208057F00039801B4C64A44479801B2000008] address=48:C6:*****:C8:27
+12-03 01:02:13.636 22763 22801 W Melody_WhitelistUtils: findWhitelistConfig failed error={"code":404,"cause":null,"detailMessage":"None by 050812(EMPTY)","stackTrace":[]}
+12-03 01:02:13.637 22763 22801 W Melody_WhitelistUtils: findWhitelistConfig failed error={"code":404,"cause":null,"detailMessage":"None by 050812(EMPTY)","stackTrace":[]}
+12-03 01:02:13.647 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.678 17659 17721 W btm_acl : [btm_acl.cc:1644] BTM_ReadRemoteVersion: Unable to find active acl
+12-03 01:02:13.679 17659 17721 W btm_acl : [btm_acl.cc:1644] BTM_ReadRemoteVersion: Unable to find active acl
+12-03 01:02:13.679 17659 17721 W btm_acl : [btm_acl.cc:1644] BTM_ReadRemoteVersion: Unable to find active acl
+12-03 01:02:13.679 17659 17721 W btm_acl : [btm_acl.cc:1644] BTM_ReadRemoteVersion: Unable to find active acl
+12-03 01:02:13.680 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.683 17659 17721 E BluetoothAdapterService: discoveryResultHandler: deviceFoundCallback was triggered, but no discovering packages found!
+12-03 01:02:13.713 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.748 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.783 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.817 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.847 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.879 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.913 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.949 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:13.979 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.013 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.047 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.079 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.117 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.135 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.136 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.137 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.138 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.139 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.140 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.141 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.142 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.142 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.142 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.142 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.142 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:14.146 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.179 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.212 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.247 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.283 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.314 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.346 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.382 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.412 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.447 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.479 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.514 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.546 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.579 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.612 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.647 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.683 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.714 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.748 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.780 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.815 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.847 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.880 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.914 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.947 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:14.979 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.013 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.046 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.081 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.113 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.146 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.179 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.214 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.251 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.280 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.313 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.346 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.380 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.412 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.446 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.479 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.514 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.547 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.580 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.613 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.646 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.679 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.713 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.746 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.780 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.812 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.846 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.880 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.914 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.946 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:15.979 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.014 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.047 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.080 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.114 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.148 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.183 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.216 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.249 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.279 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.314 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.347 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.379 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.412 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.447 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.461 23344 23408 W ProxyAndroidLoggerBackend: Too many Flogger logs received before configuration. Dropping old logs.
+12-03 01:02:16.479 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.513 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.547 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.579 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.612 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.647 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.680 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.713 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.732 17659 17721 W btm_acl : [btm_acl.cc:1644] BTM_ReadRemoteVersion: Unable to find active acl
+12-03 01:02:16.732 17659 17721 W btm_acl : [btm_acl.cc:1644] BTM_ReadRemoteVersion: Unable to find active acl
+12-03 01:02:16.733 17659 17721 W btm_acl : [btm_acl.cc:1644] BTM_ReadRemoteVersion: Unable to find active acl
+12-03 01:02:16.733 17659 17721 W btm_acl : [btm_acl.cc:1644] BTM_ReadRemoteVersion: Unable to find active acl
+12-03 01:02:16.736 17659 17721 E BluetoothAdapterService: discoveryResultHandler: deviceFoundCallback was triggered, but no discovering packages found!
+12-03 01:02:16.748 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.783 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.787 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.788 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.789 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.790 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.791 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.792 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.793 24136 24145 W System  : A resource failed to call HardwareBuffer.close. 
+12-03 01:02:16.814 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.848 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.880 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.912 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.945 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:16.980 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.015 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.038 24136 24176 W PowerConsumptionUtil: ChargeCounter diff in 10s: 0, current: 3781, last: 3781
+12-03 01:02:17.046 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.081 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.113 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.147 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.180 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.213 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.247 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.279 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.312 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.347 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.379 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.412 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.446 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.479 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.514 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.547 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.579 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.612 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.646 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.680 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.714 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.749 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.779 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.813 10192 10237 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.846 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.878 10192 10232 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.913 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.945 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:17.978 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.014 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.046 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.079 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.113 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.145 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.179 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.212 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.247 10192 10236 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.283 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.314 10192 10235 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.345 10192 10231 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.379 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.413 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.448 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.480 10192 10234 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.513 10192 10239 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0
+12-03 01:02:18.546 10192 10233 E CamX    : [ERROR][HAL    ] camxifelsc34.cpp:655 RunCalculation() zx-debug opmode = 0

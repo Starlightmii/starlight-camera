@@ -1,0 +1,20 @@
+    GPU missed frame count: 55620
+ ------------RE Vulkan (Ganesh)----------
+Vulkan device initialized: 1
+Vulkan protected device initialized: 1
+  Driver version: 2150252615
+  Supported API version: 1.1.128
+Skia's GPU caches (context, 34.61 MiB limit):  0 bytes, 0.00 bytes (0.00 bytes is purgeable)
+Skia's protected GPU caches (context, 34.61 MiB limit):  0 bytes, 0.00 bytes (0.00 bytes is purgeable)
+ScreenEffectManager Effects size:12 enable:1 state:0 Version:20260421
+        ParameterRule[0]:effect, parameter_id, state, action, parameter, u_time, u_density, uRippleSource, uMinRadius, uRadius, uAmplitude, uRipples, uFadingFactor, uFadingFactor2, uOffset, uColorFullAlpha, uRotateSpeed, uAngleS, uAngleE
+        Uniform:uAngleS                   type:float    len:1   v:25.0
+|   4 | GPU_TARGET |    Pipe-1 |   89 | 1088 x 2400 |           RGBA_8888_UBWC |    0  100 1080 2400 |    0  100 1080 2400 |  0 | 0x00000001 |   0 x   0 |  1 |   1 |  1 |
+adpf_gpu_sf: true
+debug_gpu_present_times: false
+offload_gpu_composition: true
+bugfix_layer_caching_color_inversion_flickering: true
+force_slower_follower_gpu_composition: false
+force_slower_follower_gpu_composition_platform: true
+parse_edid_version_and_input_type_v2: true
+vulkan_renderengine: false

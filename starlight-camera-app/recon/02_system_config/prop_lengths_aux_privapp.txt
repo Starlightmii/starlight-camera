@@ -1,0 +1,12 @@
+# PROP_VALUE_MAX (92) length check — vendor.camera.aux / persist.vendor.camera.privapp lists
+Measured 2026-12-03 on device dd89fda1 (ColorOS 17).
+Limit: Android PROP_VALUE_MAX = 92 chars.
+
+vendor.camera.aux.packagelist | len=58 | OK (<92)
+persist.vendor.camera.privapp.list | len=35 | OK (<92)
+vendor.camera.aux.packagelist.1 | len=0 | OK (<92)
+vendor.camera.aux.packagelist.2 | len=0 | OK (<92)
+persist.vendor.camera.privapp.list.1 | len=0 | OK (<92)
+persist.vendor.camera.privapp.list.2 | len=0 | OK (<92)
+
+Note: current values already include snapcam + camera packages. Adding a new package name must keep each value <92 or use split props (.1/.2).

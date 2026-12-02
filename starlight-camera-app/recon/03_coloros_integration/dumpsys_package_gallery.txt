@@ -1,0 +1,2111 @@
+Activity Resolver Table:
+  Full MIME Types:
+      vnd.android.cursor.dir/image:
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter 479fa08
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "vnd.android.cursor.dir/image"
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 7d6a911
+          Action: "android.intent.action.PICK"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 20f5a76
+          Action: "android.intent.action.GET_CONTENT"
+          Category: "android.intent.category.OPENABLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      vnd.android.cursor.dir/video:
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 7d6a911
+          Action: "android.intent.action.PICK"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 20f5a76
+          Action: "android.intent.action.GET_CONTENT"
+          Category: "android.intent.category.OPENABLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      */*:
+        28c0220 com.oneplus.gallery/com.oppo.gallery3d.app.Gallery2 filter 302d7d9
+          Action: "com.oppo.gallery3d.action.review"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "*"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        28c0220 com.oneplus.gallery/com.oppo.gallery3d.app.Gallery2 filter d0359e
+          Action: "oplus.gallery.action.review"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "*"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      video/*:
+        9677cf0 com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.app.EditorIntroActivity filter ac18269
+          Action: "coloros.intent.action.view.videoeditor"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        9677cf0 com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.app.EditorIntroActivity filter 56b4ee
+          Action: "oplus.intent.action.view.videoeditor"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        e1fbd8f com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.VideoEditorSendActivity filter adf781c
+          Action: "oplus.intent.action.view.send.slowmotion"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter 35c73c6
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Authority: "media": -1
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter ac7cf87
+          Action: "com.android.camera.action.REVIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Category: "android.intent.category.VOICE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        79c0652 com.oneplus.gallery/com.oppo.gallery3d.app.OppoPermissionGallery filter cc7dd23
+          Action: "com.oppo.gallery3d.video.view"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 7d6a911
+          Action: "android.intent.action.PICK"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 20f5a76
+          Action: "android.intent.action.GET_CONTENT"
+          Category: "android.intent.category.OPENABLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        a026f98 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.ShareToCloudAlbumActivity filter 89a03f1
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        a026f98 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.ShareToCloudAlbumActivity filter 42d4bd6
+          Action: "android.intent.action.SEND_MULTIPLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      video/mp4:
+        d7536b9 com.oneplus.gallery/com.oplus.gallery.sharepage.GalleryShareActivity filter daadafe
+          Action: "oppo.intent.action.galleryshare"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        d7536b9 com.oneplus.gallery/com.oplus.gallery.sharepage.GalleryShareActivity filter eecd25f
+          Action: "oplus.intent.action.GALLERY_SHARE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        768b4ac com.oneplus.gallery/com.oplus.gallery.sharepage.ScreenShotShareActivity filter 7a98575
+          Action: "oplus.intent.action.SCREENSHOT_GALLERY_SHARE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      image/*:
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter 743a3c0
+          Action: "android.intent.action.EDIT"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter a3168f9
+          Action: "com.oppo.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter e9bc03e
+          Action: "com.oplus.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        32d9916 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.GalleryActionTransitActivity filter c131297
+          Action: "com.android.camera.action.CROP"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.ALTERNATIVE"
+          Category: "android.intent.category.SELECTED_ALTERNATIVE"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        9677cf0 com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.app.EditorIntroActivity filter ac18269
+          Action: "coloros.intent.action.view.videoeditor"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        9677cf0 com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.app.EditorIntroActivity filter 56b4ee
+          Action: "oplus.intent.action.view.videoeditor"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter c4e15a1
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter ac7cf87
+          Action: "com.android.camera.action.REVIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Category: "android.intent.category.VOICE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 7d6a911
+          Action: "android.intent.action.PICK"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 20f5a76
+          Action: "android.intent.action.GET_CONTENT"
+          Category: "android.intent.category.OPENABLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        b5da877 com.oneplus.gallery/com.coloros.gallery3d.mainpage.selection.SetAsWallpaperActivity filter 33f2ce4
+          Action: "android.intent.action.ATTACH_DATA"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        d7536b9 com.oneplus.gallery/com.oplus.gallery.sharepage.GalleryShareActivity filter daadafe
+          Action: "oppo.intent.action.galleryshare"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        d7536b9 com.oneplus.gallery/com.oplus.gallery.sharepage.GalleryShareActivity filter eecd25f
+          Action: "oplus.intent.action.GALLERY_SHARE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        768b4ac com.oneplus.gallery/com.oplus.gallery.sharepage.ScreenShotShareActivity filter 7a98575
+          Action: "oplus.intent.action.SCREENSHOT_GALLERY_SHARE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        a026f98 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.ShareToCloudAlbumActivity filter 89a03f1
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        a026f98 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.ShareToCloudAlbumActivity filter 42d4bd6
+          Action: "android.intent.action.SEND_MULTIPLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  Base MIME Types:
+      vnd.android.cursor.dir:
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter 479fa08
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "vnd.android.cursor.dir/image"
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 7d6a911
+          Action: "android.intent.action.PICK"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 7d6a911
+          Action: "android.intent.action.PICK"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 20f5a76
+          Action: "android.intent.action.GET_CONTENT"
+          Category: "android.intent.category.OPENABLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 20f5a76
+          Action: "android.intent.action.GET_CONTENT"
+          Category: "android.intent.category.OPENABLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      video:
+        d7536b9 com.oneplus.gallery/com.oplus.gallery.sharepage.GalleryShareActivity filter daadafe
+          Action: "oppo.intent.action.galleryshare"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        d7536b9 com.oneplus.gallery/com.oplus.gallery.sharepage.GalleryShareActivity filter eecd25f
+          Action: "oplus.intent.action.GALLERY_SHARE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        768b4ac com.oneplus.gallery/com.oplus.gallery.sharepage.ScreenShotShareActivity filter 7a98575
+          Action: "oplus.intent.action.SCREENSHOT_GALLERY_SHARE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  Wild MIME Types:
+      *:
+        28c0220 com.oneplus.gallery/com.oppo.gallery3d.app.Gallery2 filter 302d7d9
+          Action: "com.oppo.gallery3d.action.review"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "*"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        28c0220 com.oneplus.gallery/com.oppo.gallery3d.app.Gallery2 filter d0359e
+          Action: "oplus.gallery.action.review"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "*"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      image:
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter 743a3c0
+          Action: "android.intent.action.EDIT"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter a3168f9
+          Action: "com.oppo.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter e9bc03e
+          Action: "com.oplus.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        32d9916 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.GalleryActionTransitActivity filter c131297
+          Action: "com.android.camera.action.CROP"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.ALTERNATIVE"
+          Category: "android.intent.category.SELECTED_ALTERNATIVE"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        9677cf0 com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.app.EditorIntroActivity filter ac18269
+          Action: "coloros.intent.action.view.videoeditor"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        9677cf0 com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.app.EditorIntroActivity filter 56b4ee
+          Action: "oplus.intent.action.view.videoeditor"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter c4e15a1
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter ac7cf87
+          Action: "com.android.camera.action.REVIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Category: "android.intent.category.VOICE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 7d6a911
+          Action: "android.intent.action.PICK"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 20f5a76
+          Action: "android.intent.action.GET_CONTENT"
+          Category: "android.intent.category.OPENABLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        b5da877 com.oneplus.gallery/com.coloros.gallery3d.mainpage.selection.SetAsWallpaperActivity filter 33f2ce4
+          Action: "android.intent.action.ATTACH_DATA"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        d7536b9 com.oneplus.gallery/com.oplus.gallery.sharepage.GalleryShareActivity filter daadafe
+          Action: "oppo.intent.action.galleryshare"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        d7536b9 com.oneplus.gallery/com.oplus.gallery.sharepage.GalleryShareActivity filter eecd25f
+          Action: "oplus.intent.action.GALLERY_SHARE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        768b4ac com.oneplus.gallery/com.oplus.gallery.sharepage.ScreenShotShareActivity filter 7a98575
+          Action: "oplus.intent.action.SCREENSHOT_GALLERY_SHARE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        a026f98 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.ShareToCloudAlbumActivity filter 89a03f1
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        a026f98 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.ShareToCloudAlbumActivity filter 42d4bd6
+          Action: "android.intent.action.SEND_MULTIPLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      video:
+        9677cf0 com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.app.EditorIntroActivity filter ac18269
+          Action: "coloros.intent.action.view.videoeditor"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        9677cf0 com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.app.EditorIntroActivity filter 56b4ee
+          Action: "oplus.intent.action.view.videoeditor"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        e1fbd8f com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.VideoEditorSendActivity filter adf781c
+          Action: "oplus.intent.action.view.send.slowmotion"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter 35c73c6
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Authority: "media": -1
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter ac7cf87
+          Action: "com.android.camera.action.REVIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Category: "android.intent.category.VOICE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        79c0652 com.oneplus.gallery/com.oppo.gallery3d.app.OppoPermissionGallery filter cc7dd23
+          Action: "com.oppo.gallery3d.video.view"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 7d6a911
+          Action: "android.intent.action.PICK"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 20f5a76
+          Action: "android.intent.action.GET_CONTENT"
+          Category: "android.intent.category.OPENABLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        a026f98 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.ShareToCloudAlbumActivity filter 89a03f1
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        a026f98 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.ShareToCloudAlbumActivity filter 42d4bd6
+          Action: "android.intent.action.SEND_MULTIPLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  Schemes:
+      gallery:
+        7125e9a com.oneplus.gallery/com.coloros.gallery3d.app.MainActivity filter 8c187a8
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "gallery"
+          Authority: "gallery.oplus.com": -1
+          Path: "PatternMatcher{PREFIX: /main}"
+      :
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter 743a3c0
+          Action: "android.intent.action.EDIT"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter a3168f9
+          Action: "com.oppo.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        32d9916 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.GalleryActionTransitActivity filter c131297
+          Action: "com.android.camera.action.CROP"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.ALTERNATIVE"
+          Category: "android.intent.category.SELECTED_ALTERNATIVE"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter c4e15a1
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter ac7cf87
+          Action: "com.android.camera.action.REVIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Category: "android.intent.category.VOICE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      fat:
+        dc1ffae com.oneplus.gallery/com.customer.feedback.sdk.activity.FeedbackActivity filter 458a0dc
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "fat"
+          Authority: "fb": -1
+          Path: "PatternMatcher{LITERAL: /main}"
+      file:
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter 743a3c0
+          Action: "android.intent.action.EDIT"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter a3168f9
+          Action: "com.oppo.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter e9bc03e
+          Action: "com.oplus.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        32d9916 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.GalleryActionTransitActivity filter c131297
+          Action: "com.android.camera.action.CROP"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.ALTERNATIVE"
+          Category: "android.intent.category.SELECTED_ALTERNATIVE"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter c4e15a1
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter ac7cf87
+          Action: "com.android.camera.action.REVIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Category: "android.intent.category.VOICE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      http:
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter 743a3c0
+          Action: "android.intent.action.EDIT"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter a3168f9
+          Action: "com.oppo.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter e9bc03e
+          Action: "com.oplus.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        32d9916 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.GalleryActionTransitActivity filter c131297
+          Action: "com.android.camera.action.CROP"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.ALTERNATIVE"
+          Category: "android.intent.category.SELECTED_ALTERNATIVE"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter c4e15a1
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter ac7cf87
+          Action: "com.android.camera.action.REVIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Category: "android.intent.category.VOICE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      https:
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter 743a3c0
+          Action: "android.intent.action.EDIT"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter a3168f9
+          Action: "com.oppo.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter e9bc03e
+          Action: "com.oplus.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        32d9916 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.GalleryActionTransitActivity filter c131297
+          Action: "com.android.camera.action.CROP"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.ALTERNATIVE"
+          Category: "android.intent.category.SELECTED_ALTERNATIVE"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter c4e15a1
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter ac7cf87
+          Action: "com.android.camera.action.REVIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Category: "android.intent.category.VOICE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      content:
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter 743a3c0
+          Action: "android.intent.action.EDIT"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter a3168f9
+          Action: "com.oppo.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter e9bc03e
+          Action: "com.oplus.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        32d9916 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.GalleryActionTransitActivity filter c131297
+          Action: "com.android.camera.action.CROP"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.ALTERNATIVE"
+          Category: "android.intent.category.SELECTED_ALTERNATIVE"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        9677cf0 com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.app.EditorIntroActivity filter ac18269
+          Action: "coloros.intent.action.view.videoeditor"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        9677cf0 com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.app.EditorIntroActivity filter 56b4ee
+          Action: "oplus.intent.action.view.videoeditor"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        e1fbd8f com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.VideoEditorSendActivity filter adf781c
+          Action: "oplus.intent.action.view.send.slowmotion"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter c4e15a1
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter 35c73c6
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Authority: "media": -1
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter ac7cf87
+          Action: "com.android.camera.action.REVIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Category: "android.intent.category.VOICE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        79c0652 com.oneplus.gallery/com.oppo.gallery3d.app.OppoPermissionGallery filter cc7dd23
+          Action: "com.oppo.gallery3d.video.view"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  Non-Data Actions:
+      oplus.intent.action.WIDGET_STORY_VIEWER:
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter 8e4a3ab
+          Action: "oplus.intent.action.WIDGET_STORY_VIEWER"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.view.memories_album:
+        f31287f com.oneplus.gallery/com.oplus.gallery3d.app.MemoriesActivity filter 37f204c
+          Action: "oplus.intent.action.view.memories_album"
+          Category: "android.intent.category.DEFAULT"
+      oppo.intent.action.APP_SETTINGS:
+        1ab2f6f com.oneplus.gallery/com.oplus.gallery.settingpage.SettingsActivity filter d31347c
+          Action: "oppo.intent.action.APP_SETTINGS"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.galleryfeature:
+        a969bb5 com.oneplus.gallery/com.coloros.gallery3d.mainpage.selection.FeatureSelectionActivity filter 7d6d5bb
+          Action: "oplus.intent.action.galleryfeature"
+          Category: "android.intent.category.DEFAULT"
+      com.oplusos.gallery3d.action.fastcapture.sandbox:
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter 4156add
+          Action: "com.oplusos.gallery3d.action.fastcapture.sandbox"
+          Action: "com.coloros.gallery3d.action.fastcapture.sandbox"
+      oplus.intent.action.WIDGET_PICTURE_VIEWER:
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter 17d31fa
+          Action: "oplus.intent.action.WIDGET_PICTURE_VIEWER"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.GALLERY_AUTHORIZE_PERMISSIONS:
+        4db99b0 com.oneplus.gallery/com.oplus.gallery.business_lib.ui.activity.AssistantPermissionsActivity filter 8744029
+          Action: "oplus.intent.action.GALLERY_AUTHORIZE_PERMISSIONS"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.VIEW_NAS_GALLERY:
+        7125e9a com.oneplus.gallery/com.coloros.gallery3d.app.MainActivity filter f27ca66
+          Action: "oplus.intent.action.VIEW_NAS_GALLERY"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.VIEW_EXTERNAL_DEVICE_GALLERY:
+        7125e9a com.oneplus.gallery/com.coloros.gallery3d.app.MainActivity filter 48071a7
+          Action: "oplus.intent.action.VIEW_EXTERNAL_DEVICE_GALLERY"
+          Category: "android.intent.category.DEFAULT"
+      coloros.intent.action.view.memories_album:
+        f31287f com.oneplus.gallery/com.oplus.gallery3d.app.MemoriesActivity filter fc01895
+          Action: "coloros.intent.action.view.memories_album"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.VIEW_GALLERY_SETTINGS:
+        7125e9a com.oneplus.gallery/com.coloros.gallery3d.app.MainActivity filter b7b7654
+          Action: "oplus.intent.action.VIEW_GALLERY_SETTINGS"
+          Category: "android.intent.category.DEFAULT"
+      android.intent.action.MAIN:
+        7125e9a com.oneplus.gallery/com.coloros.gallery3d.app.MainActivity filter c163cb
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.LAUNCHER"
+          Category: "android.intent.category.APP_GALLERY"
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter 7388143
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.view.sync_dir:
+        1e8ae57 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.CloudSyncAlbumActivity filter 639ee2d
+          Action: "oplus.intent.action.view.sync_dir"
+          Category: "android.intent.category.DEFAULT"
+      oppo.intent.action.SET_WALLPAPER:
+        b5da877 com.oneplus.gallery/com.coloros.gallery3d.mainpage.selection.SetAsWallpaperActivity filter a0ea802
+          Action: "oppo.intent.action.SET_WALLPAPER"
+          Category: "android.intent.category.DEFAULT"
+      com.android.settings.MANUFACTURER_APPLICATION_SETTING:
+        fd95105 com.oneplus.gallery/com.oplus.gallery.settingpage.SettingSecurityShareActivity filter 515355a
+          Action: "com.android.settings.MANUFACTURER_APPLICATION_SETTING"
+        29b1c68 com.oneplus.gallery/com.oplus.gallery.settingpage.SettingPrivacyWatermarkInfoActivity filter f22f881
+          Action: "com.android.settings.MANUFACTURER_APPLICATION_SETTING"
+        6539d67 com.oneplus.gallery/com.oplus.gallery.settingpage.SettingAutomaticCodingInfoActivity filter 399714
+          Action: "com.android.settings.MANUFACTURER_APPLICATION_SETTING"
+      android.intent.action.SET_WALLPAPER:
+        b5da877 com.oneplus.gallery/com.coloros.gallery3d.mainpage.selection.SetAsWallpaperActivity filter debc54d
+          Action: "android.intent.action.SET_WALLPAPER"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.OPEN_LIVE_STICKER:
+        ad7ee9f com.oneplus.gallery/com.oplus.gallery.photoeditorpage.OpenLiveStickerActivity filter 69f3bec
+          Action: "oplus.intent.action.OPEN_LIVE_STICKER"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.gallery.settingpage.automaticcoding:
+        6539d67 com.oneplus.gallery/com.oplus.gallery.settingpage.SettingAutomaticCodingInfoActivity filter 2059bbd
+          Action: "com.oplus.gallery.settingpage.automaticcoding"
+      com.coloros.gallery3d.action.fastcapture.sandbox:
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter 4156add
+          Action: "com.oplusos.gallery3d.action.fastcapture.sandbox"
+          Action: "com.coloros.gallery3d.action.fastcapture.sandbox"
+      com.oplus.gallery.settingpage.securityshare:
+        fd95105 com.oneplus.gallery/com.oplus.gallery.settingpage.SettingSecurityShareActivity filter de5538b
+          Action: "com.oplus.gallery.settingpage.securityshare"
+      oplus.intent.action.WIDGET_GALLERY_SETTINGS:
+        30515b2 com.oneplus.gallery/com.oplus.gallery.widgetpage.ui.picturemanager.CustomPictureManagerActivity filter ea31080
+          Action: "oplus.intent.action.WIDGET_GALLERY_SETTINGS"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.gallery.settingpage.privacywatermark:
+        29b1c68 com.oneplus.gallery/com.oplus.gallery.settingpage.SettingPrivacyWatermarkInfoActivity filter e614d26
+          Action: "com.oplus.gallery.settingpage.privacywatermark"
+      com.oppo.gallery.collage.action:
+        b931c84 com.oneplus.gallery/com.oplus.gallery.collagepage.ui.CollageActivity filter 26b8c6d
+          Action: "com.oppo.gallery.collage.action"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.view.memories:
+        5e230a2 com.oneplus.gallery/com.oplus.gallery.videoeditorpage.memories.app.MemoriesActivity filter b6c4133
+          Action: "oplus.intent.action.view.memories"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.GALLERY_ALBUM_TAB:
+        7125e9a com.oneplus.gallery/com.coloros.gallery3d.app.MainActivity filter a9729fd
+          Action: "oplus.intent.action.GALLERY_ALBUM_TAB"
+          Category: "android.intent.category.DEFAULT"
+      com.customer.feedback.START:
+        dc1ffae com.oneplus.gallery/com.customer.feedback.sdk.activity.FeedbackActivity filter 615114f
+          Action: "com.customer.feedback.START"
+          Category: "android.intent.category.DEFAULT"
+      oppo.intent.action.galleryfeature:
+        a969bb5 com.oneplus.gallery/com.coloros.gallery3d.mainpage.selection.FeatureSelectionActivity filter 88fa24a
+          Action: "oppo.intent.action.galleryfeature"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.interconnect.action.SHARED_DATA:
+        755a90a com.oneplus.gallery/com.oplus.gallery.sharepage.ReceiveShareActivity filter b6357b
+          Action: "com.oplus.interconnect.action.SHARED_DATA"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.SHARE_ATLAS_MOMENTS:
+        7125e9a com.oneplus.gallery/com.coloros.gallery3d.app.MainActivity filter 5ac22c1
+          Action: "oplus.intent.action.SHARE_ATLAS_MOMENTS"
+          Category: "android.intent.category.DEFAULT"
+      com.oplus.gallery.editor.seedling.action:
+        53a2ad8 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.EditorSeedlingBringToFrontActivity filter de23e31
+          Action: "com.oplus.gallery.editor.seedling.action"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.WIDGET_CUSTOM_PICTURE_MANAGER:
+        30515b2 com.oneplus.gallery/com.oplus.gallery.widgetpage.ui.picturemanager.CustomPictureManagerActivity filter f72a903
+          Action: "oplus.intent.action.WIDGET_CUSTOM_PICTURE_MANAGER"
+          Category: "android.intent.category.DEFAULT"
+      com.android.camera.action.SELECT_LUT:
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter 1b8aeb4
+          Action: "com.android.camera.action.SELECT_LUT"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.view.gallery_recycle_bin:
+        4860daa com.oneplus.gallery/com.oppo.gallery3d.app.RecycleBinActivity filter b9cd9b
+          Action: "oplus.intent.action.view.gallery_recycle_bin"
+          Category: "android.intent.category.DEFAULT"
+      oplus.intent.action.GALLERY_CLOUD_SETTINGS:
+        10a4f62 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.CloudSettingsActivity filter d5fd8f3
+          Action: "oplus.intent.action.GALLERY_CLOUD_SETTINGS"
+          Category: "android.intent.category.DEFAULT"
+      android.intent.action.SEARCH:
+        2fa5513 com.oneplus.gallery/com.oplus.gallery.searchpage.SearchActivity filter a343350
+          Action: "android.intent.action.SEARCH"
+        fbc6949 com.oneplus.gallery/com.oppo.gallery3d.app.SearchActivity filter 2c3424e
+          Action: "android.intent.action.SEARCH"
+      coloros.intent.action.view.sync_dir:
+        1e8ae57 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.CloudSyncAlbumActivity filter 37aed44
+          Action: "coloros.intent.action.view.sync_dir"
+          Category: "android.intent.category.DEFAULT"
+
+  MIME Typed Actions:
+      com.android.camera.action.REVIEW:
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter ac7cf87
+          Action: "com.android.camera.action.REVIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Category: "android.intent.category.VOICE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      oppo.intent.action.galleryshare:
+        d7536b9 com.oneplus.gallery/com.oplus.gallery.sharepage.GalleryShareActivity filter daadafe
+          Action: "oppo.intent.action.galleryshare"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      com.oppo.gallery.editor.action:
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter a3168f9
+          Action: "com.oppo.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      com.android.camera.action.CROP:
+        32d9916 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.GalleryActionTransitActivity filter c131297
+          Action: "com.android.camera.action.CROP"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.ALTERNATIVE"
+          Category: "android.intent.category.SELECTED_ALTERNATIVE"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      android.intent.action.EDIT:
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter 743a3c0
+          Action: "android.intent.action.EDIT"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          Scheme: ""
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      android.intent.action.PICK:
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 7d6a911
+          Action: "android.intent.action.PICK"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      android.intent.action.SEND:
+        a026f98 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.ShareToCloudAlbumActivity filter 89a03f1
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      android.intent.action.VIEW:
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter 479fa08
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "vnd.android.cursor.dir/image"
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter c4e15a1
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: ""
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        966dc25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery filter 35c73c6
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Authority: "media": -1
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      coloros.intent.action.view.videoeditor:
+        9677cf0 com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.app.EditorIntroActivity filter ac18269
+          Action: "coloros.intent.action.view.videoeditor"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      com.oplus.gallery.editor.action:
+        7d626f2 com.oneplus.gallery/com.oplus.gallery.pictureeditorpage.PhotoEditorActivity filter e9bc03e
+          Action: "com.oplus.gallery.editor.action"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "http"
+          Scheme: "https"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      com.oppo.gallery3d.action.review:
+        28c0220 com.oneplus.gallery/com.oppo.gallery3d.app.Gallery2 filter 302d7d9
+          Action: "com.oppo.gallery3d.action.review"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "*"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      oplus.intent.action.view.send.slowmotion:
+        e1fbd8f com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.VideoEditorSendActivity filter adf781c
+          Action: "oplus.intent.action.view.send.slowmotion"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      android.intent.action.GET_CONTENT:
+        ca3f538 com.oneplus.gallery/com.oplus.gallery.albumsetpage.selection.pictures.ui.SelectionActivity filter 20f5a76
+          Action: "android.intent.action.GET_CONTENT"
+          Category: "android.intent.category.OPENABLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "vnd.android.cursor.dir/image"
+          StaticType: "vnd.android.cursor.dir/video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      oplus.intent.action.view.videoeditor:
+        9677cf0 com.oneplus.gallery/com.oplus.gallery.videoeditorpage.video.app.EditorIntroActivity filter 56b4ee
+          Action: "oplus.intent.action.view.videoeditor"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      android.intent.action.SEND_MULTIPLE:
+        a026f98 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.ShareToCloudAlbumActivity filter 42d4bd6
+          Action: "android.intent.action.SEND_MULTIPLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      oplus.intent.action.SCREENSHOT_GALLERY_SHARE:
+        768b4ac com.oneplus.gallery/com.oplus.gallery.sharepage.ScreenShotShareActivity filter 7a98575
+          Action: "oplus.intent.action.SCREENSHOT_GALLERY_SHARE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      oplus.gallery.action.review:
+        28c0220 com.oneplus.gallery/com.oppo.gallery3d.app.Gallery2 filter d0359e
+          Action: "oplus.gallery.action.review"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "*"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      oplus.intent.action.GALLERY_SHARE:
+        d7536b9 com.oneplus.gallery/com.oplus.gallery.sharepage.GalleryShareActivity filter eecd25f
+          Action: "oplus.intent.action.GALLERY_SHARE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video/mp4"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      android.intent.action.ATTACH_DATA:
+        b5da877 com.oneplus.gallery/com.coloros.gallery3d.mainpage.selection.SetAsWallpaperActivity filter 33f2ce4
+          Action: "android.intent.action.ATTACH_DATA"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      com.oppo.gallery3d.video.view:
+        79c0652 com.oneplus.gallery/com.oppo.gallery3d.app.OppoPermissionGallery filter cc7dd23
+          Action: "com.oppo.gallery3d.video.view"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+Receiver Resolver Table:
+  Non-Data Actions:
+      com.heytap.usercenter.account_logout:
+        2644ed1 com.oneplus.gallery/com.oplus.gallery.framework.abilities.account.AccountManager$LoginReceiver filter b5f6d36
+          Action: "com.heytap.usercenter.account_logout"
+      com.usercenter.action.receiver.SUPPORT_LOGIN:
+        8ac2437 com.oneplus.gallery/com.oplus.accountsdk.service.old.heytap.broadcast.AcOldSupportLoginReceiver filter dde5da4
+          Action: "com.usercenter.action.receiver.SUPPORT_LOGIN"
+      androidx.profileinstaller.action.SAVE_PROFILE:
+        90e070d com.oneplus.gallery/androidx.profileinstaller.ProfileInstallReceiver filter c75b010
+          Action: "androidx.profileinstaller.action.SAVE_PROFILE"
+      oplus.intent.action.GALLERY_CLOUD_ORIGIN_DOWNLOAD_NOTIFICATION_TAP:
+        c02ec3f com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.CloudSyncDownloadNotificationClickReceiver filter 8f3f90c
+          Action: "oplus.intent.action.GALLERY_CLOUD_ORIGIN_DOWNLOAD_NOTIFICATION_TAP"
+      com.oplus.gallery.action.trigger.detect:
+        cc08599 com.oneplus.gallery/com.oplus.gallery.framework.abilities.scan.component.AlarmReceiver filter 403b05e
+          Action: "com.oplus.gallery.action.trigger.detect"
+      nearme.pay.response:
+        b3b736b com.oneplus.gallery/com.oplus.pay.opensdk.receiver.PaySdkReceiver filter 53ceec8
+          Action: "nearme.pay.response"
+      com.oplus.gallery.photoeditor.background_scan_manual_pending_action:
+        262cb61 com.oneplus.gallery/com.oplus.gallery.photoeditor.CancelScanReceiver filter c0e5686
+          Action: "com.oplus.gallery.photoeditor.background_scan_manual_pending_action"
+      coloros.intent.action.gallery3d.ALBUM_DATA_CHANGED:
+        21bdb47 com.oneplus.gallery/com.oplus.gallery.cloudsyncpage.AlbumDataChangedReceiver filter 2962f74
+          Action: "coloros.intent.action.gallery3d.ALBUM_DATA_CHANGED"
+          Action: "oplus.intent.action.gallery3d.ALBUM_DATA_CHANGED"
+      androidx.profileinstaller.action.INSTALL_PROFILE:
+        90e070d com.oneplus.gallery/androidx.profileinstaller.ProfileInstallReceiver filter 22d26c2
+          Action: "androidx.profileinstaller.action.INSTALL_PROFILE"
+      androidx.profileinstaller.action.SKIP_FILE:
+        90e070d com.oneplus.gallery/androidx.profileinstaller.ProfileInstallReceiver filter b14ccd3
+          Action: "androidx.profileinstaller.action.SKIP_FILE"
+      androidx.profileinstaller.action.BENCHMARK_OPERATION:
+        90e070d com.oneplus.gallery/androidx.profileinstaller.ProfileInstallReceiver filter 6210709
+          Action: "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+      com.oppo.daydreamvideo.ACTION_RESET_GALLERY:
+        e7b5e5 com.oneplus.gallery/com.oplus.gallery.photoeditor.editingvvm.sticker.receiver.ResetCustomStickerReceiver filter 3268ba
+          Action: "com.oppo.daydreamvideo.ACTION_RESET_GALLERY"
+      oplus.intent.action.gallery3d.ALBUM_DATA_CHANGED:
+        21bdb47 com.oneplus.gallery/com.oplus.gallery.cloudsyncpage.AlbumDataChangedReceiver filter 2962f74
+          Action: "coloros.intent.action.gallery3d.ALBUM_DATA_CHANGED"
+          Action: "oplus.intent.action.gallery3d.ALBUM_DATA_CHANGED"
+      oplus.intent.action.GALLERY_CLOUD_RELEASE_SPACE_NOTIFICATION_DELETE:
+        10ae255 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.ui.CloudSyncReleaseSpaceNotificationDeleteReceiver filter 556746a
+          Action: "oplus.intent.action.GALLERY_CLOUD_RELEASE_SPACE_NOTIFICATION_DELETE"
+      com.oplus.gallery.action.EXTERNAL_DEVICE_FLUID_CLOUD_STOP:
+        1440d5b com.oneplus.gallery/com.oplus.gallery.business_lib.helper.externaldevice.fluidcloud.ExternalDeviceFluidCloudActionReceiver filter 56d99f8
+          Action: "com.oplus.gallery.action.EXTERNAL_DEVICE_FLUID_CLOUD_STOP"
+      com.oplus.gallery.action.PUSH_NOTIFICATION_DELETE:
+        1b0e4e3 com.oneplus.gallery/com.oplus.gallery.framework.push.PushNotificationDeleteReceiver filter 8a0cee0
+          Action: "com.oplus.gallery.action.PUSH_NOTIFICATION_DELETE"
+      com.oppo.daydreamvideo.REQUEST_RESTORE_DATA:
+        41fbc9d com.oneplus.gallery/com.oplus.gallery.widgetpage.broadcast.SellModeBroadcastReceiver filter b695512
+          Action: "com.oppo.daydreamvideo.REQUEST_RESTORE_DATA"
+          Action: "com.oplus.daydreamvideo.REQUEST_RESTORE_DATA"
+      com.oplus.daydreamvideo.REQUEST_RESTORE_DATA:
+        41fbc9d com.oneplus.gallery/com.oplus.gallery.widgetpage.broadcast.SellModeBroadcastReceiver filter b695512
+          Action: "com.oppo.daydreamvideo.REQUEST_RESTORE_DATA"
+          Action: "com.oplus.daydreamvideo.REQUEST_RESTORE_DATA"
+
+Service Resolver Table:
+  Non-Data Actions:
+      com.heytap.cloud.action.SYNC_MODULE:
+        ee06fca com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.compatible.GallerySyncCompatible filter 7db553b permission heytap.permission.cloud.ACCESS_SYNC_SERVICE
+          Action: "com.heytap.cloud.action.SYNC_MODULE"
+          Category: "android.intent.category.default"
+        2fd7458 com.oneplus.gallery/com.oplus.gallery.framework.abilities.ocloudsync.compatible.GallerySyncAlbumCompatible filter 36d89b1 permission heytap.permission.cloud.ACCESS_SYNC_SERVICE
+          Action: "com.heytap.cloud.action.SYNC_MODULE"
+          Category: "android.intent.category.default"
+      com.oppo.gallery3d.sync.action.SyncOperate:
+        99d3d40 com.oneplus.gallery/com.oppo.gallery3d.sync.SyncGallery3dService filter 1cc479 permission oppo.permission.OPPO_COMPONENT_SAFE
+          Action: "com.oppo.gallery3d.sync.action.SyncOperate"
+      com.heytap.br.service:
+        6677d4 com.oneplus.gallery/com.oplus.gallery.phoneclonepage.br.GalleryIosBRPluginService filter 61bcd7d permission com.oplus.permission.safe.BACKUP
+          Action: "com.heytap.br.service"
+          Action: "com.coloros.br.service"
+          Action: "com.oplus.br.service"
+          Category: "android.intent.category.default"
+        e20c472 com.oneplus.gallery/com.oplus.gallery.phoneclonepage.br.GallerySysDataBRPluginService filter 1fa90c3 permission oppo.permission.OPPO_COMPONENT_SAFE
+          Action: "com.heytap.br.service"
+          Action: "com.coloros.br.service"
+          Action: "com.oplus.br.service"
+          Category: "android.intent.category.default"
+      android.app.appfunctions.AppFunctionService:
+        57dbe96 com.oneplus.gallery/androidx.appfunctions.service.PlatformAppFunctionService filter 4a00a17 permission android.permission.BIND_APP_FUNCTION_SERVICE
+          Action: "android.app.appfunctions.AppFunctionService"
+        17e04 com.oneplus.gallery/androidx.appfunctions.service.ExtensionAppFunctionService filter 200fed permission android.permission.BIND_APP_FUNCTION_SERVICE
+          Action: "android.app.appfunctions.AppFunctionService"
+      com.coloros.br.service:
+        6677d4 com.oneplus.gallery/com.oplus.gallery.phoneclonepage.br.GalleryIosBRPluginService filter 61bcd7d permission com.oplus.permission.safe.BACKUP
+          Action: "com.heytap.br.service"
+          Action: "com.coloros.br.service"
+          Action: "com.oplus.br.service"
+          Category: "android.intent.category.default"
+        e20c472 com.oneplus.gallery/com.oplus.gallery.phoneclonepage.br.GallerySysDataBRPluginService filter 1fa90c3 permission oppo.permission.OPPO_COMPONENT_SAFE
+          Action: "com.heytap.br.service"
+          Action: "com.coloros.br.service"
+          Action: "com.oplus.br.service"
+          Category: "android.intent.category.default"
+      com.heytap.mcs.action.RECEIVE_MCS_MESSAGE:
+        eb2b5be com.oneplus.gallery/com.oplus.gallery.framework.push.GalleryDataMessageCallbackService filter 46b761f permission com.heytap.mcs.permission.SEND_PUSH_MESSAGE
+          Action: "com.heytap.mcs.action.RECEIVE_MCS_MESSAGE"
+          Action: "com.heytap.msp.push.RECEIVE_MCS_MESSAGE"
+      com.heytap.cloudkit.libsync.service:
+        ab8ed6c com.oneplus.gallery/com.heytap.cloudkit.libsync.service.CloudSyncService filter 69c2f35
+          Action: "com.heytap.cloudkit.libsync.service"
+          Category: "android.intent.category.DEFAULT"
+      com.heytap.msp.push.RECEIVE_MCS_MESSAGE:
+        eb2b5be com.oneplus.gallery/com.oplus.gallery.framework.push.GalleryDataMessageCallbackService filter 46b761f permission com.heytap.mcs.permission.SEND_PUSH_MESSAGE
+          Action: "com.heytap.mcs.action.RECEIVE_MCS_MESSAGE"
+          Action: "com.heytap.msp.push.RECEIVE_MCS_MESSAGE"
+      com.oplus.br.service:
+        43b8fe6 com.oneplus.gallery/com.oplus.gallery.phoneclonepage.br.GalleryBRPluginService filter 5188927 permission oppo.permission.OPPO_COMPONENT_SAFE
+          Action: "com.oplus.br.service"
+        6677d4 com.oneplus.gallery/com.oplus.gallery.phoneclonepage.br.GalleryIosBRPluginService filter 61bcd7d permission com.oplus.permission.safe.BACKUP
+          Action: "com.heytap.br.service"
+          Action: "com.coloros.br.service"
+          Action: "com.oplus.br.service"
+          Category: "android.intent.category.default"
+        e20c472 com.oneplus.gallery/com.oplus.gallery.phoneclonepage.br.GallerySysDataBRPluginService filter 1fa90c3 permission oppo.permission.OPPO_COMPONENT_SAFE
+          Action: "com.heytap.br.service"
+          Action: "com.coloros.br.service"
+          Action: "com.oplus.br.service"
+          Category: "android.intent.category.default"
+      com.coloros.gallery3d.photopicker.GALLERY_KEEP_ALIVE:
+        a777128 com.oneplus.gallery/com.oplus.gallery.openabilitypage.photopicker.GalleryKeepAliveService filter 6458e41 permission com.oplus.gallery.openabilitypage.permission.GALLERY_KEEP_ALIVE_SERVICE
+          Action: "com.coloros.gallery3d.photopicker.GALLERY_KEEP_ALIVE"
+          Category: "android.intent.category.DEFAULT"
+
+Provider Resolver Table:
+  Non-Data Actions:
+      android.appcard.action.APPCARD_UPDATE:
+        d2ccc1a com.oneplus.gallery/com.oplus.gallery.widgetlib.provider.GalleryCardWidgetProvider filter 85f034b
+          Action: "android.appcard.action.APPCARD_UPDATE"
+      com.oplus.seedling.action.SEEDLING_CARD:
+        62aed0e com.oneplus.gallery/com.oplus.gallery.photoeditor.editingvvm.airetouch.card.AiRetouchSeedlingCardProvider filter b55632f
+          Action: "com.oplus.seedling.action.SEEDLING_CARD"
+      android.content.action.SEARCH_INDEXABLES_PROVIDER:
+        cedbd3c com.oneplus.gallery/com.oplus.gallery.settingpage.GallerySearchIndexablesProvider filter 94a0ac5
+          Action: "android.content.action.SEARCH_INDEXABLES_PROVIDER"
+
+Preferred Activities User 0:
+  Full MIME Types:
+      video/*:
+        590ce25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery
+         mMatch=0x600000 mAlways=false
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      image/*:
+        d364333 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery
+         mMatch=0x600000 mAlways=false
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  Wild MIME Types:
+      image:
+        d364333 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery
+         mMatch=0x600000 mAlways=false
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      video:
+        590ce25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery
+         mMatch=0x600000 mAlways=false
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  MIME Typed Actions:
+      android.intent.action.VIEW:
+        590ce25 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery
+         mMatch=0x600000 mAlways=false
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "video"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        d364333 com.oneplus.gallery/com.oppo.gallery3d.app.ViewGallery
+         mMatch=0x600000 mAlways=false
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+Domain verification status:
+
+Permissions:
+  Permission [com.coloros.gallery3d.permission.READ_NAS_BACKUP_SWITCH] (cdf5175):
+    sourcePackage=com.oneplus.gallery
+    uid=10201 gids=[] type=0 prot=normal
+    perm=PermissionInfo{b65850a com.coloros.gallery3d.permission.READ_NAS_BACKUP_SWITCH}
+    flags=0x0
+
+Permissions:
+  Permission [com.oppo.gallery3d.MultiProcessSharePreferenceProvider.permission.read] (87ee17b):
+    sourcePackage=com.oneplus.gallery
+    uid=10201 gids=[] type=0 prot=signature|privileged
+    perm=PermissionInfo{6dbab98 com.oppo.gallery3d.MultiProcessSharePreferenceProvider.permission.read}
+    flags=0x0
+
+Permissions:
+  Permission [com.oplus.gallery.openabilitypage.permission.GALLERY_KEEP_ALIVE_SERVICE] (9608ff1):
+    sourcePackage=com.oneplus.gallery
+    uid=10201 gids=[] type=0 prot=signature|privileged
+    perm=PermissionInfo{f5ee7d6 com.oplus.gallery.openabilitypage.permission.GALLERY_KEEP_ALIVE_SERVICE}
+    flags=0x0
+
+Permissions:
+  Permission [com.oppo.gallery3d.self.component.safe.permission] (b901a57):
+    sourcePackage=com.oneplus.gallery
+    uid=10201 gids=[] type=0 prot=signature|privileged
+    perm=PermissionInfo{aabe944 com.oppo.gallery3d.self.component.safe.permission}
+    flags=0x0
+
+Permissions:
+  Permission [com.oplus.gallery.MultiProcessSharePreferenceProvider.permission.write] (add3a2d):
+    sourcePackage=com.oneplus.gallery
+    uid=10201 gids=[] type=0 prot=signature|privileged
+    perm=PermissionInfo{3b9ab62 com.oplus.gallery.MultiProcessSharePreferenceProvider.permission.write}
+    flags=0x0
+
+Permissions:
+  Permission [com.oneplus.gallery.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION] (81204f3):
+    sourcePackage=com.oneplus.gallery
+    uid=10201 gids=[] type=0 prot=signature
+    perm=PermissionInfo{42055b0 com.oneplus.gallery.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION}
+    flags=0x0
+
+Permissions:
+  Permission [com.oppo.gallery3d.MultiProcessSharePreferenceProvider.permission.write] (2004c29):
+    sourcePackage=com.oneplus.gallery
+    uid=10201 gids=[] type=0 prot=signature|privileged
+    perm=PermissionInfo{20b1bae com.oppo.gallery3d.MultiProcessSharePreferenceProvider.permission.write}
+    flags=0x0
+
+Permissions:
+  Permission [com.oplus.gallery.MultiProcessSharePreferenceProvider.permission.read] (7bdfd4f):
+    sourcePackage=com.oneplus.gallery
+    uid=10201 gids=[] type=0 prot=signature|privileged
+    perm=PermissionInfo{92d1cdc com.oplus.gallery.MultiProcessSharePreferenceProvider.permission.read}
+    flags=0x0
+
+Registered ContentProviders:
+  com.oneplus.gallery/com.oplus.nearx.track.internal.storage.data.EventContentProvider:
+    Provider{52881e5 com.oneplus.gallery/com.oplus.nearx.track.internal.storage.data.EventContentProvider}
+  com.oneplus.gallery/com.oplus.gallery.openabilitypage.ExternalAlbumsProvider:
+    Provider{5f144ba com.oneplus.gallery/com.oplus.gallery.openabilitypage.ExternalAlbumsProvider}
+  com.oneplus.gallery/com.oplus.pantanal.seedling.file.provider.FileShareProvider:
+    Provider{c871f6b com.oneplus.gallery/com.oplus.pantanal.seedling.file.provider.FileShareProvider}
+  com.oneplus.gallery/com.oplus.gallery.settingpage.SettingVisibilityProvider:
+    Provider{8dd2ac8 com.oneplus.gallery/com.oplus.gallery.settingpage.SettingVisibilityProvider}
+  com.oneplus.gallery/com.oplus.gallery.foundation.fileaccess.GalleryFileProvider:
+    Provider{7e45761 com.oneplus.gallery/com.oplus.gallery.foundation.fileaccess.GalleryFileProvider}
+  com.oneplus.gallery/com.heytap.log.kit.file.LogFileProvider:
+    Provider{4def286 com.oneplus.gallery/com.heytap.log.kit.file.LogFileProvider}
+  com.oneplus.gallery/com.oplus.gallery.widgetlib.provider.GalleryQuickAppCardProvider:
+    Provider{a764747 com.oneplus.gallery/com.oplus.gallery.widgetlib.provider.GalleryQuickAppCardProvider}
+  com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.ConfigProvider:
+    Provider{5fe2b74 com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.ConfigProvider}
+  com.oneplus.gallery/com.oplus.nearx.track.internal.storage.db.app.track.dao.TrackEventProvider:
+    Provider{e2e089d com.oneplus.gallery/com.oplus.nearx.track.internal.storage.db.app.track.dao.TrackEventProvider}
+  com.oneplus.gallery/com.oplus.epona.internal.EponaProvider:
+    Provider{6a7b112 com.oneplus.gallery/com.oplus.epona.internal.EponaProvider}
+  com.oneplus.gallery/com.heytap.log.kit.server.HLogSdkProvider:
+    Provider{34610e3 com.oneplus.gallery/com.heytap.log.kit.server.HLogSdkProvider}
+  com.oneplus.gallery/com.heytap.cloudkit.libcommon.provider.CloudAcrossProcDataProvider:
+    Provider{8c8ae0 com.oneplus.gallery/com.heytap.cloudkit.libcommon.provider.CloudAcrossProcDataProvider}
+  com.oneplus.gallery/com.oplus.gallery.searchpage.provider.SearchSuggestionProvider:
+    Provider{7679199 com.oneplus.gallery/com.oplus.gallery.searchpage.provider.SearchSuggestionProvider}
+  com.oneplus.gallery/com.oplus.gallery.framework.abilities.cloudsync.nas.provider.NasBackupSwitchProvider:
+    Provider{acbcc5e com.oneplus.gallery/com.oplus.gallery.framework.abilities.cloudsync.nas.provider.NasBackupSwitchProvider}
+  com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.WatermarkMasterProvider:
+    Provider{fbed83f com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.WatermarkMasterProvider}
+  com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.CacheProvider:
+    Provider{9df750c com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.CacheProvider}
+  com.oneplus.gallery/com.oplus.nearx.track.internal.storage.db.app.balance.dao.BalanceEventProvider:
+    Provider{d16ae55 com.oneplus.gallery/com.oplus.nearx.track.internal.storage.db.app.balance.dao.BalanceEventProvider}
+  com.oneplus.gallery/com.andes.crypto.internal.CryptoKitInitProvider:
+    Provider{684506a com.oneplus.gallery/com.andes.crypto.internal.CryptoKitInitProvider}
+  com.oneplus.gallery/com.oplus.gallery.basebiz.provider.ColorMultiProcessSpProvider:
+    Provider{2d2b95b com.oneplus.gallery/com.oplus.gallery.basebiz.provider.ColorMultiProcessSpProvider}
+  com.oneplus.gallery/com.oplus.nearx.track.internal.storage.sp.MultiProcessSharedPreferencesProvider:
+    Provider{f94d5f8 com.oneplus.gallery/com.oplus.nearx.track.internal.storage.sp.MultiProcessSharedPreferencesProvider}
+  com.oneplus.gallery/com.oplus.gallery.business_lib.model.data.memories.MemoriesProvider:
+    Provider{160dad1 com.oneplus.gallery/com.oplus.gallery.business_lib.model.data.memories.MemoriesProvider}
+  com.oneplus.gallery/com.oplus.pantaconnect.sdk.SdkInitProvider:
+    Provider{78f0936 com.oneplus.gallery/com.oplus.pantaconnect.sdk.SdkInitProvider}
+  com.oneplus.gallery/com.oplus.tingle.ipc.internal.TingleProvider:
+    Provider{2799037 com.oneplus.gallery/com.oplus.tingle.ipc.internal.TingleProvider}
+  com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.CloudProvider:
+    Provider{93d59a4 com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.CloudProvider}
+  com.oneplus.gallery/com.oplus.gallery.openabilitypage.SmartOpenProvider:
+    Provider{947530d com.oneplus.gallery/com.oplus.gallery.openabilitypage.SmartOpenProvider}
+  com.oneplus.gallery/com.oplus.nearx.track.internal.storage.db.common.dao.TrackCommonProvider:
+    Provider{7ba82c2 com.oneplus.gallery/com.oplus.nearx.track.internal.storage.db.common.dao.TrackCommonProvider}
+  com.oneplus.gallery/com.client.platform.opensdk.pay.AtlasPayFileProvider:
+    Provider{24cf8d3 com.oneplus.gallery/com.client.platform.opensdk.pay.AtlasPayFileProvider}
+  com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.GalleryProvider:
+    Provider{4c86c10 com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.GalleryProvider}
+  com.oneplus.gallery/com.oplus.gallery.basebiz.provider.MultiProcessSpProvider:
+    Provider{ea31309 com.oneplus.gallery/com.oplus.gallery.basebiz.provider.MultiProcessSpProvider}
+  com.oneplus.gallery/com.heytap.epona.internal.EponaProvider:
+    Provider{d32090e com.oneplus.gallery/com.heytap.epona.internal.EponaProvider}
+  com.oneplus.gallery/com.oplus.gallery.foundation.util.multiprocess.CrossProcessFileProvider:
+    Provider{be44f2f com.oneplus.gallery/com.oplus.gallery.foundation.util.multiprocess.CrossProcessFileProvider}
+  com.oneplus.gallery/com.oplus.gallery.widgetlib.provider.GalleryCardWidgetProvider:
+    Provider{d2ccc1a com.oneplus.gallery/com.oplus.gallery.widgetlib.provider.GalleryCardWidgetProvider}
+  com.oneplus.gallery/com.oplus.gallery.openabilitypage.ExternalColorosAlbumsProvider:
+    Provider{db0393c com.oneplus.gallery/com.oplus.gallery.openabilitypage.ExternalColorosAlbumsProvider}
+  com.oneplus.gallery/com.oplus.gallery.openabilitypage.GalleryOpenProvider:
+    Provider{5e0d6c5 com.oneplus.gallery/com.oplus.gallery.openabilitypage.GalleryOpenProvider}
+  com.oneplus.gallery/com.oplus.dmp.sdk.analyzer.DictFileProvider:
+    Provider{389a81a com.oneplus.gallery/com.oplus.dmp.sdk.analyzer.DictFileProvider}
+  com.oneplus.gallery/com.oplus.gallery.settingpage.GallerySearchIndexablesProvider:
+    Provider{cedbd3c com.oneplus.gallery/com.oplus.gallery.settingpage.GallerySearchIndexablesProvider}
+  com.oneplus.gallery/com.oplus.gallery.photoeditor.editingvvm.airetouch.card.AiRetouchSeedlingCardProvider:
+    Provider{62aed0e com.oneplus.gallery/com.oplus.gallery.photoeditor.editingvvm.airetouch.card.AiRetouchSeedlingCardProvider}
+  com.oneplus.gallery/androidx.startup.InitializationProvider:
+    Provider{f0af4b com.oneplus.gallery/androidx.startup.InitializationProvider}
+
+ContentProvider Authorities:
+  [com.oplus.gallery.settingpage.gallerysearch]:
+    Provider{cedbd3c com.oneplus.gallery/com.oplus.gallery.settingpage.GallerySearchIndexablesProvider}
+      applicationInfo=ApplicationInfo{ae5ad28 com.oneplus.gallery}
+  [com.oppo.gallery3d.open.provider]:
+    Provider{5e0d6c5 com.oneplus.gallery/com.oplus.gallery.openabilitypage.GalleryOpenProvider}
+      applicationInfo=ApplicationInfo{37d1a41 com.oneplus.gallery}
+  [com.oneplus.gallery.EventContentProvider]:
+    Provider{52881e5 com.oneplus.gallery/com.oplus.nearx.track.internal.storage.data.EventContentProvider}
+      applicationInfo=ApplicationInfo{98a2be6 com.oneplus.gallery}
+  [com.oneplus.gallery.androidx-startup]:
+    Provider{f0af4b com.oneplus.gallery/androidx.startup.InitializationProvider}
+      applicationInfo=ApplicationInfo{318f527 com.oneplus.gallery}
+  [com.oneplus.gallery.Track.BalanceEventProvider]:
+    Provider{d16ae55 com.oneplus.gallery/com.oplus.nearx.track.internal.storage.db.app.balance.dao.BalanceEventProvider}
+      applicationInfo=ApplicationInfo{f7c73d4 com.oneplus.gallery}
+  [com.oneplus.gallery.Track.MultiProcessSharedPreferencesProvider]:
+    Provider{f94d5f8 com.oneplus.gallery/com.oplus.nearx.track.internal.storage.sp.MultiProcessSharedPreferencesProvider}
+      applicationInfo=ApplicationInfo{d40197d com.oneplus.gallery}
+  [com.open.gallery.smart.provider]:
+    Provider{947530d com.oneplus.gallery/com.oplus.gallery.openabilitypage.SmartOpenProvider}
+      applicationInfo=ApplicationInfo{fbd2072 com.oneplus.gallery}
+  [com.oneplus.gallery.inner.init]:
+    Provider{78f0936 com.oneplus.gallery/com.oplus.pantaconnect.sdk.SdkInitProvider}
+      applicationInfo=ApplicationInfo{d95bcc3 com.oneplus.gallery}
+  [com.oneplus.gallery.cryptokit_init]:
+    Provider{684506a com.oneplus.gallery/com.andes.crypto.internal.CryptoKitInitProvider}
+      applicationInfo=ApplicationInfo{a16f940 com.oneplus.gallery}
+  [com.oplus.gallery.multiprocess.sharepreference]:
+    Provider{ea31309 com.oneplus.gallery/com.oplus.gallery.basebiz.provider.MultiProcessSpProvider}
+      applicationInfo=ApplicationInfo{339d079 com.oneplus.gallery}
+  [com.oppo.gallery3d.memoriesprovider]:
+    Provider{160dad1 com.oneplus.gallery/com.oplus.gallery.business_lib.model.data.memories.MemoriesProvider}
+      applicationInfo=ApplicationInfo{3b8d1be com.oneplus.gallery}
+  [com.oplus.gallery.database.provider.gallery]:
+    Provider{4c86c10 com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.GalleryProvider}
+      applicationInfo=ApplicationInfo{c8d621f com.oneplus.gallery}
+  [com.coloros.gallery3d.nas.backup]:
+    Provider{acbcc5e com.oneplus.gallery/com.oplus.gallery.framework.abilities.cloudsync.nas.provider.NasBackupSwitchProvider}
+      applicationInfo=ApplicationInfo{f12696c com.oneplus.gallery}
+  [com.oplus.gallery.quick.app.card]:
+    Provider{a764747 com.oneplus.gallery/com.oplus.gallery.widgetlib.provider.GalleryQuickAppCardProvider}
+      applicationInfo=ApplicationInfo{c7dfb35 com.oneplus.gallery}
+  [com.oplus.gallery.FileProvider]:
+    Provider{7e45761 com.oneplus.gallery/com.oplus.gallery.foundation.fileaccess.GalleryFileProvider}
+      applicationInfo=ApplicationInfo{42c4bca com.oneplus.gallery}
+  [com.oplus.gallery.database.provider.cache]:
+    Provider{9df750c com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.CacheProvider}
+      applicationInfo=ApplicationInfo{e30013b com.oneplus.gallery}
+  [com.oplus.gallery.database.provider.cloud]:
+    Provider{93d59a4 com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.CloudProvider}
+      applicationInfo=ApplicationInfo{972b058 com.oneplus.gallery}
+  [com.oplus.gallery.albumsprovider]:
+    Provider{5f144ba com.oneplus.gallery/com.oplus.gallery.openabilitypage.ExternalAlbumsProvider}
+      applicationInfo=ApplicationInfo{3a015b1 com.oneplus.gallery}
+  [com.oneplus.gallery.FileShareProvider]:
+    Provider{c871f6b com.oneplus.gallery/com.oplus.pantanal.seedling.file.provider.FileShareProvider}
+      applicationInfo=ApplicationInfo{9ab5a96 com.oneplus.gallery}
+  [com.oppo.gallery3d.multiprocess.sharepreference]:
+    Provider{2d2b95b com.oneplus.gallery/com.oplus.gallery.basebiz.provider.ColorMultiProcessSpProvider}
+      applicationInfo=ApplicationInfo{9937617 com.oneplus.gallery}
+  [com.oneplus.gallery.Track.TrackEventProvider]:
+    Provider{e2e089d com.oneplus.gallery/com.oplus.nearx.track.internal.storage.db.app.track.dao.TrackEventProvider}
+      applicationInfo=ApplicationInfo{e8e7a04 com.oneplus.gallery}
+  [com.oneplus.gallery.hlog.FILEPROVIDER]:
+    Provider{4def286 com.oneplus.gallery/com.heytap.log.kit.file.LogFileProvider}
+      applicationInfo=ApplicationInfo{eef5bed com.oneplus.gallery}
+  [com.oplus.gallery.widget]:
+    Provider{d2ccc1a com.oneplus.gallery/com.oplus.gallery.widgetlib.provider.GalleryCardWidgetProvider}
+      applicationInfo=ApplicationInfo{3a8a22 com.oneplus.gallery}
+  [com.oppo.gallery3d.albumsprovider]:
+    Provider{db0393c com.oneplus.gallery/com.oplus.gallery.openabilitypage.ExternalColorosAlbumsProvider}
+      applicationInfo=ApplicationInfo{74f5cb3 com.oneplus.gallery}
+  [com.oplus.gallery.searchpage.provider.searchsuggestionprovider]:
+    Provider{7679199 com.oneplus.gallery/com.oplus.gallery.searchpage.provider.SearchSuggestionProvider}
+      applicationInfo=ApplicationInfo{7b3270 com.oneplus.gallery}
+  [com.oneplus.gallery.Track.TrackCommonProvider]:
+    Provider{7ba82c2 com.oneplus.gallery/com.oplus.nearx.track.internal.storage.db.common.dao.TrackCommonProvider}
+      applicationInfo=ApplicationInfo{72c9e9 com.oneplus.gallery}
+  [com.oplus.gallery.photoeditor.seedling.AiRetouchSeedlingCardProvider]:
+    Provider{62aed0e com.oneplus.gallery/com.oplus.gallery.photoeditor.editingvvm.airetouch.card.AiRetouchSeedlingCardProvider}
+      applicationInfo=ApplicationInfo{d9b266e com.oneplus.gallery}
+  [com.oneplus.gallery.hlog.HLOG_SDK_PROVIDER]:
+    Provider{34610e3 com.oneplus.gallery/com.heytap.log.kit.server.HLogSdkProvider}
+      applicationInfo=ApplicationInfo{7d9110f com.oneplus.gallery}
+  [com.oneplus.gallery.fileProvider]:
+    Provider{24cf8d3 com.oneplus.gallery/com.client.platform.opensdk.pay.AtlasPayFileProvider}
+      applicationInfo=ApplicationInfo{b39059c com.oneplus.gallery}
+  [com.oneplus.gallery.tingle]:
+    Provider{2799037 com.oneplus.gallery/com.oplus.tingle.ipc.internal.TingleProvider}
+      applicationInfo=ApplicationInfo{9a51ba5 com.oneplus.gallery}
+  [com.oplus.gallery.database.provider.watermark_master]:
+    Provider{fbed83f com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.WatermarkMasterProvider}
+      applicationInfo=ApplicationInfo{573b7a com.oneplus.gallery}
+  [com.oneplus.gallery.custom.DictProvider]:
+    Provider{389a81a com.oneplus.gallery/com.oplus.dmp.sdk.analyzer.DictFileProvider}
+      applicationInfo=ApplicationInfo{39faf2b com.oneplus.gallery}
+  [com.oneplus.gallery.epona]:
+    Provider{d32090e com.oneplus.gallery/com.heytap.epona.internal.EponaProvider}
+      applicationInfo=ApplicationInfo{89edf88 com.oneplus.gallery}
+  [com.oneplus.gallery.CloudAcrossProcDataProvider]:
+    Provider{8c8ae0 com.oneplus.gallery/com.heytap.cloudkit.libcommon.provider.CloudAcrossProcDataProvider}
+      applicationInfo=ApplicationInfo{ef0cd21 com.oneplus.gallery}
+  [com.oplus.gallery.database.provider.config]:
+    Provider{5fe2b74 com.oneplus.gallery/com.oplus.gallery.foundation.database.provider.ConfigProvider}
+      applicationInfo=ApplicationInfo{38d9546 com.oneplus.gallery}
+  [com.oplus.gallery.settingvisibility]:
+    Provider{8dd2ac8 com.oneplus.gallery/com.oplus.gallery.settingpage.SettingVisibilityProvider}
+      applicationInfo=ApplicationInfo{e81307 com.oneplus.gallery}
+  [com.oplus.gallery.foundation.util.multiprocess.CrossProcessFileProvider]:
+    Provider{be44f2f com.oneplus.gallery/com.oplus.gallery.foundation.util.multiprocess.CrossProcessFileProvider}
+      applicationInfo=ApplicationInfo{7066c34 com.oneplus.gallery}
+  [com.oneplus.gallery.oplus.epona]:
+    Provider{6a7b112 com.oneplus.gallery/com.oplus.epona.internal.EponaProvider}
+      applicationInfo=ApplicationInfo{6ec1a5d com.oneplus.gallery}
+
+Key Set Manager:
+  [com.oneplus.gallery]
+      Signing KeySets: 37
+
+Packages:
+  Package [com.oneplus.gallery] (37dbfd2):
+    appId=10201
+    pccId=-1
+    pkg=Package{b68d8a3 com.oneplus.gallery}
+    codePath=/product/priv-app/OppoGallery2
+    resourcePath=/product/priv-app/OppoGallery2
+    legacyNativeLibraryDir=/product/priv-app/OppoGallery2/lib
+    extractNativeLibs=true
+    primaryCpuAbi=arm64-v8a
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=170100660 minSdk=34 targetSdk=36
+    minExtensionVersions=[]
+    versionName=17.10.66
+    hiddenApiEnforcementPolicy=2
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=3
+    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP KILL_AFTER_RESTORE LARGE_HEAP ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_REQUEST_LEGACY_EXTERNAL_STORAGE HAS_DOMAIN_URLS PARTIALLY_DIRECT_BOOT_AWARE PRIVILEGED PRODUCT PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=true
+    pageSizeCompat=0
+    queriesPackages=[com.oneplus.camera, com.oneplus.oshare, com.oneplus.gallery.pmres, com.coloros.filemanager, com.coloros.ocs.opencapabilityservice, com.oplus.ocs, com.coloros.baseocrscanner, com.nearme.atlas, com.finshell.atlas, com.oplus.pay, com.coloros.oshare, com.coloros.phonemanager, com.oplus.phonemanager, com.coloros.wirelesssettings, com.oplus.wirelesssettings, com.oplus.securitypermission, com.coloros.securitypermission, com.oplus.videoeditor, com.coloros.videoeditor, com.oplus.encryption, com.coloros.encryption, com.oplus.sau, com.coloros.sau, com.coloros.ocrservice, com.heytap.market, com.coloros.note, com.coloros.screenshot, com.oplus.screenshot, com.oplus.camera, com.coloros.camera, com.os.docvault, com.oplus.wallpapers, com.coloros.wallpapers, com.android.dlna.service, com.tencent.docs, cn.wps.moffice.lite, cn.wps.moffice_eng, com.oplus.aiunit, com.oplus.services, com.oplus.translate, com.coloros.translate, com.heytap.yoli, com.coloros.video, com.oplus.aipaint, com.coloros.backuprestore, com.oneplus.backuprestore, com.oplus.synergy, com.heytap.synergy, com.oplus.padconnect, com.nearme.romupdate, com.oplus.romupdate, andes.oplus.documentsreader, com.oplus.dmp, com.oplus.cast, com.heytap.health, com.android.photopicker, com.coloros.ocrscanner, com.heytap.accessory, com.coloros.colordirectservice, com.google.android.documentsui, com.android.documentsui, com.coloros.directui, com.coloros.translate.engine, com.coloros.gallery3d, com.oneplus.gallery, com.oneplus.note, com.android.settings, com.oplus.aimemory, com.oplus.aipaper, com.coloros.calendar, com.oplus.calendar, com.google.android.calendar, com.oplus.linker, com.oplus.aiwidgets, com.coloros.assistantscreen, com.oplus.metis, com.oplus.pantanal.ums, com.oplus.utrace.agent, com.example.gallerysearch, com.heytap.cloud, com.google.android.apps.maps, com.oplus.travelengine, com.oplus.ocar, com.heytap.openid, com.oplus.stdid, com.oppo.daydreamvideo, com.oplus.sysaccount, com.oneplus.sysaccount, com.oplus.account, com.heytap.usercenter, com.heytap.vip, com.oppo.usercenter, com.oneplus.account, com.oplus.vip, com.oppo.service.account, com.oplus.framework.network.drs, com.google.android.apps.photos, com.oplus.stdsp, com.heytap.htms, com.heytap.mcs]
+    queriesIntents=[Intent { act=android.intent.action.SEND cat=[android.intent.category.DEFAULT] dat=content://*/... typ=image/* }, Intent { act=android.intent.action.SEND_MULTIPLE cat=[android.intent.category.DEFAULT] dat=content://*/... typ=image/* }, Intent { act=android.intent.action.SEND cat=[android.intent.category.DEFAULT] dat=content://*/... typ=video/* }, Intent { act=android.intent.action.SEND_MULTIPLE cat=[android.intent.category.DEFAULT] dat=content://*/... typ=video/* }, Intent { act=android.settings.APPLICATION_DETAILS_SETTINGS }, Intent { act=com.oplus.bootreg.activity.statementpage }, Intent { act=com.coloros.bootreg.activity.statementpage }, Intent { act=android.intent.action.DIAL dat=tel:xx }, Intent { act=android.intent.action.SENDTO dat=sms:xx }, Intent { act=android.intent.action.SENDTO dat=mailto:xx }, Intent { act=oppo.intent.action.INSERT_OR_EDIT_IN_MMS dat=content://*/... typ=vnd.android.cursor.item/contact }, Intent { act=oplus.intent.action.INSERT_OR_EDIT_IN_MMS dat=content://*/... typ=vnd.android.cursor.item/contact }, Intent { act=android.intent.action.VIEW dat=http*:/... }, Intent { act=android.intent.action.INSERT dat=content://*/... typ=vnd.android.cursor.dir/bookmark }, Intent { act=com.oplus.ipemanager.action.pencil_setting_from_notes }, Intent { act=com.oplus.synergy.action.bind }, Intent { act=com.oplus.interconnect.action.BROKER }, Intent { act=com.oplus.interconnect.action.HOST_SERVICE }, Intent { act=com.oplus.synergy.service.command }, Intent { act=com.oplus.ocar.action.CAR_FILE_SHARE_SYNERGY }]
+    scannedAsStoppedSystemApp=true
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    usesOptionalLibraries:
+      libneuron_runtime.7.so
+      libneuron_runtime.5.so
+      libneuron_runtime.6.so
+      libneuron_runtime.8.so
+      libneuron_runtime.9.so
+      libneuron_runtime.10.so
+      androidx.window.extensions
+      androidx.window.sidecar
+      com.oplus.camera.unit.sdk
+      com.android.extensions.appfunctions
+      vendor-oplus-hardware-cryptoeng-V1.0
+      org.apache.http.legacy
+      libcdsprpc.so
+    usesNativeLibraries:
+      libOpenCL.so
+    usesOptionalNativeLibraries:
+      libneuron_runtime.8.so
+      libcdsprpc.so
+      libneuron_adapter.so
+      libneuron_adapter_mgvi.so
+      /odm/lib64/aiboost/libaiboost.so
+      /odm/lib64/aiboost/libaiboost_qnn_external_delegate.so
+      /odm/lib64/aiboost/libQnnHtp.so
+      /odm/lib64/aiboost/libQnnHtpPrepare.so
+      /odm/lib64/aiboost/libQnnHtpV75Stub.so
+      /odm/lib64/aiboost/libQnnSystem.so
+      /odm/lib64/aiboost/libtransformer_lite.so
+      /odm/lib64/Skel_signed/aiboost/libQnnHtpV75Skel.so
+      /odm/lib64/aiboost/Skel_unsigned/libQnnHtpV75Skel.so
+    usesLibraryFiles:
+      /system_ext/framework/androidx.window.extensions.jar
+      /system_ext/framework/androidx.window.sidecar.jar
+      /product/framework/com.oplus.camera.unit.sdk.jar
+      /system_ext/framework/com.android.extensions.appfunctions.jar
+      /system/system_ext/framework/vendor.oplus.hardware.cryptoeng-V1.0-java.jar
+      /system/framework/org.apache.http.legacy.jar
+      libcdsprpc.so
+      libOpenCL.so
+    timeStamp=2026-10-30 18:34:16
+    lastUpdateTime=1973-04-08 01:20:50
+    installerPackageName=null
+    installerPackageUid=-1
+    initiatingPackageName=null
+    originatingPackageName=null
+    packageSource=0
+    appMetadataFilePath=null
+    appMetadataSource=0
+    signatures=PackageSignatures{eb817a0 version:3, signatures:[2c6d11bc], past signatures:[29d29e61 flags: 17, 2c6d11bc flags: 17]}
+    oplusSignaturesInfoPlus=[com.oneplus.gallery] Fingerprint:5128BAC2681E90BD006D685CC021C7254F693536B1BEDEBD4276D6205E743D17 SignatureAlgorithm:SHA256withRSA SignType:oneplus_releasekey_sha256
+    allowArchive=true
+    installPermissionsFixed=false
+    pkgFlags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP KILL_AFTER_RESTORE LARGE_HEAP ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_REQUEST_LEGACY_EXTERNAL_STORAGE HAS_DOMAIN_URLS PARTIALLY_DIRECT_BOOT_AWARE PRIVILEGED PRODUCT PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    apexModuleName=null
+    declared permissions:
+      com.oplus.gallery.openabilitypage.permission.GALLERY_KEEP_ALIVE_SERVICE: prot=signature|privileged
+      com.coloros.gallery3d.permission.READ_NAS_BACKUP_SWITCH: prot=normal
+      com.oppo.gallery3d.self.component.safe.permission: prot=signature|privileged
+      com.oppo.gallery3d.MultiProcessSharePreferenceProvider.permission.read: prot=signature|privileged
+      com.oppo.gallery3d.MultiProcessSharePreferenceProvider.permission.write: prot=signature|privileged
+      com.oplus.gallery.MultiProcessSharePreferenceProvider.permission.read: prot=signature|privileged
+      com.oplus.gallery.MultiProcessSharePreferenceProvider.permission.write: prot=signature|privileged
+      com.oneplus.gallery.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: prot=signature
+    requested permissions:
+      android.permission.WRITE_SETTINGS
+      com.oplus.permission.safe.AI_APP
+      com.oppo.gallery3d.MultiProcessSharePreferenceProvider.permission.read
+      android.permission.READ_CALENDAR
+      android.permission.POST_NOTIFICATIONS
+      oplus.permission.DOCVAULT_DOCUMENT_PROVIDER
+      oplus.permission.OPLUS_COMPONENT_SAFE
+      android.permission.ACCESS_FINE_LOCATION
+      com.heytap.accessory.permission.ACCESSORY_FRAMEWORK
+      android.permission.MANAGE_EXTERNAL_STORAGE
+      android.permission.ACCESS_LOCAL_NETWORK
+      com.oplus.permission.safe.ASSISTANT
+      android.permission.SYSTEM_ALERT_WINDOW
+      android.permission.SYSTEM_OVERLAY_WINDOW
+      com.oplus.permission.safe.WINDOW
+      com.oplusos.providers.sticker.permission.READ_FILE
+      android.permission.NFC
+      com.oppo.permission.safe.AUTHENTICATE
+      android.permission.FOREGROUND_SERVICE
+      android.permission.READ_MEDIA_VISUAL_USER_SELECTED
+      com.oplus.ipemanager.permission.receiver.DOUBLE_CLICK
+      com.oppo.permission.safe.APP_MANAGER
+      com.oppo.permission.safe.CONNECTIVITY
+      com.oplus.permission.safe.APP_MANAGER
+      com.oplusos.providers.sticker.permission.READ_DB
+      com.oplus.interconnect.permission.BIND_BROKER
+      com.oppo.permission.safe.CLOUD
+      android.permission.BLUETOOTH_CONNECT
+      android.permission.BLUETOOTH
+      com.oplus.dmp.SearchProvider.PERMISSION
+      com.oplus.permission.safe.CAR_LINK
+      android.permission.INTERNET
+      com.oppo.permission.safe.PRIVATE
+      com.oppo.permission.safe.PROTECT
+      com.oplus.interconnect.permission.SERVICE
+      com.oppo.permission.safe.IOT
+      com.oppo.permission.safe.SAU
+      android.permission.READ_EXTERNAL_STORAGE
+      com.heytap.mcs.permission.RECIEVE_MCS_MESSAGE
+      com.oplus.permission.safe.CLOUD
+      com.oplus.permission.safe.SETTINGS_SEARCH
+      android.permission.WRITE_SECURE_SETTINGS
+      android.permission.ACCESS_COARSE_LOCATION
+      com.oppo.gallery3d.self.component.safe.permission
+      com.oppo.permission.safe.SETTINGS_SEARCH
+      com.oppo.permission.safe.SECURITY
+      android.permission.READ_MEDIA_IMAGES
+      com.oplus.permission.safe.SECURITY
+      android.permission.FOREGROUND_SERVICE_DATA_SYNC
+      android.permission.ACCESS_NETWORK_STATE
+      heytap.permission.cloud.ACCESS_SYNC_SERVICE
+      android.permission.SET_WALLPAPER
+      com.oppo.permission.safe.SETTINGS
+      android.permission.POST_PROMOTED_NOTIFICATIONS
+      android.permission.READ_MEDIA_AUDIO
+      heytap.permission.cloud.ACCESS_CLOUD
+      android.permission.READ_MEDIA_VIDEO
+      android.permission.KILL_BACKGROUND_PROCESSES
+      com.oplus.permission.safe.SETTINGS
+      com.oppo.permission.safe.AI_APP
+      com.oplus.permission.safe.PRIVATE
+      com.oplus.permission.safe.PROTECT
+      com.oppo.permission.safe.READ_COMMON
+      android.permission.SCHEDULE_EXACT_ALARM
+      com.oppo.permission.safe.ASSISTANT
+      com.oplus.permission.safe.READ_COMMON
+      com.oplus.ocs.permission.third
+      mediatek.permission.ACCESS_APU_SYS
+      com.oppo.permission.safe.ACCOUNTS
+      com.heytap.usercenter.permission.RECIEVE_MESSAGE_ACCOUNT
+      android.permission.WRITE_EXTERNAL_STORAGE
+      android.permission.VIBRATE
+      com.oplus.permission.safe.AUTHENTICATE
+      com.oplus.permission.safe.ACCOUNTS
+      com.oplus.camera.sandbox.permission.SANDBOX_PROVIDER
+      com.coloros.camera.sandbox.permission.SANDBOX_PROVIDER
+      com.oplus.permission.safe.CONNECTIVITY
+      android.permission.ACCESS_WIFI_STATE
+      com.oneplus.gallery.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+      com.oplus.metis.factdata.permission.DATABASE
+      com.oplus.dmp.IndexProvider.PERMISSION
+      android.permission.READ_FRAME_BUFFER
+      com.oplus.pantaconnect.permission.CONNECTIVITY
+      com.oplus.permission.safe.CAR_FILE_SHARE_SYNERGY
+      com.oppo.gallery3d.MultiProcessSharePreferenceProvider.permission.write
+      oppo.permission.OPPO_COMPONENT_SAFE
+      com.oplus.permission.safe.IOT
+      com.oplus.permission.safe.SAU
+      android.permission.WAKE_LOCK
+      oppo.permission.DOCVAULT_DOCUMENT_PROVIDER
+      android.permission.ACCESS_MEDIA_LOCATION
+    install permissions:
+      android.permission.WRITE_SETTINGS: granted=true
+      com.oplus.permission.safe.AI_APP: granted=true
+      com.oppo.gallery3d.MultiProcessSharePreferenceProvider.permission.read: granted=true
+      oplus.permission.OPLUS_COMPONENT_SAFE: granted=true
+      com.heytap.accessory.permission.ACCESSORY_FRAMEWORK: granted=true
+      android.permission.MANAGE_EXTERNAL_STORAGE: granted=true
+      com.oplus.permission.safe.ASSISTANT: granted=true
+      com.oplus.permission.safe.WINDOW: granted=true
+      android.permission.NFC: granted=true
+      com.oppo.permission.safe.AUTHENTICATE: granted=true
+      android.permission.FOREGROUND_SERVICE: granted=true
+      com.oplus.ipemanager.permission.receiver.DOUBLE_CLICK: granted=true
+      com.oppo.permission.safe.APP_MANAGER: granted=true
+      com.oppo.permission.safe.CONNECTIVITY: granted=true
+      com.oplus.permission.safe.APP_MANAGER: granted=true
+      com.oppo.permission.safe.CLOUD: granted=true
+      android.permission.BLUETOOTH: granted=true
+      com.oplus.permission.safe.CAR_LINK: granted=true
+      android.permission.INTERNET: granted=true
+      com.oppo.permission.safe.PRIVATE: granted=true
+      com.oppo.permission.safe.PROTECT: granted=true
+      com.oplus.interconnect.permission.SERVICE: granted=true
+      com.oppo.permission.safe.IOT: granted=true
+      com.oppo.permission.safe.SAU: granted=true
+      com.heytap.mcs.permission.RECIEVE_MCS_MESSAGE: granted=true
+      com.oplus.permission.safe.CLOUD: granted=true
+      com.oplus.permission.safe.SETTINGS_SEARCH: granted=true
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+      com.oppo.gallery3d.self.component.safe.permission: granted=true
+      com.oppo.permission.safe.SETTINGS_SEARCH: granted=true
+      com.oppo.permission.safe.SECURITY: granted=true
+      com.oplus.permission.safe.SECURITY: granted=true
+      android.permission.FOREGROUND_SERVICE_DATA_SYNC: granted=true
+      android.permission.ACCESS_NETWORK_STATE: granted=true
+      heytap.permission.cloud.ACCESS_SYNC_SERVICE: granted=true
+      android.permission.SET_WALLPAPER: granted=true
+      com.oppo.permission.safe.SETTINGS: granted=true
+      android.permission.POST_PROMOTED_NOTIFICATIONS: granted=true, flags=[ GRANTED_BY_DEFAULT]
+      heytap.permission.cloud.ACCESS_CLOUD: granted=true
+      android.permission.KILL_BACKGROUND_PROCESSES: granted=true
+      com.oplus.permission.safe.SETTINGS: granted=true
+      com.oppo.permission.safe.AI_APP: granted=true
+      com.oplus.permission.safe.PRIVATE: granted=true
+      com.oplus.permission.safe.PROTECT: granted=true
+      com.oppo.permission.safe.READ_COMMON: granted=true
+      android.permission.SCHEDULE_EXACT_ALARM: granted=true
+      com.oppo.permission.safe.ASSISTANT: granted=true
+      com.oplus.permission.safe.READ_COMMON: granted=true
+      com.oplus.ocs.permission.third: granted=true
+      mediatek.permission.ACCESS_APU_SYS: granted=true
+      com.oppo.permission.safe.ACCOUNTS: granted=true
+      com.heytap.usercenter.permission.RECIEVE_MESSAGE_ACCOUNT: granted=true
+      android.permission.VIBRATE: granted=true
+      com.oplus.permission.safe.AUTHENTICATE: granted=true
+      com.oplus.permission.safe.ACCOUNTS: granted=true
+      com.oplus.camera.sandbox.permission.SANDBOX_PROVIDER: granted=true
+      com.oplus.permission.safe.CONNECTIVITY: granted=true
+      android.permission.ACCESS_WIFI_STATE: granted=true
+      com.oneplus.gallery.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: granted=true
+      com.oplus.metis.factdata.permission.DATABASE: granted=true
+      com.oplus.pantaconnect.permission.CONNECTIVITY: granted=true
+      com.oplus.permission.safe.CAR_FILE_SHARE_SYNERGY: granted=true
+      com.oppo.gallery3d.MultiProcessSharePreferenceProvider.permission.write: granted=true
+      oppo.permission.OPPO_COMPONENT_SAFE: granted=true
+      com.oplus.permission.safe.IOT: granted=true
+      com.oplus.permission.safe.SAU: granted=true
+      android.permission.WAKE_LOCK: granted=true
+    User 0: ceDataInode=7315 deDataInode=3618 pccCeDataInode=0 pccDeDataInode=0 installed=true hidden=false suspended=false appLockEnabled=false distractionFlags=0 stopped=false notLaunched=false enabled=0 ofs=0 pdm=false instant=false virtual=false quarantined=false
+      installReason=0
+      dataDir=/data/user/0/com.oneplus.gallery
+      firstInstallTime=1973-04-08 01:20:50
+      uninstallReason=0
+      overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+        /data/resource-cache/com.android.systemui-neutral-hMel.frro
+        /data/resource-cache/com.android.systemui-accent-nTMt.frro
+        /data/resource-cache/com.android.systemui-dynamic-VRCJ.frro
+      legacy overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      gids=[3002, 3003, 1006]
+      runtime permissions:
+        android.permission.READ_CALENDAR: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.POST_NOTIFICATIONS: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_FINE_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_LOCAL_NETWORK: granted=true, flags=[ REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_VISUAL_USER_SELECTED: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|GRANTED_BY_ROLE]
+        android.permission.BLUETOOTH_CONNECT: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_EXTERNAL_STORAGE: granted=true, flags=[ REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT|GRANTED_BY_ROLE]
+        android.permission.ACCESS_COARSE_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_IMAGES: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|GRANTED_BY_ROLE]
+        android.permission.READ_MEDIA_AUDIO: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|GRANTED_BY_ROLE]
+        android.permission.READ_MEDIA_VIDEO: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|GRANTED_BY_ROLE]
+        android.permission.WRITE_EXTERNAL_STORAGE: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT|GRANTED_BY_ROLE]
+        android.permission.ACCESS_MEDIA_LOCATION: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|GRANTED_BY_ROLE]
+
+Queries:
+  system apps queryable: false
+  queries via forceQueryable:
+  forceQueryable:
+    com.oneplus.gallery
+  queries via package name:
+    com.oneplus.gallery:
+      com.google.android.documentsui
+      com.oneplus.camera
+      com.oplus.aiunit
+      com.oplus.framework.network.drs
+      com.oneplus.account
+      com.oplus.metis
+      com.oneplus.oshare
+      com.oplus.screenshot
+      com.oplus.pantanal.ums
+      com.coloros.video
+      com.oplus.wallpapers
+      com.oplus.dmp
+      com.google.android.calendar
+      com.google.android.apps.maps
+      com.google.android.apps.photos
+      com.oplus.aimemory
+      com.heytap.cloud
+      com.coloros.colordirectservice
+      com.oplus.encryption
+      com.oplus.pay
+      com.heytap.htms
+      com.coloros.ocs.opencapabilityservice
+      com.oplus.romupdate
+      com.oneplus.backuprestore
+      com.coloros.translate
+      com.oneplus.note
+      andes.oplus.documentsreader
+      com.coloros.ocrscanner
+  queries via component:
+    com.oneplus.gallery:
+      com.android.contacts
+      com.google.android.apps.nbu.files
+      com.google.android.googlequicksearchbox
+      com.android.mms
+      com.oplus.statistics.rom
+      com.microsoft.appmanager
+      com.oneplus.oshare
+      com.coloros.bootreg
+      com.coloros.video
+      com.google.android.apps.nbu.paisa.user
+      com.google.android.apps.bard
+      com.google.android.gm
+      com.google.android.apps.maps
+      com.google.android.apps.photos
+      com.google.android.youtube
+      com.heytap.browser
+      com.oneplus.filemanager
+      com.coloros.smartsidebar
+      com.android.bips
+      com.oplus.dfs
+      com.google.android.apps.docs
+      net.oneplus.forums
+      com.oneplus.note
+      com.phonepe.app
+      com.naviapp
+      tw.nekomimi.nekogram
+      ru.zdevs.zarchiver
+      com.oplus.aiassistant
+      com.whatsapp
+      idm.internet.download.manager
+      com.openai.chatgpt
+      org.videolan.vlc
+  queryable via interaction:
+    User 0:
+      [com.oplus.obrain,com.heytap.mcs,com.oplus.appplatform,com.oplus.mediaturbo,com.wapi.wapicertmanage,android,com.oplus.stdid,com.oplus.logkit,com.oplus.healthservice,com.android.inputdevices,com.oplus.subsys,com.oplus.onetrace,com.android.DeviceAsWebcam,com.oplus.sau,com.oplus.athena,com.oplus.audio.effectcenter,com.oplus.lfeh,com.oplus.exsystemservice,com.android.providers.settings,com.oplus.trafficmonitor,com.oplus.owkservice,com.oplus.wirelesssettings,com.oplus.qualityprotect,com.oplus.sauhelper,com.android.dynsystem,com.android.server.telecom,com.oplus.atlas,com.oplus.safecenter,com.oplus.voice.crs,com.oplus.securitypermission,com.oplus.battery,vendor.qti.frameworks.utils,com.android.localtransport,com.qualcomm.qti.xrvd.service,com.oplus.powermonitor,com.oplus.wifibackuprestore,com.oplus.postmanservice,com.android.settings,com.oplus.appbooster,com.oplus.bttestmode,oplus,com.oplus.engineermode,com.oplus.engineernetwork,com.oplus.olc,com.android.location.fused,com.oplus.notificationmanager,com.oplus.nearcomm,com.android.keychain]:
+        com.oneplus.gallery
+      com.oplus.aiunit:
+        com.oneplus.gallery
+      com.heytap.accessory:
+        com.oneplus.gallery
+      com.oneplus.gallery:
+        [com.oplus.obrain,com.heytap.mcs,com.oplus.appplatform,com.oplus.mediaturbo,com.wapi.wapicertmanage,android,com.oplus.stdid,com.oplus.logkit,com.oplus.healthservice,com.android.inputdevices,com.oplus.subsys,com.oplus.onetrace,com.android.DeviceAsWebcam,com.oplus.sau,com.oplus.athena,com.oplus.audio.effectcenter,com.oplus.lfeh,com.oplus.exsystemservice,com.android.providers.settings,com.oplus.trafficmonitor,com.oplus.owkservice,com.oplus.wirelesssettings,com.oplus.qualityprotect,com.oplus.sauhelper,com.android.dynsystem,com.android.server.telecom,com.oplus.atlas,com.oplus.safecenter,com.oplus.voice.crs,com.oplus.securitypermission,com.oplus.battery,vendor.qti.frameworks.utils,com.android.localtransport,com.qualcomm.qti.xrvd.service,com.oplus.powermonitor,com.oplus.wifibackuprestore,com.oplus.postmanservice,com.android.settings,com.oplus.appbooster,com.oplus.bttestmode,oplus,com.oplus.engineermode,com.oplus.engineernetwork,com.oplus.olc,com.android.location.fused,com.oplus.notificationmanager,com.oplus.nearcomm,com.android.keychain]
+        com.oppo.quicksearchbox
+        com.oplus.dmp
+        com.oplus.camera
+      com.oplus.pantanal.ums:
+        com.oneplus.gallery
+      com.oplus.dmp:
+        com.oneplus.gallery
+      com.google.android.inputmethod.latin:
+        com.oneplus.gallery
+      com.google.android.apps.photos:
+        com.oneplus.gallery
+      com.coloros.ocs.opencapabilityservice:
+        com.oneplus.gallery
+      com.google.android.providers.media.module:
+        com.oneplus.gallery
+      com.google.android.gms:
+        com.oneplus.gallery
+      com.oneplus.gallery:
+        com.heytap.accessory
+  queryable via uses-library:
+
+Dexopt state:
+  [com.oneplus.gallery]
+    path: /product/priv-app/OppoGallery2/OppoGallery2.apk
+      arm64: [status=speed-profile] [reason=bg-dexopt] [primary-abi]
+        [location is /data/dalvik-cache/arm64/product@priv-app@OppoGallery2@OppoGallery2.apk@classes.dex]
+    known secondary dex files:
+      /data/user/0/com.oneplus.gallery/files/installed_plugin/search_kit_plugin/3002004/1795672292976/search_kit_plugin.apk
+        arm64: [status=verify] [reason=bg-dexopt] [primary-abi]
+          [location is /data/user/0/com.oneplus.gallery/files/installed_plugin/search_kit_plugin/3002004/1795672292976/oat/arm64/search_kit_plugin.odex]
+        class loader context: =UnsupportedClassLoaderContext=
