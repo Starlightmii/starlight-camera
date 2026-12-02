@@ -10,6 +10,7 @@ import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.params.OutputConfiguration;
 import android.hardware.camera2.params.SessionConfiguration;
+import android.hardware.camera2.params.StreamConfigurationMap;
 import android.os.Handler;
 import android.util.Range;
 import java.lang.reflect.Method;
@@ -22,18 +23,21 @@ import java.util.Map;
 import java.util.concurrent.Executor;
 
 /**
- * Starlight Camera2 HAL Guard, Android 17 API Shim, True High-FPS Pipeline & Slow Motion Stabilizer (Compat21).
+ * Starlight Camera2 HAL Guard, Android 17 API Shim, Auto 1080p 120fps High-Speed Session
+ * & Mode-Scoped FPS/Bitrate Controller for sweet/sweetin (Compat22).
  *
- * Fixes confirmed ColorOS 17 / Android 17 (SDK 37) sweet/sweetin failures:
- *  1. CRITICAL Slow Motion Crash Fix:
- *     Intercepts ea/n0;->d2(CaptureRequest) which called removed Android 17 hidden API
- *     CaptureRequest.getNativeCopy() (NoSuchMethodError on CameraSetup thread). Uses official
- *     CameraConstrainedHighSpeedCaptureSession.createHighSpeedRequestList() with safe fallback.
- *  2. Android 17 CameraCharacteristics.getNativeCopy() Shim (ea/c.smali):
- *     Safely retrieves vendor keys via reflection with public API fallback so no NoSuchMethodError occurs.
- *  3. Tombstone SIGSEGV in FeatureZSL::GetRequiredPipelines during High-Res (175) & 4K60:
- *     Sanitizes incompatible Xiaomi vendor opModes (>=0x8000) with automatic crash-guard fallback.
- *  4. True 1080p60/120 HFR + Video 1x wide FOV alignment + full HAL logging.
+ * Compat22 Fixes:
+ *  1. True 1080p 120fps High-Speed Recording on Snapdragon 732G (sm6150):
+ *     When Video (162) selects 120fps on main lens ("0"), automatically transitions to
+ *     SessionConfiguration.SESSION_HIGH_SPEED (0x1) with 2 active surfaces (preview + recorder,
+ *     dropping the 3rd snapshot surface), EIS disabled, and [120, 120] AE FPS range, using
+ *     official createHighSpeedRequestList() — with automatic fallback to 60fps regular session
+ *     if HAL declines.
+ *  2. Movie Mode 24fps Isolation:
+ *     Strictly scopes sSelectedVideoFps overrides to Video (162) and Pro Video (180) so Movie
+ *     mode (211 / 227) preserves native 24fps cadence and Slow-Mo (172) preserves 120/240fps.
+ *  3. Android 17 Slow-Mo & CameraCharacteristics getNativeCopy() Shim (ea/n0.d2 & ea/c).
+ *  4. High-Res (175) & 4K60 Non-ZSL opMode sanitizer + configurable Video Bitrate Boost Tiers.
  *
  * Credits: Starlight.
  */
@@ -43,12 +47,15 @@ public final class StarlightHalGuard {
     private static final int MODE_SLOW_MOTION = 172;
     private static final int MODE_HIGH_RES = 175;
     private static final int MODE_PRO_VIDEO = 180;
+    private static final int MODE_MOVIE_A = 211;
+    private static final int MODE_MOVIE_B = 227;
 
     private static volatile Context sAppCtx;
     private static volatile String sLastCameraId = "0";
     private static volatile int sSelectedVideoFps = 30;
     private static volatile int sNegotiatedFps = 30;
     private static volatile boolean sShootSteadyActive = false;
+    private static volatile boolean sActiveHighSpeedVideo = false;
     private static final Map<String, Range<Integer>[]> sFpsRangesCache = new HashMap<>();
 
     private StarlightHalGuard() {
@@ -72,30 +79,39 @@ public final class StarlightHalGuard {
         return sLastCameraId;
     }
 
+    public static boolean isActiveHighSpeedVideo() {
+        return sActiveHighSpeedVideo;
+    }
+
+    public static boolean isMovieMode(int modeId) {
+        return modeId == MODE_MOVIE_A || modeId == MODE_MOVIE_B;
+    }
+
+    private static boolean isStandardVideoMode(int modeId) {
+        return modeId == MODE_VIDEO || modeId == MODE_PRO_VIDEO;
+    }
+
     /**
      * Hooked right at the entry of ea/n0;->d2(CaptureRequest)Ljava/util/List;
-     * Permanently fixes the Android 17 Slow Motion FATAL NoSuchMethodError:
-     *   CaptureRequest.getNativeCopy()Landroid/hardware/camera2/impl/CameraMetadataNative;
+     * Fixes Android 17 Slow-Mo NoSuchMethodError AND powers 1080p 120fps High-Speed Video bursts!
      */
     public static List<CaptureRequest> createHighSpeedRequestList(
             CameraCaptureSession session, CaptureRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("Input capture request must not be null");
         }
-        // 1. Official public Android Camera2 API for Constrained High-Speed (Slow Motion) sessions
         if (session instanceof CameraConstrainedHighSpeedCaptureSession) {
             try {
                 List<CaptureRequest> list = ((CameraConstrainedHighSpeedCaptureSession) session)
                         .createHighSpeedRequestList(request);
                 if (list != null && !list.isEmpty()) {
-                    StarlightLogger.i("SLOWMO", "Official createHighSpeedRequestList succeeded: batch=" + list.size());
+                    StarlightLogger.i("HIGH_SPEED", "Official createHighSpeedRequestList succeeded: batch=" + list.size());
                     return list;
                 }
             } catch (Throwable t) {
-                StarlightLogger.w("SLOWMO", "ConstrainedHighSpeedSession.createHighSpeedRequestList fallback: " + t.getMessage());
+                StarlightLogger.w("HIGH_SPEED", "ConstrainedHighSpeedSession.createHighSpeedRequestList fallback: " + t.getMessage());
             }
         }
-        // 2. Fallback: batch repeat count derived safely from AE FPS range without hidden getNativeCopy()
         try {
             Range<Integer> fps = request.get(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE);
             int batch = 1;
@@ -107,18 +123,16 @@ public final class StarlightHalGuard {
                 for (int i = 0; i < batch; i++) {
                     burst.add(request);
                 }
-                StarlightLogger.i("SLOWMO", "Safe SlowMo burst list built: batch=" + batch + " fps=" + fps);
+                StarlightLogger.i("HIGH_SPEED", "Safe burst list built: batch=" + batch + " fps=" + fps);
                 return Collections.unmodifiableList(burst);
             }
         } catch (Throwable ignored) {
         }
-        StarlightLogger.i("SLOWMO", "Using safe singleton CaptureRequest list (Android 17 A17 compat)");
         return Collections.singletonList(request);
     }
 
     /**
-     * Hooked from ea/c.smali replacing direct CameraCharacteristics.getNativeCopy().getAllVendorKeys(cls)
-     * so Android 17 never throws NoSuchMethodError during CameraCapabilities initialization.
+     * Safe shim for ea/c.smali replacing removed Android 17 CameraCharacteristics.getNativeCopy().
      */
     @SuppressWarnings("unchecked")
     public static ArrayList<?> getAllVendorKeysSafe(CameraCharacteristics cc, Class<?> keyClass) {
@@ -138,7 +152,6 @@ public final class StarlightHalGuard {
         } catch (Throwable t) {
             StarlightLogger.w("HAL", "CameraCharacteristics.getNativeCopy unavailable on Android 17; using public keys");
         }
-        // Public Camera2 fallback for CaptureRequest.Key
         try {
             if (CaptureRequest.Key.class.equals(keyClass)) {
                 List<CaptureRequest.Key<?>> keys = cc.getAvailableCaptureRequestKeys();
@@ -152,7 +165,7 @@ public final class StarlightHalGuard {
     }
 
     /**
-     * Hooked from d1/u0.smali -> v()/w() when the user selects 30 / 60 / 120 FPS.
+     * Hooked from d1/u0.smali -> v()/w() when the user selects 24 / 30 / 60 / 120 FPS.
      */
     public static void onVideoFpsSelected(String fpsText) {
         if (fpsText == null) {
@@ -173,10 +186,16 @@ public final class StarlightHalGuard {
                 StarlightLogger.i("VIDEO", "Selected UI video FPS=" + parsed
                         + " raw='" + fpsText + "'"
                         + " (4k60Unlock=" + StarlightGlass.is4k60Unlocked()
-                        + ", highFpsUnlock=" + StarlightGlass.isHighFpsUnlocked() + ")");
+                        + ", highFpsUnlock=" + StarlightGlass.isHighFpsUnlocked()
+                        + ", auto120HS=" + isAuto120HighSpeedEnabled() + ")");
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    public static boolean isAuto120HighSpeedEnabled() {
+        Context ctx = sAppCtx;
+        return ctx == null || StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_VIDEO_120_HIGHSPEED, true);
     }
 
     /**
@@ -202,8 +221,31 @@ public final class StarlightHalGuard {
         }
 
         int modeId = StarlightGlass.getCurrentModeId();
-        int outCount = outputs == null ? 0 : outputs.size();
-        int finalOpMode = sanitizeOpMode(modeId, opMode, outCount);
+        List<OutputConfiguration> origOutputs = outputs == null ? new ArrayList<>() : new ArrayList<>(outputs);
+        int outCount = origOutputs.size();
+
+        boolean wantAuto120HighSpeed = (modeId == MODE_VIDEO)
+                && sSelectedVideoFps >= 120
+                && isAuto120HighSpeedEnabled()
+                && "0".equals(camId)
+                && outCount >= 2;
+
+        List<OutputConfiguration> activeOutputs = origOutputs;
+        int finalOpMode;
+        if (wantAuto120HighSpeed) {
+            // Android Camera2 High-Speed Sessions strictly accept <= 2 surfaces (preview + encoder)
+            if (origOutputs.size() > 2) {
+                activeOutputs = new ArrayList<>(2);
+                activeOutputs.add(origOutputs.get(0));
+                activeOutputs.add(origOutputs.get(1));
+            }
+            finalOpMode = SessionConfiguration.SESSION_HIGH_SPEED;
+            sActiveHighSpeedVideo = true;
+            sNegotiatedFps = 120;
+        } else {
+            sActiveHighSpeedVideo = false;
+            finalOpMode = sanitizeOpMode(modeId, opMode, outCount);
+        }
 
         Executor executor = handler == null
                 ? Runnable::run
@@ -217,23 +259,36 @@ public final class StarlightHalGuard {
                 + " mode=" + modeId + "(" + StarlightGlass.currentModeName() + ")"
                 + " origOp=0x" + Integer.toHexString(opMode)
                 + " -> finalOp=0x" + Integer.toHexString(finalOpMode)
-                + " outputs=" + outCount
-                + " targetFps=" + sSelectedVideoFps);
+                + " outputs=" + activeOutputs.size() + "/" + outCount
+                + " targetFps=" + sSelectedVideoFps
+                + " hs120=" + sActiveHighSpeedVideo);
 
-        List<OutputConfiguration> outList = outputs == null ? new ArrayList<>() : outputs;
         try {
-            SessionConfiguration cfg = new SessionConfiguration(finalOpMode, outList, executor, callback);
+            SessionConfiguration cfg = new SessionConfiguration(finalOpMode, activeOutputs, executor, callback);
+            if (sessionParams != null && finalOpMode == SessionConfiguration.SESSION_HIGH_SPEED) {
+                try {
+                    cfg.setSessionParameters(sessionParams);
+                } catch (Throwable ignored) {
+                }
+            }
             device.createCaptureSession(cfg);
+            if (sActiveHighSpeedVideo) {
+                StarlightGlass.status("1080p 120fps High-Speed Session active (main lens)");
+            }
         } catch (CameraAccessException | IllegalArgumentException | UnsupportedOperationException primaryErr) {
             StarlightLogger.e("HAL", "createCaptureSession failed with op=0x"
                     + Integer.toHexString(finalOpMode) + "; falling back to SESSION_REGULAR(0)", primaryErr);
+            boolean wasHs120 = sActiveHighSpeedVideo;
+            sActiveHighSpeedVideo = false;
             if (finalOpMode != SessionConfiguration.SESSION_REGULAR) {
                 SessionConfiguration fallback = new SessionConfiguration(
-                        SessionConfiguration.SESSION_REGULAR, outList, executor, callback);
+                        SessionConfiguration.SESSION_REGULAR, origOutputs, executor, callback);
                 device.createCaptureSession(fallback);
-                if (modeId == MODE_VIDEO || modeId == MODE_PRO_VIDEO) {
-                    sNegotiatedFps = Math.min(sSelectedVideoFps, 30);
-                    StarlightGlass.status("HAL Crash Guard active: safe fallback session");
+                if (isStandardVideoMode(modeId)) {
+                    sNegotiatedFps = wasHs120 ? 60 : Math.min(sSelectedVideoFps, 30);
+                    StarlightGlass.status(wasHs120
+                            ? "120fps HFR declined by HAL -> 60fps smooth fallback"
+                            : "HAL Crash Guard active: safe fallback session");
                 }
             } else {
                 throw primaryErr;
@@ -252,12 +307,11 @@ public final class StarlightHalGuard {
             return SessionConfiguration.SESSION_REGULAR;
         }
 
-        if ((modeId == MODE_VIDEO || modeId == MODE_PRO_VIDEO || modeId == MODE_FAST_MOTION)
+        if ((isStandardVideoMode(modeId) || modeId == MODE_FAST_MOTION || isMovieMode(modeId))
                 && guard4k60 && origOpMode >= 0x8000) {
             return SessionConfiguration.SESSION_REGULAR;
         }
 
-        // Slow Motion (172): use official SESSION_HIGH_SPEED (1) only for <= 2 outputs, else SESSION_REGULAR
         if (modeId == MODE_SLOW_MOTION && origOpMode >= 0x8000) {
             return outputCount <= 2 ? SessionConfiguration.SESSION_HIGH_SPEED : SessionConfiguration.SESSION_REGULAR;
         }
@@ -267,20 +321,34 @@ public final class StarlightHalGuard {
 
     public static Range<Integer> adjustFpsRange(Range<Integer> requested) {
         int modeId = StarlightGlass.getCurrentModeId();
-        boolean isVideo = (modeId == MODE_VIDEO || modeId == MODE_PRO_VIDEO || modeId == MODE_SLOW_MOTION);
-        if (!isVideo) {
+
+        // Movie mode (211 / 227) MUST preserve its native 24fps cinematic cadence!
+        if (isMovieMode(modeId)) {
+            sNegotiatedFps = requested != null ? requested.getUpper() : 24;
+            return requested;
+        }
+
+        if (modeId == MODE_SLOW_MOTION) {
             if (requested != null) {
                 sNegotiatedFps = requested.getUpper();
             }
             return requested;
         }
 
-        if (modeId == MODE_SLOW_MOTION) {
-            // Preserve Slow Motion requested high-speed range (e.g. [120,120] / [240,240])
+        if (!isStandardVideoMode(modeId)) {
             if (requested != null) {
                 sNegotiatedFps = requested.getUpper();
             }
             return requested;
+        }
+
+        // Active 1080p 120fps High-Speed Video Session on main lens
+        if (sActiveHighSpeedVideo && sSelectedVideoFps >= 120) {
+            Range<Integer> hsRange = findBestHighSpeedFpsRange(sLastCameraId, 120);
+            sNegotiatedFps = hsRange.getUpper();
+            StarlightLogger.i("VIDEO", "High-Speed 120fps AE Range cam=" + sLastCameraId
+                    + " req=" + requested + " -> applied=" + hsRange);
+            return hsRange;
         }
 
         int desired = sSelectedVideoFps;
@@ -310,6 +378,39 @@ public final class StarlightHalGuard {
         return requested;
     }
 
+    private static Range<Integer> findBestHighSpeedFpsRange(String cameraId, int targetFps) {
+        Context ctx = sAppCtx;
+        if (ctx != null) {
+            try {
+                CameraManager cm = (CameraManager) ctx.getSystemService(Context.CAMERA_SERVICE);
+                if (cm != null) {
+                    CameraCharacteristics cc = cm.getCameraCharacteristics(cameraId == null ? "0" : cameraId);
+                    StreamConfigurationMap map = cc.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+                    if (map != null) {
+                        Range<Integer>[] hsRanges = map.getHighSpeedVideoFpsRanges();
+                        if (hsRanges != null) {
+                            Range<Integer> best = null;
+                            for (Range<Integer> r : hsRanges) {
+                                if (r == null) continue;
+                                if (r.getLower() == targetFps && r.getUpper() == targetFps) {
+                                    return r;
+                                }
+                                if (r.getUpper() == targetFps && (best == null || r.getLower() > best.getLower())) {
+                                    best = r;
+                                }
+                            }
+                            if (best != null) {
+                                return best;
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return new Range<>(targetFps, targetFps);
+    }
+
     private static Range<Integer> findBestHardwareFpsRange(
             String cameraId, int desiredFps, Range<Integer> fallback) {
         if (desiredFps <= 30) {
@@ -317,7 +418,7 @@ public final class StarlightHalGuard {
         }
         Range<Integer>[] supported = getSupportedFpsRanges(cameraId);
         if (supported == null || supported.length == 0) {
-            return new Range<>(desiredFps, desiredFps);
+            return new Range<>(Math.min(desiredFps, 60), Math.min(desiredFps, 60));
         }
         Range<Integer> bestFixed = null;
         Range<Integer> bestVar = null;
@@ -383,34 +484,60 @@ public final class StarlightHalGuard {
     }
 
     public static int adjustRecorderFps(int origFps) {
+        int modeId = StarlightGlass.getCurrentModeId();
+        // Strictly isolate Movie mode (24fps) and Slow-Mo (native 120/240fps) from Video FPS overrides!
+        if (!isStandardVideoMode(modeId)) {
+            StarlightLogger.i("VIDEO", "MediaRecorder.setVideoFrameRate preserved mode=" + modeId + " orig=" + origFps);
+            return origFps;
+        }
         int out = origFps;
-        if (sSelectedVideoFps >= 60 && origFps < sSelectedVideoFps) {
-            int target = Math.max(sNegotiatedFps, Math.min(sSelectedVideoFps, 120));
+        if (sActiveHighSpeedVideo && sSelectedVideoFps >= 120) {
+            out = 120;
+        } else if (sSelectedVideoFps >= 60 && origFps < sSelectedVideoFps) {
+            int target = Math.max(sNegotiatedFps, Math.min(sSelectedVideoFps, 60));
             if (target >= 60) {
                 out = target;
             }
         }
-        StarlightLogger.i("VIDEO", "MediaRecorder.setVideoFrameRate orig=" + origFps
-                + " selected=" + sSelectedVideoFps + " negotiated=" + sNegotiatedFps + " -> final=" + out);
+        StarlightLogger.i("VIDEO", "MediaRecorder.setVideoFrameRate mode=" + modeId
+                + " orig=" + origFps + " selected=" + sSelectedVideoFps
+                + " negotiated=" + sNegotiatedFps + " hs120=" + sActiveHighSpeedVideo + " -> final=" + out);
         return out;
     }
 
     public static int adjustRecorderBitrate(int origBitrate) {
-        int out = origBitrate;
-        if (sSelectedVideoFps >= 120) {
-            out = Math.max(origBitrate, 80_000_000);
-        } else if (sSelectedVideoFps >= 60) {
-            out = Math.max(origBitrate, 55_000_000);
+        Context ctx = sAppCtx;
+        String tier = ctx == null ? "high_55m"
+                : StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_VIDEO_BITRATE_TIER, "high_55m");
+        int floor;
+        if ("cinema_100m".equalsIgnoreCase(tier)) {
+            floor = 100_000_000;
+        } else if ("pro_80m".equalsIgnoreCase(tier)) {
+            floor = 80_000_000;
+        } else if ("standard".equalsIgnoreCase(tier)) {
+            floor = origBitrate;
         } else {
-            out = Math.max(origBitrate, 36_000_000);
+            // high_55m (Default balanced pro tier)
+            if (sActiveHighSpeedVideo || sSelectedVideoFps >= 120) {
+                floor = 80_000_000;
+            } else if (sSelectedVideoFps >= 60) {
+                floor = 55_000_000;
+            } else {
+                floor = 36_000_000;
+            }
         }
+        int out = Math.max(origBitrate, floor);
         if (out != origBitrate) {
-            StarlightLogger.i("VIDEO", "MediaRecorder bitrate boosted " + origBitrate + " -> " + out);
+            StarlightLogger.i("VIDEO", "MediaRecorder bitrate (" + tier + ") " + origBitrate + " -> " + out);
         }
         return out;
     }
 
     public static boolean resolveVideoEis(boolean requestedEis) {
+        if (sActiveHighSpeedVideo) {
+            StarlightLogger.i("VIDEO", "1080p 120fps High-Speed Session: EIS disabled for hardware HFR stability");
+            return false;
+        }
         Context ctx = sAppCtx;
         boolean fovAlign = ctx == null || StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_VIDEO_FOV, true);
         boolean finalEis = requestedEis;

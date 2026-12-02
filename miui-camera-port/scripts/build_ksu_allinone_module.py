@@ -29,10 +29,10 @@ from pathlib import Path
 
 MODULE_PROP = """id=starlight_miuicamera_coloros17
 name=Starlight MIUI Camera 6.1 (ColorOS 17)
-version=v6.1-compat21
-versionCode=1502307087
+version=v6.1-compat22
+versionCode=1502307088
 author=Starlight
-description=All-in-one systemless priv-app MIUI Camera 6.1 (Compat21) for ColorOS 17 sweet/sweetin: Pitch Black OLED + Leica M Red + HyperOS Matte + Hasselblad Amber opaque themes (zero Liquid Glass haze), 3 switchable fonts, 10 SFX packs, Android 17 Slow-Mo crash fix, Dedicated Live Stream Studio, Smart Offline AI Object Auto-Naming, Single-Pass Luma Clarity SR, Root Adreno GPU HUD telemetry mirror, and permanent LV/LA Leica badge fix. Stock Oplus Camera untouched.
+description=All-in-one systemless priv-app MIUI Camera 6.1 (Compat22) for ColorOS 17 sweet/sweetin: Custom Precision Leica Lens app icon, Android 17 Filters SIGSEGV fix + GPU LUT fallback, true 1080p 120fps auto High-Speed session + Movie 24fps isolation, full live camera theme skinning (Pitch Black OLED, Leica M Red, HyperOS Matte, Hasselblad Amber), 10 distinct DSP SFX packs, unified Photo/Video StarUpscale submenu strip (zero Flash overlap), native Video Settings tab, Shutter freeze watchdog, native-integrated Live Stream Studio, Battery % + SELinux-safe Adreno GPU HUD, and dual-layer LV/LA Leica badge fix. Stock Oplus Camera untouched.
 """
 
 PRIVAPP_PERMISSIONS_XML = """<?xml version="1.0" encoding="utf-8"?>
@@ -66,7 +66,7 @@ HIDDENAPI_WHITELIST_XML = """<?xml version="1.0" encoding="utf-8"?>
 </config>
 """
 
-SYSTEM_PROP = """# Starlight MIUI Camera 6.1 (Compat21) — Safe ColorOS 17 sweet/sweetin CamX & HAL3 tuning
+SYSTEM_PROP = """# Starlight MIUI Camera 6.1 (Compat22) — Safe ColorOS 17 sweet/sweetin CamX & HAL3 tuning
 # Stock com.oplus.camera is NEVER modified.
 camera.disable_zsl_mode=1
 persist.vendor.camera.expose.aux=1
@@ -82,7 +82,7 @@ debug.hwui.renderer=skiagl
 
 CUSTOMIZE_SH = """#!/system/bin/sh
 ui_print "===================================================="
-ui_print "  Starlight MIUI Camera 6.1 (Compat21 · ColorOS 17) "
+ui_print "  Starlight MIUI Camera 6.1 (Compat22 · ColorOS 17) "
 ui_print "  Target: sweet / sweetin (Snapdragon 732G sm6150)  "
 ui_print "  Credits: Starlight                                "
 ui_print "===================================================="
@@ -141,10 +141,11 @@ rm -rf /data/system/package_cache/*/MiuiCamera* 2>/dev/null
 """
 
 SERVICE_SH = """#!/system/bin/sh
-# Starlight MIUI Camera 6.1 (Compat21) — Post-boot guard reset & active-only Adreno GPU telemetry mirror.
+# Starlight MIUI Camera 6.1 (Compat22) — Post-boot guard reset & SELinux-safe active-only Adreno GPU telemetry mirror.
 MODDIR="${0%/*}"
 LOG="/data/local/tmp/starlight_miui_ksu.log"
-GPU_STAT="/data/local/tmp/starlight_gpu_stat"
+GPU_STAT_DEV="/dev/starlight_gpu_stat"
+GPU_STAT_TMP="/data/local/tmp/starlight_gpu_stat"
 
 i=0
 while [ "$(getprop sys.boot_completed)" != "1" ] && [ "$i" -lt 120 ]; do
@@ -156,12 +157,21 @@ if [ "$(getprop sys.boot_completed)" = "1" ]; then
     rm -f "$MODDIR/.boot_attempt"
     {
         echo "[Starlight KSU] boot_completed=1 $(date)"
-        echo "[Starlight KSU] module=starlight_miuicamera_coloros17 version=v6.1-compat21 vc=1502307087"
+        echo "[Starlight KSU] module=starlight_miuicamera_coloros17 version=v6.1-compat22 vc=1502307088"
         echo "[Starlight KSU] apk=$(ls -lh "$MODDIR/system/priv-app/MiuiCamera/MiuiCamera.apk" 2>/dev/null)"
     } > "$LOG" 2>/dev/null
 
-    # Active-only Adreno kgsl-3d0 telemetry mirror for StarlightStatsHud (bypasses SELinux sysfs denial).
-    # Polls every 1.5s ONLY while com.android.camera is running; sleeps 5s when idle (~0% overhead).
+    # Pre-create world-readable SELinux-labeled telemetry nodes so priv_app/untrusted_app can read them cleanly
+    : > "$GPU_STAT_DEV" 2>/dev/null
+    chmod 0644 "$GPU_STAT_DEV" 2>/dev/null
+    chcon u:object_r:app_data_file:s0 "$GPU_STAT_DEV" 2>/dev/null || chcon u:object_r:apk_data_file:s0 "$GPU_STAT_DEV" 2>/dev/null
+
+    : > "$GPU_STAT_TMP" 2>/dev/null
+    chmod 0644 "$GPU_STAT_TMP" 2>/dev/null
+    chcon u:object_r:app_data_file:s0 "$GPU_STAT_TMP" 2>/dev/null || chcon u:object_r:apk_data_file:s0 "$GPU_STAT_TMP" 2>/dev/null
+
+    # Active-only Adreno kgsl-3d0 telemetry mirror for StarlightStatsHud (bypasses ColorOS 17 SELinux sysfs denial).
+    # Polls every 1.2s ONLY while com.android.camera is running; sleeps 5s when idle (~0% overhead).
     (
         while true; do
             if pidof com.android.camera >/dev/null 2>&1; then
@@ -191,10 +201,14 @@ if [ "$(getprop sys.boot_completed)" = "1" ]; then
                         fi
                     fi
                 done
-                printf 'busy=%s freq=%s\n' "$BUSY" "$FREQ" > "${GPU_STAT}.tmp" 2>/dev/null
-                chmod 0644 "${GPU_STAT}.tmp" 2>/dev/null
-                mv -f "${GPU_STAT}.tmp" "$GPU_STAT" 2>/dev/null
-                sleep 1.5
+                LINE="busy=${BUSY} freq=${FREQ}"
+                printf '%s\n' "$LINE" > "$GPU_STAT_DEV" 2>/dev/null
+                chmod 0644 "$GPU_STAT_DEV" 2>/dev/null
+                chcon u:object_r:app_data_file:s0 "$GPU_STAT_DEV" 2>/dev/null
+                printf '%s\n' "$LINE" > "$GPU_STAT_TMP" 2>/dev/null
+                chmod 0644 "$GPU_STAT_TMP" 2>/dev/null
+                chcon u:object_r:app_data_file:s0 "$GPU_STAT_TMP" 2>/dev/null
+                sleep 1.2
             else
                 sleep 5
             fi

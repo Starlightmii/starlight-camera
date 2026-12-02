@@ -1,27 +1,32 @@
 #!/usr/bin/env python3
 """
-Starlight MIUI Camera 6.1 — Android 17 (ColorOS 17 sweet/sweetin) Compat21 Verified Smali Patcher.
+Starlight MIUI Camera 6.1 — Android 17 (ColorOS 17 sweet/sweetin) Compat22 Verified Smali Patcher.
 Credits: Starlight.
 
-Applies verified Compat21 smali patches to an apktool-decoded `smali_out/` tree:
+Applies verified Compat22 smali patches to an apktool-decoded `smali_out/` tree:
   1. Patches any remaining CaptureRequest.containsTarget(Surface) calls -> CameraDebug.containsTarget
   2. FIXES ANDROID 17 SLOW MOTION CRASH (NoSuchMethodError: CaptureRequest.getNativeCopy):
      - Replaces ea/n0;->d2(CaptureRequest) with StarlightHalGuard.createHighSpeedRequestList()
      - Replaces ea/c;->getNativeCopy()+getAllVendorKeys() with StarlightHalGuard.getAllVendorKeysSafe()
-  3. FIXES FATAL obfu_res/ FileNotFoundException crash & PERMANENTLY KILLS TOP-RIGHT WHITE SQUARE:
+  3. FIXES ANDROID 17 FILTERS CRASH (libMiFilterSDK.so SIGSEGV SEGV_ACCERR in CandySDK.setLutBitmap):
+     - Intercepts CandySDK;->setLutBitmap(J, Bitmap, int) via StarlightFilterEngine.prepareNativeLut()
+       (contiguous software ARGB_8888 LUT sanitizer + persistent pre-JNI crash-sentinel latch -> GPU LUT fallback)
+  4. FIXES FATAL obfu_res/ FileNotFoundException crash & DUAL-LAYER TOP-RIGHT WHITE SQUARE KILLER:
      - Intercepts ic_cvtype_item_* / ic_west_coast* right at entry of ge/a;->c -> StarlightGlass.interceptLeicaDrawable() (LV/LA badge)
-     - Patches StrikethroughImageViewHolder, ExtraTopBarImageViewHolder, LabelItemViewMM, and ExtraAdapter
-       setImageResource(I) -> StarlightGlass.bindTopBarIcon(ImageView, int) (clears white SRC_IN filter)
+     - Patches StrikethroughImageViewHolder, ExtraTopBarImageViewHolder, LabelItemViewMM, ExtraAdapter, and TopBarAdapter
+       setImageResource(I) across ImageView/LottieAnimationView/ColorImageView/StrikethroughImageView -> StarlightGlass.bindTopBarIcon()
      - Wraps ge/a;->c and ge/a;->d with Throwable fallback to StarlightGlass.safeFallbackDrawable()
-  4. Hooks ActivityBase.smali: install(onCreate), onResume, onPause, onActivityResult, and onDestroy
-  5. Hooks BaseModule.onActive() -> StarlightGlass.onModeChanged(getActivity(), getModuleIndex())
-  6. Hooks FragmentTopMenu.smali: show(), refreshTopMenu(), ii() -> onTopMenuChanged(this, true)
-     and dismiss(II)Z -> false so Video SR positions cleanly below the Video submenu icons
-  7. Hooks CameraCommonPreferenceFragment.smali -> StarlightGlass.injectMainSettings(this, this.q)
-  8. Surfaces Live Stream Studio (0xe2) in More Modes AND fixes FriendModule/FriendModeParam NPE crash
-  9. Hooks MiuiCameraSound (a0/d6.smali -> i(FI)V) -> StarlightSounds.interceptMiuiSound(int) (10 SFX packs)
-  10. Hooks MIUI AI Scene Detector (z6/b.smali -> b(IZ)V & e(I)V) -> StarlightObjectTagger.onMiuiAiScene(I)
-  11. True High-FPS Video + High-Res Non-ZSL HAL Guard + Video 1x FOV Alignment (ea/p2, d1/u0, ea/z, cj/u, VideoModule)
+  5. Hooks ActivityBase.smali: install(onCreate), onResume, onPause, onActivityResult, and onDestroy
+  6. Hooks BaseModule.onActive() -> StarlightGlass.onModeChanged(getActivity(), getModuleIndex())
+  7. Hooks FragmentTopMenu.smali: show(), refreshTopMenu(), ii() -> onTopMenuChanged(this, true)
+     and dismiss(II)Z -> false for unified StarUpscale / Video SR submenu strip above RecyclerView
+  8. Hooks CameraCommonPreferenceFragment.smali (General tab) & Video PreferenceFragment (Video tab)
+  9. Hooks CameraSnapView.setClickEnable(Z)V -> StarlightGlass.onShutterClickStateChanged() (1.8s freeze watchdog)
+  10. Surfaces Live Stream Studio (0xe2) in More Modes AND fixes FriendModule/FriendModeParam NPE crash
+  11. Hooks MiuiCameraSound (a0/d6.smali -> i(FI)V) -> StarlightSounds.interceptMiuiSound(int) (10 distinct SFX packs)
+  12. Hooks MIUI AI Scene Detector (z6/b.smali -> b(IZ)V & e(I)V) -> StarlightObjectTagger.onMiuiAiScene(I)
+  13. True 1080p 120fps Auto High-Speed Session + High-Res Non-ZSL HAL Guard + Video 1x FOV + Movie 24fps Isolation
+  14. Safe Beauty pipeline capability unlock gated by StarlightFilterEngine.isBeautyUnlockEnabled()
 
 Usage:
   python3 patch_miui_a17.py /path/to/smali_out [--dry-run]
@@ -851,33 +856,221 @@ def patch_a17_get_native_copy(smali_root: Path, dry_run: bool) -> int:
 
 def patch_topbar_leica_icon_bind(smali_root: Path, dry_run: bool) -> int:
     """
-    Permanently eliminates the top-right solid white square icon by routing MIUI top-bar
-    ViewHolder LottieAnimationView.setImageResource(I) calls through StarlightGlass.bindTopBarIcon(),
-    which intercepts 83-byte Leica placeholder WebPs, clears MIUI's white SRC_IN ColorFilter,
-    and binds our tint-immune LV/LA LeicaBadgeDrawable.
+    Dual-layer top-right solid white square killer:
+    Routes setImageResource(I)V across ALL MIUI top-bar ViewHolder / Adapter / StrikethroughImageView
+    classes through StarlightGlass.bindTopBarIcon(ImageView, int), which intercepts 83-byte Leica
+    placeholder WebPs, cancels Lottie, clears white SRC_IN ColorFilter/tint/background, and binds
+    our tint-immune LV/LA LeicaBadgeDrawable.
     """
-    targets = [
-        smali_root / "smali_classes2/com/android/camera2/compat/theme/custom/mm/top/topbarview/bus/StrikethroughImageViewHolder.smali",
-        smali_root / "smali_classes2/com/android/camera2/compat/theme/custom/mm/top/extratopbar/ExtraTopBarImageViewHolder.smali",
-        smali_root / "smali_classes2/com/android/camera2/compat/theme/custom/mm/top/LabelItemViewMM.smali",
-        smali_root / "smali/com/android/camera/fragment/top/ExtraAdapter.smali",
-    ]
+    candidate_names = {
+        "StrikethroughImageViewHolder.smali",
+        "ExtraTopBarImageViewHolder.smali",
+        "LabelItemViewMM.smali",
+        "ExtraAdapter.smali",
+        "TopBarAdapter.smali",
+        "ExtraTopBarAdapter.smali",
+    }
+    targets = []
+    seen = set()
+    for p in smali_root.rglob("*.smali"):
+        if p.name in candidate_names and p not in seen:
+            seen.add(p)
+            targets.append(p)
+
     call_re = re.compile(
-        r"invoke-virtual \{([vp]\d+),\s*([vp]\d+)\},\s*Lcom/airbnb/lottie/LottieAnimationView;->setImageResource\(I\)V"
+        r"invoke-virtual \{([vp]\d+),\s*([vp]\d+)\},\s*"
+        r"(?:Lcom/airbnb/lottie/LottieAnimationView;|Landroid/widget/ImageView;|"
+        r"Landroidx/appcompat/widget/AppCompatImageView;|Lcom/android/camera/ui/ColorImageView;|"
+        r"Lcom/android/camera2/compat/theme/custom/mm/top/StrikethroughImageView;)->setImageResource\(I\)V"
     )
     repl = r"invoke-static {\1, \2}, Lcom/starlight/camera/StarlightGlass;->bindTopBarIcon(Landroid/widget/ImageView;I)V"
 
     patched = 0
-    for target in targets:
-        if not target.exists():
-            print(f"[SKIP] top-bar icon holder not found: {target.name}")
-            continue
+    for target in sorted(targets):
         text = target.read_text(encoding="utf-8", errors="ignore")
         if "StarlightGlass;->bindTopBarIcon(" in text:
             continue
         updated, n = call_re.subn(repl, text)
         if n > 0 and write_if_changed(target, text, updated, dry_run, f"Top-bar LV/LA Leica icon bind x{n} ({target.name})"):
             patched += n
+    return patched
+
+
+def patch_filters_candy_sdk(smali_root: Path, dry_run: bool) -> int:
+    """
+    Fixes Android 17 Filters native SIGSEGV (SEGV_ACCERR in libMiFilterSDK.so
+    Java_com_xiaomi_milab_filtersdk_CandySDK_setLutBitmap -> __memcpy_aarch64_simd):
+    Intercepts every call to CandySDK;->setLutBitmap(JLandroid/graphics/Bitmap;I)V,
+    sanitizes the Bitmap into a contiguous software ARGB_8888 buffer via
+    StarlightFilterEngine.prepareNativeLut(bmp, lutSize) with a persistent pre-JNI
+    crash-sentinel latch, skips JNI cleanly if null (GPU LUT fallback active), and
+    clears the sentinel via markNativeLutDone() after JNI succeeds.
+    Uses ZERO extra local registers (reuses r_bmp safely).
+    """
+    patched = 0
+    lut_call_re = re.compile(
+        r"(?P<indent>[ \t]*)(?P<op>invoke-(?:direct|virtual|private|static))\s+"
+        r"\{(?P<regs>[^}]+)\},\s*"
+        r"Lcom/xiaomi/milab/filtersdk/CandySDK;->setLutBitmap\(JLandroid/graphics/Bitmap;I\)V"
+    )
+
+    for target in smali_root.rglob("CandySDK.smali"):
+        text = target.read_text(encoding="utf-8", errors="ignore")
+        if "StarlightFilterEngine;->prepareNativeLut(" in text:
+            continue
+
+        call_idx = 0
+
+        def _wrap_lut(m: re.Match) -> str:
+            nonlocal call_idx
+            indent = m.group("indent")
+            regs = [r.strip() for r in m.group("regs").split(",") if r.strip()]
+            if len(regs) < 4:
+                return m.group(0)
+            r_bmp = regs[-2]
+            r_size = regs[-1]
+            lbl = f":cond_sl_skip_lut_{call_idx}"
+            call_idx += 1
+            return (
+                f"{indent}invoke-static {{{r_bmp}, {r_size}}}, "
+                f"Lcom/starlight/camera/StarlightFilterEngine;->prepareNativeLut(Landroid/graphics/Bitmap;I)Landroid/graphics/Bitmap;\n\n"
+                f"{indent}move-result-object {r_bmp}\n\n"
+                f"{indent}if-eqz {r_bmp}, {lbl}\n\n"
+                f"{m.group(0)}\n\n"
+                f"{indent}invoke-static {{}}, Lcom/starlight/camera/StarlightFilterEngine;->markNativeLutDone()V\n\n"
+                f"{indent}{lbl}"
+            )
+
+        updated, n = lut_call_re.subn(_wrap_lut, text)
+        if n > 0 and write_if_changed(target, text, updated, dry_run, f"CandySDK.setLutBitmap Android 17 SIGSEGV guard x{n}"):
+            patched += n
+    if patched == 0:
+        print("[WARN] CandySDK.smali setLutBitmap call not matched")
+    return patched
+
+
+def patch_beauty_pipeline_unlock(smali_root: Path, dry_run: bool) -> int:
+    """
+    Safely unlocks Xiaomi Beauty capability checks on ColorOS 17 sweet/sweetin when
+    StarlightFilterEngine.isBeautyUnlockEnabled() is true. Only patches zero-arg ()Z
+    support-check methods inside Beauty/Shine components so register/stack verification
+    is 100% preserved.
+    """
+    patched = 0
+    target_names = {
+        "ComponentRunningShine.smali",
+        "TypeElementsBeauty.smali",
+        "FragmentBeauty.smali",
+    }
+    support_method_re = re.compile(
+        r"(\.method public (?:final )?"
+        r"(?:isSupportBeauty|isBeautySupported|isSupportMakeups|isSupportSkinColor|"
+        r"isSupportBeautyBody|isSupportVideoBeauty|isSupportFrontBeauty|isSupportRearBeauty)\(\)Z\s+"
+        r"\.locals )(\d+)"
+    )
+
+    for p in smali_root.rglob("*.smali"):
+        if p.name not in target_names:
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        if "StarlightFilterEngine;->isBeautyUnlockEnabled(" in text:
+            continue
+
+        idx = 0
+
+        def _unlock_method(m: re.Match) -> str:
+            nonlocal idx
+            prefix = m.group(1)
+            locals_n = max(1, int(m.group(2)))
+            lbl = f":cond_sl_beauty_orig_{idx}"
+            idx += 1
+            return (
+                f"{prefix}{locals_n}\n\n"
+                f"    invoke-static {{}}, Lcom/starlight/camera/StarlightFilterEngine;->isBeautyUnlockEnabled()Z\n\n"
+                f"    move-result v0\n\n"
+                f"    if-eqz v0, {lbl}\n\n"
+                f"    const/4 v0, 0x1\n\n"
+                f"    return v0\n\n"
+                f"    {lbl}"
+            )
+
+        updated, n = support_method_re.subn(_unlock_method, text)
+        if n > 0 and write_if_changed(p, text, updated, dry_run, f"Beauty pipeline unlock x{n} ({p.name})"):
+            patched += n
+    return patched
+
+
+def patch_video_settings_injection(smali_root: Path, dry_run: bool) -> int:
+    """
+    Locates MIUI Camera's Video Settings PreferenceFragment (by matching 'pref_video_encoder'
+    or 'pref_dolby_vision' inside *PreferenceFragment.smali) and injects
+    StarlightGlass.injectVideoSettings(this, null) right before return-void of the
+    preference-population method so Starlight Video Settings appear natively in the Video tab.
+    """
+    patched = 0
+    method_re = re.compile(r"(\.method [^\n]*?\)V\n.*?\.end method)", re.S)
+
+    for p in sorted(smali_root.rglob("*PreferenceFragment.smali")):
+        if p.name == "CameraCommonPreferenceFragment.smali":
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        if "StarlightGlass;->injectVideoSettings(" in text:
+            continue
+        if '"pref_video_encoder"' not in text and '"pref_camera_video_encoder"' not in text and '"pref_dolby_vision"' not in text:
+            continue
+
+        updated = text
+        for m in method_re.finditer(text):
+            body = m.group(1)
+            header = body.splitlines()[0]
+            if " static " in header:
+                continue
+            if '"pref_video_encoder"' not in body and '"pref_camera_video_encoder"' not in body and '"pref_dolby_vision"' not in body:
+                continue
+            loc_m = re.search(r"\.locals\s+(\d+)", body)
+            if not loc_m or int(loc_m.group(1)) < 1:
+                continue
+            ret_pos = body.rfind("    return-void")
+            if ret_pos == -1:
+                continue
+            inject = (
+                "    const/4 v0, 0x0\n\n"
+                "    invoke-static {p0, v0}, Lcom/starlight/camera/StarlightGlass;->injectVideoSettings(Ljava/lang/Object;Ljava/lang/Object;)V\n\n"
+                "    return-void"
+            )
+            new_body = body[:ret_pos] + inject + body[ret_pos + len("    return-void"):]
+            updated = text[:m.start()] + new_body + text[m.end():]
+            if write_if_changed(p, text, updated, dry_run, f"Video Settings Starlight injection ({p.name})"):
+                patched += 1
+            break
+
+    if patched == 0:
+        print("[WARN] Video Settings PreferenceFragment not matched")
+    return patched
+
+
+def patch_camera_snap_watchdog(smali_root: Path, dry_run: bool) -> int:
+    """
+    Hooks CameraSnapView.setClickEnable(Z)V into StarlightGlass.onShutterClickStateChanged(View, boolean)
+    so an idle shutter button stuck disabled for >1.8s is automatically restored (fixes shutter freeze).
+    Uses ONLY p0 & p1 (zero extra local registers).
+    """
+    patched = 0
+    anchor_re = re.compile(r"(\.method public (?:final )?setClickEnable\(Z\)V\s+\.locals \d+)")
+    for p in smali_root.rglob("CameraSnapView.smali"):
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        if "StarlightGlass;->onShutterClickStateChanged(" in text:
+            continue
+        updated, n = anchor_re.subn(
+            r"\1\n\n"
+            r"    invoke-static {p0, p1}, Lcom/starlight/camera/StarlightGlass;->onShutterClickStateChanged(Landroid/view/View;Z)V",
+            text,
+            count=1,
+        )
+        if n > 0 and write_if_changed(p, text, updated, dry_run, f"CameraSnapView shutter freeze watchdog ({p.name})"):
+            patched += n
+    if patched == 0:
+        print("[WARN] CameraSnapView.setClickEnable(Z)V not matched")
     return patched
 
 
@@ -924,7 +1117,7 @@ def patch_ai_scene_detector_hook(smali_root: Path, dry_run: bool) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Starlight MIUI Camera 6.1 Android 17 Compat21 smali patcher")
+    parser = argparse.ArgumentParser(description="Starlight MIUI Camera 6.1 Android 17 Compat22 smali patcher")
     parser.add_argument("smali_out", type=Path, help="Path to apktool-decoded smali_out directory")
     parser.add_argument("--dry-run", action="store_true", help="Report patches without modifying files")
     args = parser.parse_args()
@@ -933,15 +1126,19 @@ def main() -> int:
         print(f"ERROR: directory not found: {args.smali_out}", file=sys.stderr)
         return 1
 
-    print("=== Starlight MIUI Camera 6.1 (ColorOS 17 sweet/sweetin) Compat21 Patcher ===")
+    print("=== Starlight MIUI Camera 6.1 (ColorOS 17 sweet/sweetin) Compat22 Patcher ===")
     ct = patch_contains_target(args.smali_out, args.dry_run)
     nc = patch_a17_get_native_copy(args.smali_out, args.dry_run)
+    flt = patch_filters_candy_sdk(args.smali_out, args.dry_run)
+    bty = patch_beauty_pipeline_unlock(args.smali_out, args.dry_run)
     obfu = patch_obfu_res_fallback(args.smali_out, args.dry_run)
     tb = patch_topbar_leica_icon_bind(args.smali_out, args.dry_run)
     ab = patch_activity_base(args.smali_out, args.dry_run)
     bm = patch_base_module_mode_hook(args.smali_out, args.dry_run)
     tm = patch_fragment_top_menu_hook(args.smali_out, args.dry_run)
     ms = patch_main_settings_injection(args.smali_out, args.dry_run)
+    vs = patch_video_settings_injection(args.smali_out, args.dry_run)
+    sw = patch_camera_snap_watchdog(args.smali_out, args.dry_run)
     lc = patch_assist_cam_live_mode(args.smali_out, args.dry_run)
     snd = patch_anime_sound_hook(args.smali_out, args.dry_run)
     asd = patch_ai_scene_detector_hook(args.smali_out, args.dry_run)
@@ -950,9 +1147,10 @@ def main() -> int:
     sg = patch_guards_and_safe_modes(args.smali_out, args.dry_run)
 
     print(
-        f"Summary: containsTarget={ct}, a17SlowMoNativeCopy={nc}, obfuResAndLeica={obfu}, "
-        f"topBarLeicaBind={tb}, activityBase={int(ab)}, baseModule={int(bm)}, "
-        f"topMenuVideoSr={tm}, mainSettings={ms}, liveStreamStudio={lc}, "
+        f"Summary: containsTarget={ct}, a17SlowMoNativeCopy={nc}, filtersCandySdk={flt}, "
+        f"beautyUnlock={bty}, obfuResAndLeica={obfu}, topBarLeicaBind={tb}, "
+        f"activityBase={int(ab)}, baseModule={int(bm)}, topMenuStrip={tm}, "
+        f"mainSettings={ms}, videoSettings={vs}, snapWatchdog={sw}, liveStreamStudio={lc}, "
         f"soundPacks10={snd}, aiSceneTagger={asd}, halGuard={hal}, videoFpsAndFov={fps}, guards={sg}"
     )
     return 0

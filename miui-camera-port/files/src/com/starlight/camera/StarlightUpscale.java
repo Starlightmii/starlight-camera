@@ -168,6 +168,9 @@ final class StarlightUpscale {
                     output = enhanceClarityLumaOnly(output, clarityAmount);
                 }
 
+                // Apply active 3D-LUT when Starlight GPU LUT fallback is handling Android 17 filters
+                output = StarlightFilterEngine.applyFallbackLutIfActive(app, output);
+
                 String outDim = output.getWidth() + "\u00d7" + output.getHeight();
                 StarlightProgressUi.update(app, "StarUpscale " + effectiveScale + "x",
                         "Saving " + outDim + " to DCIM", 86, gpuAccel);

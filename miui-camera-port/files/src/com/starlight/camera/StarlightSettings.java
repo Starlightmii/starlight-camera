@@ -20,16 +20,16 @@ import java.lang.reflect.Proxy;
 import java.util.Locale;
 
 /**
- * 100% Opaque Native Dark Main Camera Settings Injector for Starlight MIUI Camera 6.1 (Compat21).
+ * 100% Opaque Native Dark Settings Injector for Starlight MIUI Camera 6.1 (Compat22).
  *
- * Compat21 Highlights:
- * - Zero Liquid Glass bleed-through: every dialog card, option pill, and EditText is 100% opaque
- *   with a dark 74% backdrop dim behind it and active StarlightTheme palette & switchable typography.
- * - 4 Pro Camera Themes: Pitch Black OLED (Default), Leica M Red, HyperOS Matte, Hasselblad Amber.
- * - 3 Switchable Fonts: Leica Condensed (Default), Modern Sans, Tech Mono.
- * - 10 Synthesized SFX Sound Packs (Leica M11, Vintage SLR, Retro Arcade, Sci-Fi HUD, Genshin Live,
- *   Pro Mechanical, Sakura Chime, Cyber Mecha, Crystal, Stock).
- * - Smart AI Object Auto-Naming (enabled by default, photo & video).
+ * Compat22 Upgrades:
+ * - Deduplicates Diagnostics in Settings -> General (wires existing pref_starlight_debug_logs in-place
+ *   instead of creating a duplicate debug logs row).
+ * - Injects a dedicated Pro Video & 1080p 120fps section directly into Settings -> Video
+ *   (CameraCamcorderPreferenceFragment): Unlock 4K60, 1080p High-FPS Target, Auto 120fps High-Speed
+ *   Session, Video 1x Wide FOV Alignment, Auto Video SR, Bitrate Boost Tier, and HAL Crash Guard.
+ * - Adds Filters (GPU 3D-LUT Engine & native crash-latch reset) and Beauty Unlock controls.
+ * - Exposes showLiveStudioQuickSettings(ctx) for direct stream configuration inside Live Stream Studio.
  *
  * Credits: Starlight.
  */
@@ -51,73 +51,68 @@ final class StarlightSettings {
             return;
         }
         try {
-            Context prefCtx = null;
-            try {
-                prefCtx = (Context) screen.getClass().getMethod("getContext").invoke(screen);
-            } catch (Throwable ignored) {
-            }
-            Context dialogCtx = null;
-            try {
-                dialogCtx = (Context) preferenceFragment.getClass().getMethod("requireActivity").invoke(preferenceFragment);
-            } catch (Throwable ignored) {
-            }
-            if (dialogCtx == null) {
-                try {
-                    dialogCtx = (Context) preferenceFragment.getClass().getMethod("getContext").invoke(preferenceFragment);
-                } catch (Throwable ignored) {
-                }
-            }
-            if (prefCtx == null) {
-                prefCtx = dialogCtx;
-            }
-            if (prefCtx == null) {
+            Context[] ctxs = resolveContexts(preferenceFragment, screen);
+            Context uiCtx = ctxs[0];
+            Context dlgCtx = ctxs[1];
+            if (uiCtx == null) {
                 return;
             }
-            if (dialogCtx == null) {
-                dialogCtx = prefCtx;
-            }
-            StarlightLogger.init(prefCtx);
-            StarlightSounds.init(prefCtx);
-            StarlightObjectTagger.init(prefCtx);
+            StarlightLogger.init(uiCtx);
+            StarlightFilterEngine.init(uiCtx);
+            StarlightSounds.init(uiCtx);
+            StarlightObjectTagger.init(uiCtx);
             if (invokeFindPreference(screen, "starlight_category_theme") != null) {
                 return;
             }
 
-            final Context uiCtx = prefCtx;
-            final Context dlgCtx = dialogCtx;
             Class<?> catCls = Class.forName("androidx.preference.PreferenceCategory");
             Class<?> checkCls = Class.forName("androidx.preference.CheckBoxPreference");
             Class<?> prefCls = Class.forName("androidx.preference.Preference");
 
             // 1. Pro Theme, Typography, HUD & Audio
             Object catTheme = createCategory(screen, catCls, prefCls, uiCtx,
-                    "starlight_category_theme", "Starlight \u00b7 Pro Theme, Fonts, HUD & Audio");
+                    "starlight_category_theme", "Starlight \u00b7 Full Camera Skin, Fonts, HUD & Audio");
             addActionPref(catTheme, uiCtx, prefCls, "sl_ui_theme",
-                    "Camera UI Theme", themeSummary(uiCtx), pref -> showThemeDialog(dlgCtx, pref));
+                    "Camera UI Theme (Full Live Skin)", themeSummary(uiCtx), pref -> showThemeDialog(dlgCtx, pref));
             addActionPref(catTheme, uiCtx, prefCls, "sl_ui_font",
                     "Interface Typography", fontSummary(uiCtx), pref -> showFontDialog(dlgCtx, pref));
             addActionPref(catTheme, uiCtx, prefCls, "sl_sound_pack",
-                    "UI & Shutter Sound Pack (10 Packs)", soundPackSummary(uiCtx), pref -> showSoundPackDialog(dlgCtx, pref));
+                    "UI & Shutter Sound Pack (10 Distinct Packs)", soundPackSummary(uiCtx),
+                    pref -> showSoundPackDialog(dlgCtx, pref));
             addCheckPref(catTheme, uiCtx, checkCls, prefCls, StarlightGlass.KEY_UI_SOUNDS,
                     "Interactive UI Button Sounds", "Play selected SFX pack on camera taps & dialogs", true);
             addCheckPref(catTheme, uiCtx, checkCls, prefCls, StarlightGlass.KEY_STATS_HUD,
-                    "System Stats HUD (Top Bezel)", "Live SoC \u00b0C, Adreno GPU % & MHz, RAM & Mode above chevron", true);
+                    "System Stats HUD (Top Bezel)", "Live SoC \u00b0C, Adreno GPU % & MHz, RAM & Battery %", true);
 
-            // 2. Smart AI Naming, StarUpscale, GPU & Colour Science
+            // 2. Filters, Beauty, AI Auto-Naming & StarUpscale
             Object catUp = createCategory(screen, catCls, prefCls, uiCtx,
-                    "starlight_category_upscale", "Starlight \u00b7 AI Auto-Naming, StarUpscale & Colour");
+                    "starlight_category_upscale", "Starlight \u00b7 Filters, Beauty, AI Naming & StarUpscale");
+            addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightFilterEngine.KEY_BEAUTY_UNLOCK,
+                    "Unlock Native Beauty Pipeline", "Enables Portrait & Photo Beauty sliders on sweet / sweetin", true);
+            addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightFilterEngine.KEY_FORCE_GPU_LUT,
+                    "Force Starlight GPU 3D-LUT Engine", filterEngineSummary(uiCtx), false);
+            if (StarlightFilterEngine.isCrashLatched(uiCtx)) {
+                addActionPref(catUp, uiCtx, prefCls, "sl_reset_filter_latch",
+                        "Reset Native Filter SDK Latch",
+                        "Auto-fallback engaged after native SIGSEGV; tap to retry native libMiFilterSDK",
+                        pref -> {
+                            StarlightFilterEngine.resetNativeCrashLatch(dlgCtx);
+                            updatePrefSummary(pref, "Latch cleared — native ARGB_8888 LUT sanitizer armed");
+                            StarlightGlass.toast(dlgCtx, "Native Filter SDK latch reset");
+                        });
+            }
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_SMART_NAMING,
                     "Smart AI Object Auto-Naming", "Offline appends _Person, _Dog, _Food, _Sky etc. to photos & videos", true);
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_AUTO,
-                    "Auto StarUpscale (Photo)", "Single-pass 2x-4x Adreno GPU / Lanczos3 SR (deduplicated)", false);
+                    "Auto StarUpscale (Photo)", "Single-pass 2x-4x Adreno GPU / Lanczos3 SR (also in submenu)", false);
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_AUTO_VIDEO,
-                    "Auto Video SR", "2-pass GPU MediaCodec video super-resolution", false);
+                    "Auto Video SR", "2-pass GPU MediaCodec video super-resolution (also in submenu)", false);
             addActionPref(catUp, uiCtx, prefCls, "sl_scale_picker",
                     "Upscale Factor", scaleSummary(uiCtx), pref -> showScalePickerDialog(dlgCtx, pref));
             addActionPref(catUp, uiCtx, prefCls, "sl_sharpen_slider",
                     "Edge Sharpen Strength", sharpenSummary(uiCtx), pref -> showSharpenDialog(dlgCtx, pref));
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_COLOR_PROFILE,
-                    "Starlight Leica Luma Clarity", "Luminance-only edge clarity & shadow noise gate (clean indoor shots)", true);
+                    "Starlight Leica Luma Clarity", "Luminance-only edge clarity & shadow noise gate", true);
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_HW_ACCEL,
                     "GPU Hardware Acceleration (EGL)", "Adreno 618 EGL/GLES tiled SR shader with Lanczos3 fallback", true);
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_SYS_ACCEL,
@@ -129,23 +124,15 @@ final class StarlightSettings {
             addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_DELETE_ORIG,
                     "Delete Original After Upscale", "Deletes source only after verified MediaStore save", false);
 
-            // 3. sweet / sweetin Video FPS, FOV & High-Res HAL
-            Object catVideo = createCategory(screen, catCls, prefCls, uiCtx,
-                    "starlight_category_video_unlock", "Starlight \u00b7 sweet / sweetin HAL, Slow-Mo & Video");
-            addCheckPref(catVideo, uiCtx, checkCls, prefCls, StarlightGlass.KEY_HIRES_GUARD,
+            // 3. sweet / sweetin HAL & Sensor Profile
+            Object catHal = createCategory(screen, catCls, prefCls, uiCtx,
+                    "starlight_category_video_unlock", "Starlight \u00b7 sweet / sweetin HAL & High-Res");
+            addCheckPref(catHal, uiCtx, checkCls, prefCls, StarlightGlass.KEY_HIRES_GUARD,
                     "High-Res Non-ZSL HAL Fix (64/108MP)", "Bypasses FeatureZSL SIGSEGV on ColorOS 17 sm6150 HAL", true);
-            addCheckPref(catVideo, uiCtx, checkCls, prefCls, StarlightGlass.KEY_UNLOCK_4K60,
-                    "Unlock 4K 60fps Video", "Enables 4K UHD 60fps with CamX tuning & auto crash guard", true);
-            addCheckPref(catVideo, uiCtx, checkCls, prefCls, StarlightGlass.KEY_4K60_GUARD,
-                    "4K60 / Slow-Mo HAL Crash Guard", "Fixes Android 17 Slow-Mo & sanitizes vendor opModes", true);
-            addActionPref(catVideo, uiCtx, prefCls, "sl_1080p_max_fps",
-                    "1080p High-FPS Target", maxFpsSummary(uiCtx), pref -> showMaxFpsDialog(dlgCtx, pref));
-            addCheckPref(catVideo, uiCtx, checkCls, prefCls, StarlightGlass.KEY_VIDEO_FOV,
-                    "Video 1x Wide FOV Alignment", "Disables forced EIS crop so Video 1x matches Photo wide FOV", true);
-            addActionPref(catVideo, uiCtx, prefCls, "sl_device_profile",
+            addActionPref(catHal, uiCtx, prefCls, "sl_device_profile",
                     "Sensor Profile (sweet / sweetin)", deviceSummary(uiCtx), pref -> showDeviceDialog(dlgCtx, pref));
 
-            // 4. Assist Cam -> Live Stream Studio & Remote API
+            // 4. Live Stream Studio & Remote API
             Object catLive = createCategory(screen, catCls, prefCls, uiCtx,
                     "starlight_category_live", "Starlight \u00b7 Live Stream Studio & Remote API");
             addActionPref(catLive, uiCtx, prefCls, "sl_live_transport",
@@ -161,25 +148,133 @@ final class StarlightSettings {
             addCheckPref(catLive, uiCtx, checkCls, prefCls, StarlightGlass.KEY_REMOTE_API,
                     "Assist Cam Remote Control API", "Capture, record, zoom 0.6x-30x, flip, flash, EV & SR", true);
 
-            // 5. Diagnostics & Starlight Credits
+            // 5. Diagnostics (DEDUPLICATED!) & Starlight Credits
             Object catDev = createCategory(screen, catCls, prefCls, uiCtx,
                     "starlight_category_device", "Starlight \u00b7 Diagnostics & Credits");
-            addActionPref(catDev, uiCtx, prefCls, "sl_open_diagnostics",
-                    "MiuiCameraDebug Live Logs", "View HAL, Slow-Mo, AI Tagger, Video FPS & Crash telemetry",
-                    pref -> openDiagnostics(dlgCtx));
+
+            Object existingDebugPref = invokeFindPreference(screen, "pref_starlight_debug_logs");
+            if (existingDebugPref != null) {
+                wireActionPref(existingDebugPref, uiCtx,
+                        "MiuiCameraDebug Live Logs",
+                        "View HAL, Filters, Beauty, 120fps HFR, AI Tagger & Crash logs",
+                        pref -> openDiagnostics(dlgCtx));
+            } else {
+                addActionPref(catDev, uiCtx, prefCls, "sl_open_diagnostics",
+                        "MiuiCameraDebug Live Logs",
+                        "View HAL, Filters, Beauty, 120fps HFR, AI Tagger & Crash logs",
+                        pref -> openDiagnostics(dlgCtx));
+            }
             addActionPref(catDev, uiCtx, prefCls, "sl_credits",
-                    "Credits: Starlight (Compat21 \u00b7 ColorOS 17)",
-                    "MIUI Camera 6.1.000360.0 \u00b7 vc 1502307087 \u00b7 sweet / sweetin \u00b7 Tap for details",
+                    "Credits: Starlight (Compat22 \u00b7 ColorOS 17)",
+                    "MIUI Camera 6.1.000360.0 \u00b7 vc 1502307088 \u00b7 sweet / sweetin \u00b7 Tap for details",
                     pref -> showCreditsDialog(dlgCtx));
 
-            StarlightLogger.i("SETTINGS", "Injected Starlight Compat21 100% opaque pro settings");
+            StarlightLogger.i("SETTINGS", "Injected Starlight Compat22 General settings (debug logs deduplicated="
+                    + (existingDebugPref != null) + ")");
         } catch (Throwable t) {
-            StarlightLogger.e("SETTINGS", "inject failed", t);
+            StarlightLogger.e("SETTINGS", "inject General failed", t);
         }
     }
 
+    /**
+     * Injects Starlight Pro Video, 4K60, 1080p 120fps High-Speed & Bitrate options directly into
+     * Settings -> Video (CameraCamcorderPreferenceFragment).
+     */
+    static void injectVideoSettings(Object preferenceFragment, Object screen) {
+        if (preferenceFragment == null || screen == null) {
+            return;
+        }
+        try {
+            Context[] ctxs = resolveContexts(preferenceFragment, screen);
+            Context uiCtx = ctxs[0];
+            Context dlgCtx = ctxs[1];
+            if (uiCtx == null) {
+                return;
+            }
+            if (invokeFindPreference(screen, "starlight_video_tab_category") != null) {
+                return;
+            }
+            StarlightLogger.init(uiCtx);
+            StarlightSounds.init(uiCtx);
+
+            Class<?> catCls = Class.forName("androidx.preference.PreferenceCategory");
+            Class<?> checkCls = Class.forName("androidx.preference.CheckBoxPreference");
+            Class<?> prefCls = Class.forName("androidx.preference.Preference");
+
+            Object catVid = createCategory(screen, catCls, prefCls, uiCtx,
+                    "starlight_video_tab_category", "Starlight \u00b7 Pro Video, 4K60 & 1080p 120fps");
+            addCheckPref(catVid, uiCtx, checkCls, prefCls, StarlightGlass.KEY_UNLOCK_4K60,
+                    "Unlock 4K 60fps Video",
+                    "Enables 4K UHD 60fps recording with CamX tuning & HAL crash guard", true);
+            addActionPref(catVid, uiCtx, prefCls, "sl_vid_1080p_max_fps",
+                    "1080p High-FPS Target", maxFpsSummary(uiCtx),
+                    pref -> showMaxFpsDialog(dlgCtx, pref));
+            addCheckPref(catVid, uiCtx, checkCls, prefCls, StarlightGlass.KEY_VIDEO_120_HIGHSPEED,
+                    "Auto 120fps High-Speed Session",
+                    "Automatically opens Camera2 High-Speed Session (main lens, EIS off) for true 1080p 120fps", true);
+            addCheckPref(catVid, uiCtx, checkCls, prefCls, StarlightGlass.KEY_VIDEO_FOV,
+                    "Video 1x Wide FOV Alignment",
+                    "Disables forced EIS crop so Video 1x matches Photo wide field-of-view", true);
+            addActionPref(catVid, uiCtx, prefCls, "sl_vid_bitrate_tier",
+                    "Video Bitrate Boost Tier", bitrateTierSummary(uiCtx),
+                    pref -> showBitrateTierDialog(dlgCtx, pref));
+            addCheckPref(catVid, uiCtx, checkCls, prefCls, StarlightGlass.KEY_AUTO_VIDEO,
+                    "Auto Video SR (Adreno GPU)",
+                    "2-pass GPU MediaCodec video super-resolution after recording", false);
+            addCheckPref(catVid, uiCtx, checkCls, prefCls, StarlightGlass.KEY_4K60_GUARD,
+                    "4K60 / Slow-Mo HAL Crash Guard",
+                    "Sanitizes incompatible vendor opModes & isolates Movie mode at 24fps", true);
+
+            StarlightLogger.i("SETTINGS", "Injected Starlight Compat22 Video tab controls");
+        } catch (Throwable t) {
+            StarlightLogger.e("SETTINGS", "injectVideoSettings failed", t);
+        }
+    }
+
+    /**
+     * Quick Stream Settings menu launched directly from the Live Stream Studio header gear button.
+     */
+    static void showLiveStudioQuickSettings(final Context ctx) {
+        final String[] items = {
+                "Stream Transport: " + transportSummary(ctx),
+                "Local LAN Server & Login: " + lanSummary(ctx),
+                "Online RTMP / HTTP Server: " + onlineSummary(ctx),
+                "Stream Quality & FPS: " + qualitySummary(ctx)
+        };
+        showDarkChoiceDialog(ctx, "Live Stream Studio Settings",
+                "Configure broadcast transport, server credentials & quality",
+                items, -1, idx -> {
+                    if (idx == 0) showTransportDialog(ctx, null);
+                    else if (idx == 1) showLanConfigDialog(ctx, null);
+                    else if (idx == 2) showOnlineConfigDialog(ctx, null);
+                    else if (idx == 3) showQualityDialog(ctx, null);
+                });
+    }
+
+    private static Context[] resolveContexts(Object preferenceFragment, Object screen) {
+        Context prefCtx = null;
+        try {
+            prefCtx = (Context) screen.getClass().getMethod("getContext").invoke(screen);
+        } catch (Throwable ignored) {
+        }
+        Context dialogCtx = null;
+        try {
+            dialogCtx = (Context) preferenceFragment.getClass().getMethod("requireActivity").invoke(preferenceFragment);
+        } catch (Throwable ignored) {
+        }
+        if (dialogCtx == null) {
+            try {
+                dialogCtx = (Context) preferenceFragment.getClass().getMethod("getContext").invoke(preferenceFragment);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (prefCtx == null) prefCtx = dialogCtx;
+        if (dialogCtx == null) dialogCtx = prefCtx;
+        return new Context[]{prefCtx, dialogCtx};
+    }
+
     // -------------------------------------------------------------------------
-    // 100% Opaque Native Dark Dialog Builders (Zero Bleed-Through!)
+    // 100% Opaque Native Dark Dialog Builders
     // -------------------------------------------------------------------------
 
     private static AlertDialog showDarkCardDialog(Context ctx, String title, String subtitle,
@@ -399,7 +494,9 @@ final class StarlightSettings {
     }
 
     private static void setPrefMeta(Object pref, String key, String title, String summary) throws Exception {
-        pref.getClass().getMethod("setKey", String.class).invoke(pref, key);
+        if (key != null) {
+            pref.getClass().getMethod("setKey", String.class).invoke(pref, key);
+        }
         pref.getClass().getMethod("setTitle", CharSequence.class).invoke(pref, title);
         try {
             pref.getClass().getMethod("setPersistent", boolean.class).invoke(pref, false);
@@ -411,9 +508,32 @@ final class StarlightSettings {
     }
 
     private static void updatePrefSummary(Object pref, String summary) {
+        if (pref == null) return;
         try {
             pref.getClass().getMethod("setSummary", CharSequence.class).invoke(pref, summary);
         } catch (Throwable ignored) {
+        }
+    }
+
+    private static void wireActionPref(Object pref, Context ctx, String title, String summary,
+                                       final PrefClickAction action) {
+        try {
+            setPrefMeta(pref, null, title, summary);
+            Class<?> clickCls = Class.forName("androidx.preference.Preference$OnPreferenceClickListener");
+            Object proxy = Proxy.newProxyInstance(
+                    clickCls.getClassLoader(),
+                    new Class<?>[]{clickCls},
+                    (p, method, args) -> {
+                        if ("onPreferenceClick".equals(method.getName())) {
+                            StarlightSounds.playUiClick(ctx);
+                            action.onClick(pref);
+                            return true;
+                        }
+                        return false;
+                    });
+            pref.getClass().getMethod("setOnPreferenceClickListener", clickCls).invoke(pref, proxy);
+        } catch (Throwable t) {
+            StarlightLogger.w("SETTINGS", "wireActionPref: " + t.getMessage());
         }
     }
 
@@ -455,19 +575,7 @@ final class StarlightSettings {
         try {
             final Object pref = prefCls.getConstructor(Context.class).newInstance(ctx);
             setPrefMeta(pref, key, title, summary);
-            Class<?> clickCls = Class.forName("androidx.preference.Preference$OnPreferenceClickListener");
-            Object proxy = Proxy.newProxyInstance(
-                    clickCls.getClassLoader(),
-                    new Class<?>[]{clickCls},
-                    (p, method, args) -> {
-                        if ("onPreferenceClick".equals(method.getName())) {
-                            StarlightSounds.playUiClick(ctx);
-                            action.onClick(pref);
-                            return true;
-                        }
-                        return false;
-                    });
-            pref.getClass().getMethod("setOnPreferenceClickListener", clickCls).invoke(pref, proxy);
+            wireActionPref(pref, ctx, title, summary, action);
             category.getClass().getMethod("addPreference", prefCls).invoke(category, pref);
         } catch (Throwable t) {
             StarlightLogger.w("SETTINGS", "addActionPref " + key + ": " + t.getMessage());
@@ -490,6 +598,13 @@ final class StarlightSettings {
         return StarlightSounds.packLabel(StarlightSounds.activePack(ctx));
     }
 
+    private static String filterEngineSummary(Context ctx) {
+        if (StarlightFilterEngine.isCrashLatched(ctx)) {
+            return "Active (auto-engaged after Android 17 libMiFilterSDK fault)";
+        }
+        return "Bypass native libMiFilterSDK & apply Starlight 3D-LUT Engine directly";
+    }
+
     private static String scaleSummary(Context ctx) {
         int scale = Math.max(2, Math.min(4, StarlightGlass.prefs(ctx).getInt(StarlightGlass.KEY_SCALE, 2)));
         return scale + "x Deterministic Super-Resolution";
@@ -502,9 +617,17 @@ final class StarlightSettings {
 
     private static String maxFpsSummary(Context ctx) {
         int fps = StarlightGlass.getTarget1080pMaxFps(ctx);
-        if (fps >= 156) return "156+ FPS (HAL Push \u00b7 true 60/120fps AE + MediaRecorder)";
-        if (fps >= 120) return "120 FPS (Spectra 350 1080p120 HFR)";
-        return "60 FPS (Stable 1080p60)";
+        if (fps >= 156) return "156+ FPS (HAL Push \u00b7 true 60/120fps High-Speed HFR)";
+        if (fps >= 120) return "120 FPS (Auto High-Speed Session \u00b7 Main Lens)";
+        return "60 FPS (Stable 1080p60 Regular Session)";
+    }
+
+    private static String bitrateTierSummary(Context ctx) {
+        String tier = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_VIDEO_BITRATE_TIER, "high_55m");
+        if ("cinema_100m".equalsIgnoreCase(tier)) return "Cinema 100 Mbps (Maximum Detail)";
+        if ("pro_80m".equalsIgnoreCase(tier)) return "Pro 80 Mbps (High-Motion HFR)";
+        if ("standard".equalsIgnoreCase(tier)) return "Standard (Stock MIUI Bitrate)";
+        return "High 55/80 Mbps (Balanced Pro \u00b7 Recommended)";
     }
 
     private static String deviceSummary(Context ctx) {
@@ -547,10 +670,10 @@ final class StarlightSettings {
 
     private static void showThemeDialog(final Context ctx, final Object pref) {
         final String[] labels = {
-                "Pitch Black OLED (Pure #000000 \u00b7 Default)",
-                "Leica M Red (Crimson & Graphite)",
-                "HyperOS Matte (Graphite & Gold)",
-                "Hasselblad Amber (Slate & Amber)"
+                "Pitch Black OLED (Pure #000000 & Crimson Ring)",
+                "Leica M Red (Crimson Shutter Ring & Graphite)",
+                "HyperOS Matte (Graphite & Xiaomi Gold Ring)",
+                "Hasselblad Amber (Slate & Amber Orange Shutter)"
         };
         final String[] keys = {
                 StarlightTheme.THEME_PITCH_BLACK,
@@ -566,8 +689,8 @@ final class StarlightSettings {
                 break;
             }
         }
-        showDarkChoiceDialog(ctx, "Camera UI Theme",
-                "100% opaque pro palettes \u2014 zero viewfinder haze",
+        showDarkChoiceDialog(ctx, "Camera UI Theme (Full Live Skin)",
+                "Re-skins shutter ring, mode strip, zoom capsule, bezels & HUD live",
                 labels, checked, idx -> {
                     StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_UI_THEME, keys[idx]).apply();
                     StarlightLogger.i("THEME", "Selected theme=" + keys[idx]);
@@ -599,7 +722,7 @@ final class StarlightSettings {
             }
         }
         showDarkChoiceDialog(ctx, "Interface Typography",
-                "Applies across HUD, Live Studio, pills, badges & dialogs",
+                "Applies across mode strip, zoom readout, HUD, Live Studio & dialogs",
                 labels, checked, idx -> {
                     StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_UI_FONT, keys[idx]).apply();
                     StarlightLogger.i("THEME", "Selected font=" + keys[idx]);
@@ -613,15 +736,15 @@ final class StarlightSettings {
 
     private static void showSoundPackDialog(final Context ctx, final Object pref) {
         final String[] labels = {
-                "Leica M11 (Rangefinder Brass Shutter)",
-                "Vintage Film SLR (Mirror Slap & Wind)",
-                "Retro Arcade (8-Bit Chiptune SFX)",
-                "Sci-Fi HUD (Tactical Harmonic)",
-                "Genshin Live (Kamera & Dialog)",
-                "Pro Mechanical (DSLR Shutter & Dial)",
-                "Sakura Chime (Anime Bell)",
-                "Cyber Mecha (Anime HUD)",
-                "Crystal (Glass Harp)",
+                "Leica M11 (Damped Brass Whisper)",
+                "Vintage Film SLR (Mirror Slap + Film Wind)",
+                "Retro Arcade (8-Bit Coin Chiptune)",
+                "Sci-Fi HUD (Photonic FM Sweep)",
+                "Genshin Live (Celesta Harp Arpeggio)",
+                "Pro Mechanical (Full-Frame DSLR)",
+                "Sakura Chime (Pentatonic Wind Bell)",
+                "Cyber Mecha (Servo Actuator Lock)",
+                "Crystal (Diamond Glass Harp)",
                 "Stock MIUI Camera"
         };
         final String[] keys = {
@@ -645,7 +768,7 @@ final class StarlightSettings {
             }
         }
         showDarkChoiceDialog(ctx, "UI & Shutter Sound Pack",
-                "Tap any of the 10 packs to apply & audition immediately",
+                "Tap any pack to apply & audition UI Tap + Shutter Click",
                 labels, checked, idx -> {
                     StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_SOUND_PACK, keys[idx]).apply();
                     StarlightSounds.previewPack(ctx, keys[idx]);
@@ -711,20 +834,45 @@ final class StarlightSettings {
 
     private static void showMaxFpsDialog(final Context ctx, final Object pref) {
         final String[] labels = {
-                "60 FPS (Stable 1080p60)",
-                "120 FPS (Spectra 350 1080p120 HFR)",
+                "60 FPS (Stable 1080p60 Regular Session)",
+                "120 FPS (Auto High-Speed Session \u00b7 Recommended)",
                 "156+ FPS (Extreme HAL Push \u00b7 120fps+ unlock)"
         };
         final int[] values = {60, 120, 156};
         int cur = StarlightGlass.getTarget1080pMaxFps(ctx);
         int checked = cur >= 156 ? 2 : (cur >= 120 ? 1 : 0);
         showDarkChoiceDialog(ctx, "1080p High-FPS Target",
-                "Overrides Camera2 AE FPS range & MediaRecorder frame rate",
+                "Controls true 1080p 60/120fps High-Speed Video on main rear lens",
                 labels, checked, idx -> {
                     StarlightGlass.prefs(ctx).edit().putInt(StarlightGlass.KEY_MAX_1080P_FPS, values[idx]).apply();
                     StarlightLogger.i("VIDEO", "Max 1080p FPS target set to " + values[idx]);
                     StarlightStatsHud.refresh(ctx);
                     updatePrefSummary(pref, maxFpsSummary(ctx));
+                    StarlightSounds.playUiClick(ctx);
+                });
+    }
+
+    private static void showBitrateTierDialog(final Context ctx, final Object pref) {
+        final String[] labels = {
+                "Standard (Stock MIUI Bitrate)",
+                "High 55/80 Mbps (Balanced Pro \u00b7 Recommended)",
+                "Pro 80 Mbps (High-Motion HFR)",
+                "Cinema 100 Mbps (Maximum Detail)"
+        };
+        final String[] vals = {"standard", "high_55m", "pro_80m", "cinema_100m"};
+        String cur = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_VIDEO_BITRATE_TIER, "high_55m");
+        int checked = 1;
+        for (int i = 0; i < vals.length; i++) {
+            if (vals[i].equalsIgnoreCase(cur)) {
+                checked = i;
+                break;
+            }
+        }
+        showDarkChoiceDialog(ctx, "Video Bitrate Boost Tier",
+                "Applies to MediaRecorder encoding bitrate in Video & Pro Video",
+                labels, checked, idx -> {
+                    StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_VIDEO_BITRATE_TIER, vals[idx]).apply();
+                    updatePrefSummary(pref, bitrateTierSummary(ctx));
                     StarlightSounds.playUiClick(ctx);
                 });
     }
@@ -886,18 +1034,14 @@ final class StarlightSettings {
 
         TextView body = new TextView(ctx);
         body.setText(
-                "Port & Engineering: Starlight\n"
-                + "Build: MIUI Camera 6.1.000360.0 \u00b7 Compat21 (vc 1502307087)\n"
-                + "Target: Redmi Note 10 Pro / Pro Max (sweet / sweetin \u00b7 SM7150)\n"
-                + "ROM: ColorOS 17 (Android 17 / SDK 37)\n\n"
-                + "Compat21 Highlights:\n"
-                + "\u2022 4 Opaque Pro Themes (Pitch Black OLED, Leica M Red, HyperOS Matte, Hasselblad Amber)\n"
-                + "\u2022 3 Switchable Fonts (Leica Condensed, Modern Sans, Tech Mono)\n"
-                + "\u2022 10 Synthesized Shutter & UI SFX Packs (Leica M11, Vintage SLR, Retro Arcade, Sci-Fi HUD + 6)\n"
-                + "\u2022 Android 17 Slow-Mo NoSuchMethodError Fix & 64/108MP + 4K60 HAL Crash Guards\n"
-                + "\u2022 Dedicated Live Stream Studio Workspace & Real Adreno GPU % / MHz HUD\n"
-                + "\u2022 Smart Offline AI Object Auto-Naming (Photos & Videos) + Single-Pass Luma Clarity SR\n"
-                + "\u2022 Live Stream URL: " + StarlightLiveService.getUrl(ctx));
+                "Build: MIUI Camera 6.1.000360.0 (Compat22 \u00b7 vc 1502307088)\n"
+                        + "Target: Redmi Note 10 Pro / Pro Max (sweet / sweetin \u00b7 ColorOS 17)\n"
+                        + "Features: Android 17 Filters Crash Fix + GPU LUT Fallback, Native Beauty Unlock, "
+                        + "Full Live Camera Skinning (4 Opaque Themes + 3 Fonts), 10 Distinct SFX Packs, "
+                        + "True 1080p 120fps High-Speed Video, Movie Mode 24fps Fix, Submenu StarUpscale & Video SR, "
+                        + "Native-Integrated Live Stream Studio, Battery + Real Adreno GPU HUD & Precision Leica Icon.\n"
+                        + "Stock ColorOS Camera (com.oplus.camera) remains untouched.\n\n"
+                        + "Credits: Starlight");
         body.setTextColor(pal.textPrimary);
         body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.6f);
         StarlightTheme.applyFont(body, ctx, false, false);

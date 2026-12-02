@@ -1,45 +1,54 @@
-name: miuicamera-pro-compat21
-date: 2026-12-01
+name: miuicamera-pro-compat22
+date: 2026-12-02
 credits: Starlight
 device: OnePlus CPH2573 / sweet / sweetin (sm6150)
 rom: ColorOS 17 (CPH2573_17.0.0.198(EX01), Android 17 / SDK 37, sweet/sweetin)
 package: com.android.camera
 version_name: 6.1.000360.0
-version_code: 1502307087
+version_code: 1502307088
 base_version_code: 1502307083
-artifact: artifacts/MiuiCamera-6.1-compat21-pro-vc1502307087-signed.apk
-artifact_sha256: d327cb9845c22c833b2f756e39a36f5a9533166e5c1d284a8b27977013880d0e
-artifact_size_bytes: 161135176
-ksu_module: artifacts/Starlight-MiuiCamera-6.1-compat21-vc1502307087-ColorOS17-KSU.zip
-ksu_module_sha256: fcd88fb83e6b57ccdc6e5b39b4cc3466c418d40910fe8cfeb3a3c12d25404929
+artifact: artifacts/MiuiCamera-6.1-compat22-pro-vc1502307088-signed.apk
+ksu_module: artifacts/Starlight-MiuiCamera-6.1-compat22-vc1502307088-ColorOS17-KSU.zip
 summary: >
-  Full signed Compat21 rebuild and single flashable ColorOS 17 KernelSU priv-app module
-  for Starlight MIUI Camera 6.1 (sweet/sweetin). Removes Liquid Glass completely (zero
-  viewfinder haze or Settings dialog bleed-through) and introduces 4 opaque pro camera
-  themes (Pitch Black OLED default, Leica M Red, HyperOS Matte, Hasselblad Amber), 3
-  switchable interface fonts (Leica Condensed default, Modern Sans, Tech Mono) with crisp
-  pill buttons, and 10 synthesized shutter/UI SFX packs (adding Leica M11, Vintage Film SLR,
-  Retro Arcade, and Sci-Fi HUD). Fixes Android 17 Slow Motion NoSuchMethodError
-  (CaptureRequest.getNativeCopy in ea/n0.d2 and CameraCharacteristics.getNativeCopy in ea/c),
-  permanently fixes the top-right solid white square across all MIUI top-bar ViewHolders
-  with a tint-immune LV/LA Leica badge, launches a dedicated full-screen Live Stream Studio
-  environment, anchors Video SR cleanly below FragmentTopMenu's submenu icons, adds an
-  active-only KSU root Adreno GPU % & MHz telemetry mirror for the top-bezel Stats HUD,
-  adds offline Smart AI Object Auto-Naming for photos and videos (MIUI AI Scene Detector
-  + FaceDetector), eliminates the 3x duplicate StarUpscale capture bug (IS_PENDING=0 + ID
-  dedup), and adds luminance-only edge clarity enhancement for crisp indoor shots.
+  Full Compat22 overhaul and single flashable ColorOS 17 KernelSU priv-app module for
+  Starlight MIUI Camera 6.1 (sweet/sweetin). Ships a custom Precision Leica Lens app
+  launcher icon, fixes the Android 17 Filters native SIGSEGV crash (libMiFilterSDK.so
+  CandySDK.setLutBitmap) via contiguous ARGB_8888 LUT sanitization + persistent pre-JNI
+  crash-sentinel GPU LUT fallback, unlocks Beauty capability gates safely, upgrades live
+  camera chrome skinning across all 4 opaque themes (Pitch Black OLED default, Leica M Red,
+  HyperOS Matte, Hasselblad Amber) and 3 fonts, adds auto SESSION_HIGH_SPEED 1080p 120fps
+  video + Movie 24fps isolation + bitrate boost tiers, moves Photo StarUpscale & Video SR
+  into a unified submenu strip cleanly above FragmentTopMenu's RecyclerView (eliminating
+  Flash bar overlap), injects native Starlight Video Settings into Settings -> Video,
+  adds a 1.8s CameraSnapView Shutter Freeze Watchdog, re-engineers all 10 SFX packs with
+  distinct DSP synthesis, upgrades the Top-Bezel HUD with Battery % + SELinux-safe Adreno
+  GPU telemetry, and integrates Live Stream Studio cleanly without native chrome conflicts.
 files:
   artifacts:
-    - artifacts/Starlight-MiuiCamera-6.1-compat21-vc1502307087-ColorOS17-KSU.zip
-    - artifacts/Starlight-MiuiCamera-6.1-compat21-vc1502307087-ColorOS17-KSU.zip.sha256
-    - artifacts/MiuiCamera-6.1-compat21-pro-vc1502307087-signed.apk
-    - artifacts/MiuiCamera-6.1-compat21-pro-vc1502307087-signed.apk.sha256
+    - artifacts/Starlight-MiuiCamera-6.1-compat22-vc1502307088-ColorOS17-KSU.zip
+    - artifacts/Starlight-MiuiCamera-6.1-compat22-vc1502307088-ColorOS17-KSU.zip.sha256
+    - artifacts/MiuiCamera-6.1-compat22-pro-vc1502307088-signed.apk
+    - artifacts/MiuiCamera-6.1-compat22-pro-vc1502307088-signed.apk.sha256
   dex:
     - files/dex/classes8.dex
     - files/dex/classes9.dex
+  icons:
+    - files/icons/starlight_leica_512.png
+    - files/icons/ic_launcher_fg_432.png
+    - files/icons/ic_launcher_mdpi.png
+    - files/icons/ic_launcher_hdpi.png
+    - files/icons/ic_launcher_xhdpi.png
+    - files/icons/ic_launcher_xxhdpi.png
+    - files/icons/ic_launcher_xxxhdpi.png
+    - files/icons/ic_launcher_round_mdpi.png
+    - files/icons/ic_launcher_round_hdpi.png
+    - files/icons/ic_launcher_round_xhdpi.png
+    - files/icons/ic_launcher_round_xxhdpi.png
+    - files/icons/ic_launcher_round_xxxhdpi.png
   sources:
     - files/src/com/starlight/camera/StarlightGlass.java
     - files/src/com/starlight/camera/StarlightTheme.java
+    - files/src/com/starlight/camera/StarlightFilterEngine.java
     - files/src/com/starlight/camera/StarlightObjectTagger.java
     - files/src/com/starlight/camera/StarlightHalGuard.java
     - files/src/com/starlight/camera/StarlightLogger.java

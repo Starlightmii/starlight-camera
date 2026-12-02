@@ -2,48 +2,45 @@
 
 **Credits: Starlight**
 
-All-in-one flashable KernelSU `priv-app` module and full signed APK (`compat21`, `vc 1502307087`) for MIUI Camera `6.1.000360.0` (`com.android.camera`) on Redmi Note 10 Pro / Pro Max (`sweet` / `sweetin`) running ColorOS 17 (Android 17 / SDK 37).
+All-in-one flashable KernelSU `priv-app` module and full signed APK (`compat22`, `vc 1502307088`) for MIUI Camera `6.1.000360.0` (`com.android.camera`) on Redmi Note 10 Pro / Pro Max (`sweet` / `sweetin`) running ColorOS 17 (Android 17 / SDK 37).
 
-## Ready-to-Flash Artifacts (`compat21`)
+## Ready-to-Flash Artifacts (`compat22`)
 
 - **All-in-One KernelSU Module (Flash & Reboot — Recommended)**:
-  `artifacts/Starlight-MiuiCamera-6.1-compat21-vc1502307087-ColorOS17-KSU.zip` (`153.68 MB`)
-  - SHA-256: `fcd88fb83e6b57ccdc6e5b39b4cc3466c418d40910fe8cfeb3a3c12d25404929`
-  - Installs MIUI Camera 6.1 systemlessly into `/system/priv-app/MiuiCamera/MiuiCamera.apk` (uncompressed `ZIP_STORED`), grants `privapp-permissions` and `hiddenapi` whitelist, applies safe `sweet`/`sweetin` CamX non-ZSL + high-FPS + aux sensor `system.prop` overrides, runs an active-only root Adreno `kgsl-3d0` GPU telemetry mirror for the HUD, includes a 3-strike anti-bootloop guard, and provides an optional `system/vendor/lib64/` drop-in slot. Stock `com.oplus.camera` is never touched.
+  `Starlight-MiuiCamera-6.1-compat22-vc1502307088-ColorOS17-KSU.zip`
+  - Installs MIUI Camera 6.1 systemlessly into `/system/priv-app/MiuiCamera/MiuiCamera.apk` (uncompressed `ZIP_STORED`), grants `privapp-permissions` and `hiddenapi` whitelist, applies safe `sweet`/`sweetin` CamX non-ZSL + high-FPS + aux sensor `system.prop` overrides, runs an active-only SELinux-safe root Adreno `kgsl-3d0` GPU telemetry mirror (`/dev/starlight_gpu_stat` + `/data/local/tmp/starlight_gpu_stat`), includes a 3-strike anti-bootloop guard, and provides an optional `system/vendor/lib64/` drop-in slot. Stock `com.oplus.camera` is never touched.
 - **Standalone Signed APK**:
-  `artifacts/MiuiCamera-6.1-compat21-pro-vc1502307087-signed.apk` (`161,135,176` bytes)
-  - SHA-256: `d327cb9845c22c833b2f756e39a36f5a9533166e5c1d284a8b27977013880d0e`
-  - `com.android.camera` `6.1.000360.0` (`versionCode 1502307087`, `minSdk 29`, `targetSdk 34`, APK Signature Scheme v3, 4K-aligned `.so`, 4-byte-aligned `resources.arsc`)
-- **GitHub Releases**: Pushing to `main` automatically builds and publishes both full binaries directly under **GitHub Releases → `miui-6.1-compat21`** (zero Git LFS pointer issues).
+  `MiuiCamera-6.1-compat22-pro-vc1502307088-signed.apk`
+  - `com.android.camera` `6.1.000360.0` (`versionCode 1502307088`, `minSdk 29`, `targetSdk 34`, APK Signature Scheme v3, 4K-aligned `.so`, 4-byte-aligned `resources.arsc`)
+- **GitHub Releases**: Pushing to `main` automatically builds and publishes both full binaries directly under **GitHub Releases → `miui-6.1-compat22`** (zero Git LFS pointer issues).
 
-## What Changed in `compat21`
+## What Changed in `compat22`
 
-1. **Liquid Glass Completely Removed → 4 Opaque Pro Camera Themes & 3 Switchable Fonts (`StarlightTheme.java` + `StarlightSettings.java`)**:
-   - Zero grey translucent veil on the live viewfinder and zero Settings text bleed-through in dialogs.
-   - Switch between **Pitch Black OLED** (pure `#000000` default), **Leica M Red** (`#CE1126`), **HyperOS Matte** (`#F5A623`), and **Hasselblad Amber** (`#F59E0B`), paired with **Leica Condensed** (default), **Modern Sans**, or **Tech Mono** typography and crisp pill buttons.
-2. **Android 17 Slow Motion Crash Fixed (`StarlightHalGuard.java` + `ea/n0.smali` + `ea/c.smali`)**:
-   - Eliminates `NoSuchMethodError: CaptureRequest.getNativeCopy()` in `ea/n0.d2` and `CameraCharacteristics.getNativeCopy()` in `ea/c` by routing high-speed request creation through official `CameraConstrainedHighSpeedCaptureSession.createHighSpeedRequestList()`.
-3. **Top-Right Solid White Square Permanently Fixed (`StarlightGlass.bindTopBarIcon` + 4 MIUI Top-Bar ViewHolders)**:
-   - Patches `StrikethroughImageViewHolder`, `ExtraTopBarImageViewHolder`, `LabelItemViewMM`, and `ExtraAdapter` to clear MIUI's white `SRC_IN` tint and render a tint-immune crisp **`LV` / `LA`** Leica badge.
-4. **10 Synthesized Shutter & UI SFX Packs (`StarlightSounds.java` + `a0/d6.smali`)**:
-   - Adds **Leica M11**, **Vintage Film SLR**, **Retro Arcade**, and **Sci-Fi HUD** alongside **Genshin Live**, **Pro Mechanical**, **Sakura Chime**, **Cyber Mecha**, **Crystal**, and **Stock**.
-5. **Dedicated Live Stream Studio Environment (`StarlightGlass.java` + `StarlightLiveService.java`)**:
-   - Sticky broadcast header (`STANDBY`/`ON AIR`, transport cycler, viewer count, `EXIT`) + bottom studio control deck (one-tap copyable URL, Quality & FPS pills, Flip/Flash/SR, and prominent `GO LIVE`/`STOP` pill) over the live viewfinder.
-6. **Smart Offline AI Object Auto-Naming (`StarlightObjectTagger.java` + `z6/b.smali`)**:
-   - Enabled by default (toggleable in Settings): hooks MIUI's built-in AI Scene Detector + Android `FaceDetector` + visual fallback to append `_Person`, `_Dog`, `_Food`, `_Sky`, `_Night`, `_Document`, etc. to newly captured photos and videos.
-7. **Core Capture & StarUpscale Optimizations (`StarlightUpscale.java`)**:
-   - Eliminates the 3x duplicate upscale bug via `IS_PENDING=0` filtering, `>=12KB` size gating, and MediaStore `_ID` deduplication; adds luminance-only edge-aware clarity + shadow noise gate for crisp indoor shots.
-8. **Video SR Positioning & Real Adreno GPU HUD (`StarlightGlass.java` + `StarlightStatsHud.java` + KSU `service.sh`)**:
-   - Anchors Video SR cleanly below `FragmentTopMenu`'s `RecyclerView` icons (zero overlap).
-   - Streams real Adreno `kgsl-3d0` load `%` and clock `MHz` into the centered top-bezel Stats HUD via KSU's active-only root telemetry mirror + Choreographer fallback.
+1. **Custom Precision Leica Lens Launcher Icon (`files/icons/` + `build_miui_apk.py`)**:
+   - Machined dark titanium Leica lens barrel with sapphire glass reflections and crimson `#CE1126` dot on obsidian `#0A0A0C`, injected into both the companion app and MIUI Camera 6.1 APK.
+2. **Android 17 Filters Crash Fixed (`StarlightFilterEngine.java` + `CandySDK.smali`)**:
+   - Intercepts `CandySDK.setLutBitmap` (`libMiFilterSDK.so` `SIGSEGV SEGV_ACCERR`) with a contiguous software `ARGB_8888` LUT sanitizer and persistent pre-JNI crash-sentinel latch that automatically switches to Starlight's in-process GPU LUT fallback if native JNI ever faults, plus safe Beauty capability unlocking.
+3. **Full Live Camera Theme Skinning (`StarlightTheme.java`)**:
+   - Actively skins the shutter halo ring, active mode labels, zoom capsule, opaque bezels, submenu drawer, HUD, and Settings across **Pitch Black OLED** (default), **Leica M Red**, **HyperOS Matte**, and **Hasselblad Amber** with **Leica Condensed**, **Modern Sans**, and **Tech Mono** fonts and zero translucent viewfinder haze.
+4. **True 1080p 120fps Auto High-Speed Video + Movie 24fps Isolation (`StarlightHalGuard.java`)**:
+   - Automatically engages `SESSION_HIGH_SPEED (0x1)` on the main rear lens (`cam 0`, 2 surfaces, EIS off, `[120, 120]` AE FPS) with fallback to 60fps regular session, keeps Movie mode locked to native 24fps, and adds configurable Video Bitrate Boost tiers.
+5. **Unified Submenu Strip & Native Video Settings Tab (`StarlightGlass.java` + `StarlightSettings.java`)**:
+   - Removes the floating top-bar Star button completely (zero Flash bar overlap) and docks **StarUpscale** (Photo/Portrait/Night/Pro/High-Res) and **Video SR** (Video/Pro Video/Movie/Slow-Mo) cleanly above `FragmentTopMenu`'s `RecyclerView`.
+   - Injects Starlight Video controls natively into **Camera settings → Video** and deduplicates Verbose Debug Logs in **General**.
+6. **Shutter Watchdog, Dual-Layer Leica Badge, 10 Distinct SFX Packs & Upgraded HUD**:
+   - `CameraSnapView` 1.8s freeze watchdog auto-restores idle stuck shutter states.
+   - Dual-layer `LV`/`LA` Leica badge binder kills the top-right solid white square across all MIUI ViewHolders and live view sweeps.
+   - All 10 SFX packs re-engineered with distinct DSP synthesis and dual UI+Shutter previews.
+   - Top-Bezel HUD displays live **Battery `%`** alongside SELinux-safe Adreno GPU load `%` & `MHz` and live FPS.
+   - Live Stream Studio hides conflicting native MIUI chrome while active and restores cleanly on `EXIT`.
 
 ## Install Instructions
 
 ### Option 1: Single Flashable KernelSU Module (Recommended)
 
-1. Download `Starlight-MiuiCamera-6.1-compat21-vc1502307087-ColorOS17-KSU.zip` from **GitHub Releases → `miui-6.1-compat21`**.
+1. Download `Starlight-MiuiCamera-6.1-compat22-vc1502307088-ColorOS17-KSU.zip` from **GitHub Releases → `miui-6.1-compat22`**.
 2. Flash in **KernelSU Manager → Modules → Install** and reboot once.
-3. MIUI Camera (`com.android.camera`) appears immediately in your launcher with full `priv-app` permissions, root Adreno GPU telemetry mirror, and `sweet`/`sweetin` CamX props; stock Oplus Camera remains untouched.
+3. MIUI Camera (`com.android.camera`) appears immediately in your launcher with the new Precision Leica Lens icon, full `priv-app` permissions, SELinux-safe root Adreno GPU telemetry mirror, and `sweet`/`sweetin` CamX props; stock Oplus Camera remains untouched.
 
 ### Option 2: Local One-Command Rebuild (APK + KSU Module)
 

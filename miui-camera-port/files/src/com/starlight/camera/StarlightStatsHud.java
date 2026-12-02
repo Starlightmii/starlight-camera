@@ -5,10 +5,12 @@ import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.SharedPreferences;
 import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.Choreographer;
 import android.view.Gravity;
@@ -26,21 +28,24 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Starlight System Stats HUD for MIUI Camera 6.1 (Compat21 · ColorOS 17).
+ * Starlight System Stats HUD for MIUI Camera 6.1 (Compat22 · ColorOS 17).
  *
- * - Anchored CENTERED ABOVE the top-bar chevron (`v`) inside the black top bezel
- *   so it NEVER overlaps Pro Mode histograms or viewfinder icons.
- * - Real Adreno 618 GPU load % & clock MHz via 3-tier reader:
- *     1. KernelSU root telemetry mirror (/data/local/tmp/starlight_gpu_stat) — bypasses A17 SELinux!
- *     2. Direct kgsl-3d0 sysfs (/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage & devfreq/cur_freq)
- *     3. Live Choreographer frame-cadence load estimator fallback if run standalone without KSU root
- * - Styled with active opaque theme (Pitch Black OLED / Leica M Red / HyperOS Matte / Hasselblad Amber)
- *   and active switchable font (Leica Condensed / Modern Sans / Tech Mono).
+ * Compat22 Redesign:
+ *  - Replaces the redundant mode label (`PHOTO` / `VIDEO 60F`) with live Battery % & charging icon
+ *    (e.g., `● 34.2°C · GPU 42% 585MHz · RAM 3.8G · ⚡91%`).
+ *  - Color-coded telemetry spans: themed accent live dot, thermal warning (amber >=44°C / red >=52°C),
+ *    and battery alert (amber <=20% / red <=10%, green when charging).
+ *  - Reads SELinux-safe KernelSU GPU telemetry mirrors (`/dev/starlight_gpu_stat` and
+ *    `/data/local/tmp/starlight_gpu_stat`) + direct `kgsl-3d0` sysfs before falling back to
+ *    live Choreographer cadence when run without KSU root.
  *
  * Credits: Starlight.
  */
 final class StarlightStatsHud {
-    private static final String KSU_GPU_STAT_PATH = "/data/local/tmp/starlight_gpu_stat";
+    private static final String[] KSU_GPU_STAT_PATHS = {
+            "/dev/starlight_gpu_stat",
+            "/data/local/tmp/starlight_gpu_stat"
+    };
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static ScheduledExecutorService sExec;
     private static ScheduledFuture<?> sTask;
@@ -49,7 +54,6 @@ final class StarlightStatsHud {
     private static volatile Context sAppCtx;
     private static String sCachedThermalPath;
 
-    // Choreographer live FPS & GPU render-cadence estimator (fallback when running without KSU root)
     private static final AtomicInteger sFrameCount = new AtomicInteger(0);
     private static volatile long sLastFpsSampleNs = 0L;
     private static volatile int sMeasuredUiFps = 60;
@@ -93,10 +97,10 @@ final class StarlightStatsHud {
         tv.setSingleLine(true);
         tv.setPadding(
                 StarlightGlass.dp(activity, 10),
-                StarlightGlass.dp(activity, 2),
+                StarlightGlass.dp(activity, 3),
                 StarlightGlass.dp(activity, 10),
-                StarlightGlass.dp(activity, 2));
-        tv.setBackground(StarlightTheme.makePillBg(activity, StarlightGlass.dp(activity, 12), false));
+                StarlightGlass.dp(activity, 3));
+        tv.setBackground(StarlightTheme.makePillBg(activity, StarlightGlass.dp(activity, 14), false));
         tv.setElevation(StarlightGlass.dp(activity, 4));
         tv.setVisibility(View.GONE);
         tv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -136,7 +140,7 @@ final class StarlightStatsHud {
         MAIN.post(() -> {
             TextView tv = sHudView;
             if (tv != null) {
-                tv.setBackground(StarlightTheme.makePillBg(ctx, StarlightGlass.dp(ctx, 12), false));
+                tv.setBackground(StarlightTheme.makePillBg(ctx, StarlightGlass.dp(ctx, 14), false));
                 StarlightTheme.applyFont(tv, ctx, true, true);
             }
         });
@@ -151,7 +155,7 @@ final class StarlightStatsHud {
         sVisible = enabled;
         MAIN.post(() -> {
             if (sHudView != null) {
-                sHudView.setBackground(StarlightTheme.makePillBg(sAppCtx, StarlightGlass.dp(sAppCtx, 12), false));
+                sHudView.setBackground(StarlightTheme.makePillBg(sAppCtx, StarlightGlass.dp(sAppCtx, 14), false));
                 StarlightTheme.applyFont(sHudView, sAppCtx, true, true);
                 sHudView.setVisibility(enabled ? View.VISIBLE : View.GONE);
             }
@@ -226,31 +230,29 @@ final class StarlightStatsHud {
             float tempC = readThermalC(ctx);
             String ram = readRamSummary(ctx);
             String gpuStats = readGpuStats(ctx);
-            SharedPreferences p = StarlightGlass.prefs(ctx);
-            boolean autoSr = p.getBoolean(StarlightGlass.KEY_AUTO, false);
-            int scale = Math.max(2, Math.min(4, p.getInt(StarlightGlass.KEY_SCALE, 2)));
+            BatterySnapshot bat = readBattery(ctx);
 
-            String mode = StarlightGlass.currentModeName().toUpperCase(Locale.US);
-            StringBuilder sb = new StringBuilder();
-            sb.append(String.format(Locale.US, "%.1f\u00b0C", tempC));
-            sb.append(" \u00b7 ").append(gpuStats);
-            sb.append(" \u00b7 ").append(ram);
-            sb.append(" \u00b7 ").append(mode);
-            if ("VIDEO".equals(mode)) {
-                sb.append(" ").append(StarlightHalGuard.getNegotiatedFps()).append("F");
-            } else if (autoSr) {
-                sb.append(" SR").append(scale).append("x");
-            }
-            final String line = sb.toString();
-            final int normalColor = StarlightTheme.palette(ctx).textPrimary;
-            final int textColor = tempC >= 52.0f ? 0xFFFF6B6B
-                    : (tempC >= 44.0f ? 0xFFF59E0B : normalColor);
+            StarlightTheme.Palette pal = StarlightTheme.palette(ctx);
+            int dotColor = StarlightLiveService.isRunning() ? 0xFFFF453A : StarlightTheme.highlightColor(ctx);
+            int tempColor = tempC >= 52.0f ? 0xFFFF6B6B : (tempC >= 44.0f ? 0xFFF59E0B : pal.textPrimary);
+            int batColor = bat.charging ? 0xFF34D399
+                    : (bat.level <= 10 ? 0xFFFF6B6B : (bat.level <= 20 ? 0xFFF59E0B : pal.textPrimary));
+
+            SpannableStringBuilder ssb = new SpannableStringBuilder();
+            appendColored(ssb, "\u25cf ", dotColor);
+            appendColored(ssb, String.format(Locale.US, "%.1f\u00b0C", tempC), tempColor);
+            appendColored(ssb, " \u00b7 ", pal.textSecondary);
+            appendColored(ssb, gpuStats, pal.textPrimary);
+            appendColored(ssb, " \u00b7 ", pal.textSecondary);
+            appendColored(ssb, ram, pal.textPrimary);
+            appendColored(ssb, " \u00b7 ", pal.textSecondary);
+            String batLabel = (bat.charging ? "\u26a1" : "") + bat.level + "%";
+            appendColored(ssb, batLabel, batColor);
 
             MAIN.post(() -> {
                 TextView tv = sHudView;
                 if (tv != null && sVisible) {
-                    tv.setText(line);
-                    tv.setTextColor(textColor);
+                    tv.setText(ssb);
                     if (tv.getVisibility() != View.VISIBLE) {
                         tv.setVisibility(View.VISIBLE);
                     }
@@ -260,32 +262,76 @@ final class StarlightStatsHud {
         }
     }
 
-    /**
-     * 3-Tier Adreno 618 GPU utilization % & frequency MHz reader:
-     *  1. Root-mirrored snapshot from KSU service.sh (/data/local/tmp/starlight_gpu_stat)
-     *  2. Direct /sys/class/kgsl/kgsl-3d0/ sysfs nodes
-     *  3. Live active-render Choreographer GPU load & FPS estimator fallback (never static "GPU EGL")
-     */
+    private static void appendColored(SpannableStringBuilder ssb, String text, int color) {
+        int start = ssb.length();
+        ssb.append(text);
+        ssb.setSpan(new ForegroundColorSpan(color), start, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    private static final class BatterySnapshot {
+        final int level;
+        final boolean charging;
+
+        BatterySnapshot(int level, boolean charging) {
+            this.level = level;
+            this.charging = charging;
+        }
+    }
+
+    private static BatterySnapshot readBattery(Context ctx) {
+        try {
+            Intent intent = ctx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (intent != null) {
+                int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
+                        || status == BatteryManager.BATTERY_STATUS_FULL;
+                int pct = (level >= 0 && scale > 0) ? Math.max(0, Math.min(100, (level * 100) / scale)) : 100;
+                return new BatterySnapshot(pct, charging);
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            BatteryManager bm = (BatteryManager) ctx.getSystemService(Context.BATTERY_SERVICE);
+            if (bm != null) {
+                int pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+                if (pct >= 0 && pct <= 100) {
+                    return new BatterySnapshot(pct, bm.isCharging());
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return new BatterySnapshot(100, false);
+    }
+
     private static String readGpuStats(Context ctx) {
         int busyPct = -1;
         int freqMhz = -1;
 
-        // Tier 1: KernelSU root telemetry snapshot (bypasses Android 17 SELinux denial cleanly)
-        File ksuStat = new File(KSU_GPU_STAT_PATH);
-        if (ksuStat.exists() && ksuStat.canRead()) {
-            long ageMs = Math.abs(System.currentTimeMillis() - ksuStat.lastModified());
-            if (ageMs < 15_000L) {
-                String raw = readSmallText(ksuStat);
-                if (raw != null && !raw.isEmpty()) {
-                    try {
-                        for (String tok : raw.trim().split("\\s+")) {
-                            if (tok.startsWith("busy=")) {
-                                busyPct = Math.max(0, Math.min(100, Integer.parseInt(tok.substring(5))));
-                            } else if (tok.startsWith("freq=")) {
-                                freqMhz = Integer.parseInt(tok.substring(5));
+        // Tier 1: SELinux-safe KernelSU root telemetry mirror (/dev/starlight_gpu_stat or /data/local/tmp/starlight_gpu_stat)
+        for (String path : KSU_GPU_STAT_PATHS) {
+            File ksuStat = new File(path);
+            if (ksuStat.exists() && ksuStat.canRead()) {
+                long ageMs = Math.abs(System.currentTimeMillis() - ksuStat.lastModified());
+                if (ageMs < 20_000L) {
+                    String raw = readSmallText(ksuStat);
+                    if (raw != null && !raw.isEmpty()) {
+                        try {
+                            for (String tok : raw.trim().split("\\s+")) {
+                                if (tok.startsWith("busy=")) {
+                                    int v = Integer.parseInt(tok.substring(5));
+                                    if (v >= 0) busyPct = Math.min(100, v);
+                                } else if (tok.startsWith("freq=")) {
+                                    int v = Integer.parseInt(tok.substring(5));
+                                    if (v > 0) freqMhz = v;
+                                }
                             }
+                        } catch (Throwable ignored) {
                         }
-                    } catch (Throwable ignored) {
+                        if (busyPct >= 0 || freqMhz > 0) {
+                            break;
+                        }
                     }
                 }
             }
@@ -321,7 +367,8 @@ final class StarlightStatsHud {
         if (freqMhz <= 0) {
             String[] freqPaths = {
                     "/sys/class/kgsl/kgsl-3d0/devfreq/cur_freq",
-                    "/sys/class/kgsl/kgsl-3d0/gpuclk"
+                    "/sys/class/kgsl/kgsl-3d0/gpuclk",
+                    "/sys/class/kgsl/kgsl-3d0/clock_mhz"
             };
             for (String fp : freqPaths) {
                 String fRaw = readSmallText(new File(fp));
@@ -352,7 +399,7 @@ final class StarlightStatsHud {
             return String.format(Locale.US, "GPU %dMHz", freqMhz);
         }
 
-        // Tier 3: Standalone non-root fallback using live render cadence & active SR/Video pipeline load
+        // Tier 3: Standalone fallback when KSU module isn't running
         int fps = sMeasuredUiFps;
         int estLoad = StarlightUpscale.isBusy() ? 86
                 : (StarlightLiveService.isRunning() ? 58
@@ -367,8 +414,7 @@ final class StarlightStatsHud {
                 ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
                 am.getMemoryInfo(mi);
                 long freeMb = mi.availMem / (1024L * 1024L);
-                long totalMb = Math.max(1L, mi.totalMem / (1024L * 1024L));
-                return String.format(Locale.US, "RAM %.1f/%.0fG", freeMb / 1024f, totalMb / 1024f);
+                return String.format(Locale.US, "RAM %.1fG", freeMb / 1024f);
             }
         } catch (Throwable ignored) {
         }

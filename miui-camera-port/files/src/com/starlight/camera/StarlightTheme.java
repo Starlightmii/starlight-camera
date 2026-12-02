@@ -13,29 +13,25 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.view.SurfaceView;
+import android.view.TextureView;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 import java.util.Locale;
 
 /**
- * Starlight Opaque Pro Camera Theme & Typography Engine for MIUI Camera 6.1 (Compat21).
+ * Starlight Full-Camera Chrome Skinning, Opaque Theme & Typography Engine for MIUI Camera 6.1 (Compat22).
  *
- * Liquid Glass has been completely removed to guarantee pure viewfinder clarity and
- * zero dialog text bleed-through. Ships 4 high-contrast opaque themes + 3 switchable fonts:
- *
- * Themes:
- *  - pitch_black (Default): Pure #000000 OLED black with crisp white pills & Leica crimson accent
- *  - leica_red            : Deep anodized #08080A black with iconic #CE1126 Leica M Red accents
- *  - hyperos_matte        : Clean Xiaomi HyperOS matte graphite (#101216) with camera gold (#F5A623)
- *  - hasselblad_amber     : Medium-format charcoal (#0C0D10) with Hasselblad shutter amber (#F59E0B)
- *
- * Fonts:
- *  - leica_condensed (Default): Precision condensed rangefinder sans-serif
- *  - modern_sans              : Clean native HyperOS / MIUI geometric sans-serif
- *  - tech_mono                : Crisp monospace for exposure & telemetry readouts
- *
- * Also renders crisp Leica Vibrant (LV) / Leica Authentic (LA) badges immune to MIUI's
- * solid-white PorterDuff tint so the top-right white square never appears again.
+ * Compat22 Upgrade:
+ *  - Switching between Pitch Black OLED, Leica M Red, HyperOS Matte, and Hasselblad Amber now
+ *    VISIBLY transforms the live MIUI Camera interface in real time (zero restart required):
+ *      * CameraSnapView (shutter button): crisp themed halo ring + optical index tick
+ *      * Active mode strip labels & zoom capsule: themed accent color + switchable typography
+ *      * Non-preview opaque bezels, FragmentTopMenu drawer, Stats HUD, Live Studio & Settings
+ *  - Strictly skips SurfaceView/TextureView preview bounds so the viewfinder stays 100% unobstructed.
+ *  - Dual-layer tint-immune LV/LA LeicaBadgeDrawable kills the top-right solid white square forever.
  *
  * Credits: Starlight.
  */
@@ -56,18 +52,20 @@ public final class StarlightTheme {
         public final int border;
         public final int primary;
         public final int accent;
+        public final int shutterRing;
         public final int onPrimary;
         public final int textPrimary;
         public final int textSecondary;
 
         Palette(int bg, int surface, int elevated, int border, int primary,
-                int accent, int onPrimary, int textPrimary, int textSecondary) {
+                int accent, int shutterRing, int onPrimary, int textPrimary, int textSecondary) {
             this.bg = bg;
             this.surface = surface;
             this.elevated = elevated;
             this.border = border;
             this.primary = primary;
             this.accent = accent;
+            this.shutterRing = shutterRing;
             this.onPrimary = onPrimary;
             this.textPrimary = textPrimary;
             this.textSecondary = textSecondary;
@@ -75,20 +73,20 @@ public final class StarlightTheme {
     }
 
     private static final Palette PAL_PITCH_BLACK = new Palette(
-            0xFF000000, 0xFF0B0B0D, 0xFF151519, 0xFF28282E,
-            0xFFFFFFFF, 0xFFD92B2B, 0xFF000000, 0xFFF5F5F7, 0xFF8E8E93);
+            0xFF000000, 0xFF0B0B0D, 0xFF151519, 0xFF2C2C33,
+            0xFFFFFFFF, 0xFFD92B2B, 0xFFFFFFFF, 0xFF000000, 0xFFF5F5F7, 0xFF8E8E93);
 
     private static final Palette PAL_LEICA_RED = new Palette(
-            0xFF08080A, 0xFF131317, 0xFF1C1C22, 0xFF3E1F24,
-            0xFFCE1126, 0xFFF3F4F6, 0xFFFFFFFF, 0xFFF8F8FA, 0xFF9A9AA2);
+            0xFF08080A, 0xFF141114, 0xFF1E171B, 0xFF5A1E28,
+            0xFFCE1126, 0xFFFF3B4E, 0xFFCE1126, 0xFFFFFFFF, 0xFFF8F8FA, 0xFFA29CA4);
 
     private static final Palette PAL_HYPEROS_MATTE = new Palette(
-            0xFF101216, 0xFF1B1E24, 0xFF242831, 0xFF323844,
-            0xFFF5A623, 0xFF3B82F6, 0xFF0B0D11, 0xFFF4F6FA, 0xFF9CA3AF);
+            0xFF111318, 0xFF1C2028, 0xFF262B36, 0xFF394152,
+            0xFFF5A623, 0xFF3B82F6, 0xFFF5A623, 0xFF0B0D11, 0xFFF4F6FA, 0xFF9CA3AF);
 
     private static final Palette PAL_HASSELBLAD_AMBER = new Palette(
-            0xFF0C0D10, 0xFF16181D, 0xFF20232B, 0xFF3E3522,
-            0xFFF59E0B, 0xFFFDE68A, 0xFF0A0A0C, 0xFFF8FAFC, 0xFF94A3B8);
+            0xFF0C0D10, 0xFF17181E, 0xFF232229, 0xFF52401E,
+            0xFFF59E0B, 0xFFFBBF24, 0xFFF59E0B, 0xFF0A0A0C, 0xFFF8FAFC, 0xFF9AA3B2);
 
     private StarlightTheme() {
     }
@@ -101,7 +99,6 @@ public final class StarlightTheme {
         if (THEME_LEICA_RED.equalsIgnoreCase(t)) return THEME_LEICA_RED;
         if (THEME_HYPEROS_MATTE.equalsIgnoreCase(t)) return THEME_HYPEROS_MATTE;
         if (THEME_HASSELBLAD_AMBER.equalsIgnoreCase(t)) return THEME_HASSELBLAD_AMBER;
-        // Migrate legacy Compat20 liquid_glass / miui_default / leica_dark seamlessly
         if ("leica_dark".equalsIgnoreCase(t)) return THEME_LEICA_RED;
         if ("miui_default".equalsIgnoreCase(t)) return THEME_HYPEROS_MATTE;
         return THEME_PITCH_BLACK;
@@ -116,10 +113,10 @@ public final class StarlightTheme {
     }
 
     public static String themeLabel(String theme) {
-        if (THEME_LEICA_RED.equalsIgnoreCase(theme)) return "Leica M Red (Crimson & Graphite)";
-        if (THEME_HYPEROS_MATTE.equalsIgnoreCase(theme)) return "HyperOS Matte (Graphite & Gold)";
-        if (THEME_HASSELBLAD_AMBER.equalsIgnoreCase(theme)) return "Hasselblad Amber (Slate & Amber)";
-        return "Pitch Black OLED (Pure #000000)";
+        if (THEME_LEICA_RED.equalsIgnoreCase(theme)) return "Leica M Red (Crimson Ring & Graphite)";
+        if (THEME_HYPEROS_MATTE.equalsIgnoreCase(theme)) return "HyperOS Matte (Graphite & Xiaomi Gold)";
+        if (THEME_HASSELBLAD_AMBER.equalsIgnoreCase(theme)) return "Hasselblad Amber (Slate & Orange Shutter)";
+        return "Pitch Black OLED (Pure #000000 & Crimson)";
     }
 
     public static String activeFont(Context ctx) {
@@ -217,9 +214,6 @@ public final class StarlightTheme {
         return new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), gd, null);
     }
 
-    /**
-     * 100% Opaque Native Dark Dialog Card (Zero bleed-through of Settings text underneath).
-     */
     public static Drawable makeDialogBg(Context ctx) {
         Palette p = palette(ctx);
         GradientDrawable gd = new GradientDrawable();
@@ -229,9 +223,6 @@ public final class StarlightTheme {
         return gd;
     }
 
-    /**
-     * 100% Opaque Option Row Pill inside Settings choice dialogs.
-     */
     public static Drawable makeOptionRowBg(Context ctx, boolean selected) {
         Palette p = palette(ctx);
         GradientDrawable gd = new GradientDrawable();
@@ -253,8 +244,10 @@ public final class StarlightTheme {
     }
 
     /**
-     * Compat21 guarantees ZERO full-screen translucent overlays on MIUI Camera's live viewfinder.
-     * Only clears any accidental legacy background tint on the pulled-down submenu card.
+     * Full-Camera Chrome Skinning (Compat22):
+     * Visibly applies the active opaque theme & switchable font across MIUI Camera's live chrome
+     * (shutter halo ring, mode selector typography & active highlight, zoom capsule accents,
+     * opaque non-viewfinder bezels, submenu panel) while guaranteeing ZERO haze on the viewfinder.
      */
     public static void applyToCameraChrome(Activity activity) {
         if (activity == null) {
@@ -265,6 +258,19 @@ public final class StarlightTheme {
             if (decor == null) {
                 return;
             }
+            Palette pal = palette(activity);
+            String theme = activeTheme(activity);
+            int highlight = highlightColor(activity);
+            int accentStroke = THEME_PITCH_BLACK.equals(theme) ? 0xFF2C2C33 : pal.border;
+
+            // Keep window backdrop crisp & opaque for active theme
+            try {
+                activity.getWindow().setNavigationBarColor(pal.bg);
+                activity.getWindow().setStatusBarColor(pal.bg);
+            } catch (Throwable ignored) {
+            }
+
+            // Skin pulled-down submenu container cleanly without blocking viewfinder
             View topMenuCard = decor.findViewById(0x7f0b07ee);
             if (topMenuCard != null) {
                 topMenuCard.setBackground(null);
@@ -272,16 +278,174 @@ public final class StarlightTheme {
             View shapeBg = decor.findViewById(0x7f0b07ef);
             if (shapeBg != null) {
                 shapeBg.setAlpha(1.0f);
+                if (!THEME_PITCH_BLACK.equals(theme)) {
+                    GradientDrawable sheetBg = new GradientDrawable();
+                    sheetBg.setColor(pal.surface);
+                    sheetBg.setCornerRadius(StarlightGlass.dp(activity, 20));
+                    sheetBg.setStroke(Math.max(1, StarlightGlass.dp(activity, 1)), accentStroke);
+                    shapeBg.setBackground(sheetBg);
+                } else {
+                    shapeBg.setBackground(null);
+                }
             }
+
+            // Traverse MIUI camera chrome widgets safely (skipping SurfaceView / TextureView / GL preview)
+            skinChromeTree(activity, decor, pal, theme, highlight, 0);
         } catch (Throwable ignored) {
         }
     }
 
+    private static void skinChromeTree(Activity act, View view, Palette pal, String theme, int highlight, int depth) {
+        if (view == null || depth > 14) {
+            return;
+        }
+        if (view instanceof SurfaceView || view instanceof TextureView) {
+            return;
+        }
+        String cls = view.getClass().getName();
+        if (cls.contains("GLSurface") || cls.contains("Preview") || cls.contains("FaceView")
+                || cls.contains("FocusView")) {
+            return;
+        }
+        Object tag = view.getTag();
+        if (tag instanceof String && ((String) tag).startsWith("starlight_")) {
+            return;
+        }
+
+        String idName = "";
+        int id = view.getId();
+        if (id != View.NO_ID && view.getResources() != null) {
+            try {
+                idName = view.getResources().getResourceEntryName(id).toLowerCase(Locale.US);
+            } catch (Throwable ignored) {
+            }
+        }
+
+        // 1. CameraSnapView (Primary Shutter Button) — apply unmistakable themed halo ring!
+        if (cls.endsWith("CameraSnapView") || idName.contains("v9_shutter_button")) {
+            try {
+                view.setForeground(new ShutterHaloDrawable(act, pal, theme));
+            } catch (Throwable ignored) {
+            }
+            return;
+        }
+
+        // 2. Dual-layer white-square guard on any StrikethroughImageView carrying Leica CV_TYPE metadata
+        if (view instanceof ImageView && (cls.contains("StrikethroughImageView") || cls.contains("TopBar"))) {
+            CharSequence cd = view.getContentDescription();
+            if (cd != null) {
+                String lower = cd.toString().toLowerCase(Locale.US);
+                if (lower.contains("leica") || lower.contains("vibrant") || lower.contains("authentic")) {
+                    boolean authentic = lower.contains("authentic") || lower.contains("classic");
+                    StarlightGlass.forceLeicaBadgeOnView((ImageView) view, authentic);
+                    return;
+                }
+            }
+        }
+
+        // 3. Opaque camera bezel containers (never viewfinder)
+        if (idName.equals("bottom_action") || idName.equals("v9_bottom_parent_horizontal")
+                || idName.equals("mode_select_layout") || idName.equals("camera_mode_list")) {
+            if (!THEME_PITCH_BLACK.equals(theme)) {
+                GradientDrawable bezel = new GradientDrawable();
+                bezel.setColor(pal.bg);
+                bezel.setStroke(Math.max(1, StarlightGlass.dp(act, 1)), pal.border);
+                view.setBackground(bezel);
+            } else {
+                view.setBackgroundColor(0xFF000000);
+            }
+        }
+
+        // 4. Zoom capsule / ratio toggle accent
+        if (cls.contains("ZoomRatioToggleView") || idName.contains("zoom_ratio_toggle")) {
+            if (!THEME_PITCH_BLACK.equals(theme)) {
+                GradientDrawable pill = new GradientDrawable();
+                pill.setColor(0xD9000000 | (pal.surface & 0x00FFFFFF));
+                pill.setCornerRadius(StarlightGlass.dp(act, 20));
+                pill.setStroke(Math.max(1, StarlightGlass.dp(act, 1)), pal.primary);
+                view.setBackground(pill);
+            }
+        }
+
+        // 5. Mode selector labels & zoom text — apply active switchable font & accent on selected item
+        if (view instanceof TextView) {
+            TextView tv = (TextView) view;
+            if (idName.contains("mode_select_item") || idName.contains("mode_name")
+                    || idName.contains("zoom") || idName.contains("top_config")
+                    || cls.contains("AdaptiveTextView") || cls.contains("ScrollTextview")) {
+                boolean selected = tv.isSelected() || tv.isActivated();
+                applyFont(tv, act, selected, selected);
+                if (selected && !THEME_PITCH_BLACK.equals(theme)) {
+                    tv.setTextColor(highlight);
+                }
+            }
+        }
+
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            int n = vg.getChildCount();
+            for (int i = 0; i < n; i++) {
+                skinChromeTree(act, vg.getChildAt(i), pal, theme, highlight, depth + 1);
+            }
+        }
+    }
+
     /**
-     * Crisp custom Leica badge replacing Xiaomi's 83-byte solid white placeholder WebPs.
-     * Deliberately ignores setColorFilter() so MIUI's white PorterDuffColorFilter(SRC_IN)
-     * in StrikethroughImageViewHolder / ExtraAdapter can NEVER turn it into a white square!
+     * Crisp non-intercepting outer precision halo ring rendered cleanly on MIUI's CameraSnapView
+     * so every theme (Pitch Black OLED, Leica M Red, HyperOS Matte, Hasselblad Amber) gives the
+     * live camera shutter button an unmistakable flagship signature.
      */
+    private static final class ShutterHaloDrawable extends Drawable {
+        private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final boolean showDot;
+        private final float strokePx;
+
+        ShutterHaloDrawable(Context ctx, Palette pal, String theme) {
+            this.strokePx = Math.max(3f, StarlightGlass.dp(ctx, THEME_PITCH_BLACK.equals(theme) ? 2 : 3));
+            this.showDot = !THEME_HYPEROS_MATTE.equals(theme);
+            ringPaint.setStyle(Paint.Style.STROKE);
+            ringPaint.setStrokeWidth(strokePx);
+            ringPaint.setColor(THEME_PITCH_BLACK.equals(theme) ? 0x66FFFFFF : pal.shutterRing);
+
+            dotPaint.setStyle(Paint.Style.FILL);
+            dotPaint.setColor(THEME_PITCH_BLACK.equals(theme) ? 0xFFD92B2B : pal.accent);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            float size = Math.min(b.width(), b.height());
+            if (size <= 16f) {
+                return;
+            }
+            float cx = b.centerX();
+            float cy = b.centerY();
+            float r = (size * 0.44f) - strokePx * 0.5f;
+            canvas.drawCircle(cx, cy, r, ringPaint);
+            if (showDot) {
+                float dotR = Math.max(3f, size * 0.032f);
+                canvas.drawCircle(cx, cy - r, dotR, dotPaint);
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            ringPaint.setAlpha(alpha);
+            dotPaint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            // Ignored to preserve crisp theme ring color
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
     public static Drawable createLeicaBadgeDrawable(boolean authentic) {
         return createLeicaBadgeDrawable(null, authentic);
     }
@@ -331,11 +495,9 @@ public final class StarlightTheme {
             ringPaint.setStrokeWidth(Math.max(2.0f, size * 0.06f));
             canvas.drawRoundRect(box, radius, radius, ringPaint);
 
-            // Signature Leica red dot at top-right corner
             float dotR = Math.max(2.2f, size * 0.09f);
             canvas.drawCircle(box.right - dotR * 2.0f, box.top + dotR * 2.0f, dotR, dotPaint);
 
-            // Crisp LV (Vibrant) / LA (Authentic) typography
             textPaint.setTextSize(size * 0.43f);
             Paint.FontMetrics fm = textPaint.getFontMetrics();
             float ty = box.centerY() - (fm.ascent + fm.descent) * 0.5f + size * 0.02f;
@@ -363,7 +525,6 @@ public final class StarlightTheme {
         @Override
         public void setColorFilter(ColorFilter colorFilter) {
             // Deliberately ignored: MIUI top-bar view holders apply solid-white SRC_IN tint
-            // which previously caused the top-right solid white square bug.
         }
 
         @Override
