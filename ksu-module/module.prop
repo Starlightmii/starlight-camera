@@ -1,0 +1,6 @@
+id=starlight_camera_hal_sweet
+name=Starlight Camera Aux HAL Helper (sweet/sweetin)
+version=v1.0.0
+versionCode=100
+author=Starlight
+description=Safely registers com.starlight.camera in CamX aux and privapp prop whitelists on sweet/sweetin without touching stock com.oplus.camera. Credits: Starlight.

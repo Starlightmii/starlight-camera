@@ -1,0 +1,415 @@
+Copy-paste this complete master build prompt directly into your Google AI Studio agent. It is pre-wired to read your existing `recon/` folder inside `starlight-camera-app`, incorporates Android 17 (API 37) platform constraints (including `ACCESS_LOCAL_NETWORK`, strict reflection/lock-free `MessageQueue` rules, and `MemoryLimiter` safety), and pins the `io.github.kyant0:backdrop:2.0.1` Compose Liquid Glass engine.
+
+```markdown
+# MASTER BUILD SPECIFICATION: STARLIGHT CAMERA (NATIVE COLOROS 17 LEICA + LIQUID GLASS CAMERA)
+
+**Project Name:** Starlight Camera (`Starlight Leica Camera`)
+**Author & Credits:** **Starlight** (All UI credits, About screens, manifest metadata, and module credits MUST be attributed exclusively to **Starlight**)
+**Repository Root:** `starlight-camera-app/`
+**Target Hardware:** Xiaomi Redmi Note 10 Pro / Pro Max (`sweet` / `sweetin` — Snapdragon 732G / Adreno 618 GPU / 4K kernel page size)
+**Target ROM:** ColorOS 17 port (`CPH2573_17.0.0.198(EX01)`, Android 17 / API 37) running over the `sweet` MIUI 14 Qualcomm CamX vendor HAL (`vendor.camera-provider-2-4`)
+
+---
+
+## 0. MANDATORY FIRST STEP — INGEST `recon/` BEFORE WRITING ANY CODE
+
+A prior reconnaissance agent has already collected all live hardware dumps, vendor configs, prop limits, ColorOS integration contracts, and extracted Leica/MIUI assets and pushed them into the `recon/` directory inside this repository (`starlight-camera-app/recon/`).
+
+**STOP AND READ EVERY FILE IN `recon/` FIRST before scaffolding or coding:**
+1. `recon/RECON_REPORT.md` — Master hardware, graphics, HAL, and ColorOS 17 integration report.
+2. `recon/00_device_env/` — Exact GPU/GLES3/Vulkan strings, display cutout/refresh rates, and hardware H.264/HEVC `MediaCodec` limits.
+3. `recon/00_workspace_inventory.md` — Existing reusable StarUpscale, Live Stream, Control API, and Glass UI code/assets.
+4. `recon/01_camera_hal/camera_profile.json` (and raw `dumpsys_media_camera.txt`) — **Ground truth** for all 9 exposed Camera IDs (`s5khm2` 108MP wide, `imx471` front, `imx355` ultrawide, `gc02m1` depth, `ov5675` macro), active arrays, FPS ranges, high-speed slow-mo configs, and every real `xiaomi.*` / `org.codeaurora.qcamera3.*` vendor tag name and type.
+5. `recon/02_system_config/` — `camera_props.txt`, `camxoverridesettings.txt`, `vendor.camera.aux.packagelist` & `persist.vendor.camera.privapp.list` exact character lengths (must stay strictly under Android's 92-character `PROP_VALUE_MAX`), and existing KSU/permission files.
+6. `recon/03_coloros_integration/` — Untouched stock `com.oplus.camera` reference (`7.006.191`), ColorOS Gallery package name & thumbnail review URI/intent contract, lockscreen/power-button camera intents.
+7. `recon/04_extracted_assets/` and `ASSET_MANIFEST.json` — Extracted Leica LUTs (`.png`/`.cube`), watermark frames, fonts (`Miui-Light.ttf`, Leica fonts), and shutter audio files.
+
+**RULE:** Never guess or fabricate a Camera ID, stream dimension, vendor tag string, Gallery package name, or prop string if `recon/` provides the verified value. If any single value is absent from `recon/`, log it clearly in `BUILD_NOTES.md` and implement a safe runtime capability fallback.
+
+---
+
+## 1. ARCHITECTURAL VISION & HARD NON-NEGOTIABLES
+
+We are building a **100% native, first-party-feeling Android camera app** from real source code—NOT a patched MIUI APK and NOT a floating overlay wrapper. It must unify:
+- **MIUI / Leica Camera 6.1 ergonomics & feature depth** (Leica Authentic `LA`, Leica Vibrant `LV`, Leica Essential M9 & M3 looks, Pro mode + live histogram, Watermark Studio, full Modes drawer, 64/108 MP, Steady Video, Beauty & Filters).
+- **ColorOS 17 "Living Flow" Liquid Acrylic + Reflective Liquid Glass UI** (inspired by ColorOS 17 Liquid Acrylic and `YTXTube`'s reflective liquid glass pills, with real-time optical refraction of the live viewfinder and a clean Liquid Glass ON/OFF toggle).
+- **Zero closed Xiaomi `.so` dependencies** (never depend on `libmialgoengine.so`, `libMiFilterSDK.so`, or `libcamera_algoup_jni.xiaomi.so`). Everything visual runs on our own fast **OpenGL ES 3.0 + NDK C++ + AGSL** pipeline directly over `sweet`'s MIUI 14 CamX Camera2 HAL.
+- **Native Starlight Extras built straight into the core pipeline:** StarUpscale GPU super-resolution engine, Localhost/LAN Live Stream Studio (with Open LAN vs. Username+Password security toggle), Local Control API (MIUI Assist Cam compatible + built-in Web Control UI), and `StarlightCameraDebug` diagnostics.
+
+### Hard Constraints & Android 17 (API 37) Safety Rules
+1. **Package Identity:** Use `com.starlight.camera` (`applicationId = "com.starlight.camera"`). **NEVER modify, disable, or delete stock `com.oplus.camera`.**
+2. **SDK & Toolchain:**
+   - `compileSdk = 37`, `targetSdk = 37`, `minSdk = 33` (Android 13+ for AGSL `RuntimeShader` & `RenderEffect`, tuned specifically for Android 17 / API 37).
+   - Kotlin 2.x + Jetpack Compose BOM (latest stable) + Gradle 8.13+/9.x + AGP 8.9+/9.x (NO `kapt`; use pure Kotlin/Compose or KSP only if strictly needed).
+   - ABI filter: `arm64-v8a` (native NDK C++ libraries MUST be 4K/16K page-aligned with `useLegacyPackaging = false`).
+3. **Android 17 (API 37) Compliance:**
+   - Declare `android.permission.ACCESS_LOCAL_NETWORK` alongside `INTERNET` and foreground-service permissions so LAN live streaming & Control API work cleanly under Android 17's local-network permission gate.
+   - **Never** mutate `static final` fields via reflection or JNI (throws `IllegalAccessException` / crashes on API 37).
+   - **Never** reflect on private `MessageQueue` internals (Android 17 uses a lock-free `MessageQueue`).
+   - Respect Android 17's `MemoryLimiter`: all 108 MP, RAW, and 40 MP StarUpscale image paths MUST use tiled GPU/streaming processing and explicitly recycle `Image`, `Bitmap`, and EGL buffers immediately.
+4. **Thermal Discipline (`sweet` / Adreno 618):**
+   - Keep live viewfinder shader + AGSL glass passes lightweight so steady-state preview stays smooth at 60 FPS without overheating Snapdragon 732G.
+5. **No Automatic Phone Reboots:** Generate build & install scripts cleanly, and never embed `adb reboot` inside automated build scripts.
+
+---
+
+## 2. MODULE & PACKAGE STRUCTURE
+
+Organize `starlight-camera-app/` into a clean, maintainable multi-package Gradle project:
+
+```text
+starlight-camera-app/
+├── app/                                      # Main Compose Android application (com.starlight.camera)
+│   ├── src/main/
+│   │   ├── assets/
+│   │   │   ├── luts/                         # Copied/converted from recon/04_extracted_assets/ + M9/M3/Starlight LUTs
+│   │   │   ├── watermarks/                   # Leica badges, film sprocket SVGs/PNGs, fonts from recon/
+│   │   │   ├── sounds/                       # Leica mechanical shutter, video start/stop, burst, focus chimes
+│   │   │   └── webui/                        # Built-in Localhost Live Stream + Remote Control HTML/JS dashboard
+│   │   ├── cpp/                              # NDK C++20 native module (libstarlight_gl.so)
+│   │   │   ├── CMakeLists.txt
+│   │   │   ├── gl_renderer.cpp               # Unified GLES3 pipeline: OES input -> 3D LUT -> Beauty -> Vignette -> Output
+│   │   │   ├── lut_engine.cpp                # Fast 3D LUT loader (.cube & tiled PNG -> GL_TEXTURE_3D)
+│   │   │   ├── star_upscale_gl.cpp           # Tiled EGL/GLES3 Lanczos3 + Tensei matrix + edge-gated unsharp
+│   │   │   ├── histogram_compute.cpp         # Fast downsampled luma/RGB histogram analyzer for Pro mode
+│   │   │   └── dng_exif_helper.cpp           # Fast EXIF / orientation / YUV-to-JPEG helpers
+│   │   └── java/com/starlight/camera/
+│   │       ├── hal/                          # Camera2 + sweet CamX vendor tag engine
+│   │       │   ├── SweetCameraProfile.kt     # Loads verified sensor map & vendor tags from recon/camera_profile.json
+│   │       │   ├── CamXVendorTags.kt         # Safe CaptureRequest.Key/CaptureResult.Key wrappers (108MP, MFNR, HDR, EIS)
+│   │       │   ├── Camera2Controller.kt      # Session lifecycle, multi-lens switching, Oplus-matched 1x video FOV
+│   │       │   ├── UltraResCaptureEngine.kt  # True 64MP / 108MP remosaic stream + JPEG/HEIF/DNG capture
+│   │       │   └── ProManualController.kt    # EV, Shutter Speed, ISO, WB Kelvin, Manual Focus, Metering
+│   │       ├── render/                       # Viewfinder & GPU bridge
+│   │       │   ├── GlViewfinderEngine.kt     # SurfaceTexture -> GLES3 -> TextureView + MediaCodec tee + Snapshot
+│   │       │   ├── LookPresetRegistry.kt     # Leica LA/LV, Leica Essential M9/M3, Starlight Tensei, Beauty presets
+│   │       │   └── WatermarkRenderer.kt      # Native EXIF-driven Leica / Film / Sports / Custom watermark compositor
+│   │       ├── upscale/                      # StarUpscale Engine (Photo 24/40MP + Video 4K BT.709)
+│   │       │   ├── StarUpscaleManager.kt     # Queue, Auto-Upscale MediaStore watcher, Hold-to-upscale-latest
+│   │       │   ├── PhotoUpscaleWorker.kt     # Tiled GPU Lanczos3 + Tensei + EXIF preservation -> Upscaled_*
+│   │       │   ├── VideoUpscalePipeline.kt   # Hardware MediaCodec decode -> 2-pass GL -> MediaCodec BT.709 encode
+│   │       │   └── ThermalPacer.kt           # Reads battery/SoC thermal zone to pace heavy 40MP/4K jobs safely
+│   │       ├── streaming/                    # Localhost Live Stream + Control API
+│   │       │   ├── LiveStreamService.kt      # Foreground service owning HTTP/WebSocket server & encoder lifecycle
+│   │       │   ├── ZeroCopyStreamEncoder.kt  # Tees GLES3 viewfinder directly into MediaCodec H.264 / MJPEG frames
+│   │       │   ├── StreamAuthGuard.kt        # Toggleable Open LAN (No Auth) vs. Username+Password Basic/Token Auth
+│   │       │   └── ControlApiRouter.kt       # REST + WebSocket Local Control API + MIUI Assist Cam bridge
+│   │       ├── debug/                        # Built-in Diagnostics
+│   │       │   ├── StarlightCameraDebug.kt   # Structured logger (Logcat tag: StarlightCameraDebug + files/debug/)
+│   │       │   └── TelemetryMonitor.kt       # Live Temp, GPU%, FPS, RAM, Battery pill feed
+│   │       ├── integration/                  # ColorOS 17 System Contracts
+│   │       │   ├── ColorOsGalleryBridge.kt   # Launches verified ColorOS Gallery URI (incl. secure lockscreen mode)
+│   │       │   └── MediaStoreSaver.kt        # DCIM/Camera save contract, EXIF, orientation, QuickShare metadata
+│   │       └── ui/                           # MIUI/Leica Ergonomics + ColorOS 17 Liquid Acrylic Glass
+│   │           ├── glass/
+│   │           │   ├── LiquidGlassTheme.kt   # Leica Red (#E2231A) / Leica Gold (#F5C36C) + Glass ON/OFF tokens
+│   │           │   ├── LiquidAcrylicShader.kt# Custom AGSL RuntimeShader + Kyant0 Backdrop 2.0.1 wrapper
+│   │           │   └── LiquidComponents.kt   # LiquidPill, LiquidOrb, LiquidSheet, ElasticSpring physics
+│   │           ├── viewfinder/
+│   │           │   ├── CameraScreen.kt       # Root scaffold: GraphicsLayer TextureView + HUD layers
+│   │           │   ├── TopLeicaBar.kt        # Telemetry pill + Flash / Motion / Scan / Chevron / LA-LV badge
+│   │           │   ├── LensAndZoomArc.kt     # Horizontal 0.6·1x·2·3.2·5 pill <-> Curved radial 1.4x zoom arc
+│   │           │   ├── BottomCaptureDock.kt  # Mode strip + Gallery orb + Double-ring Leica shutter + Flip orb
+│   │           │   └── FocusAndFraming.kt    # 3:4/1:1/Full corner brackets, tap-to-focus box + EV sun slider
+│   │           ├── modes/
+│   │           │   ├── ProModePanel.kt       # Live histogram + JPG/RAW/HEIF + EV/S/ISO/WB/F precision slider
+│   │           │   ├── QuickExpandDrawer.kt  # "✦ STARUPSCALE · ADRENO GPU" bar + 4-col quick settings grid
+│   │           │   ├── ModesDrawerSheet.kt   # 3-col MIUI 6.1 + Oplus hybrid Modes sheet (editable order)
+│   │           │   └── LookBeautyDrawer.kt   # Color LUT cards, intensity slider, Beauty & Makeup sliders
+│   │           └── settings/
+│   │               ├── SettingsBottomSheet.kt# Detached 28dp ColorOS 17 glass sheet (Photo/Video/General/Live API)
+│   │               ├── WatermarkStudio.kt    # Visual card picker: Leica, Leica Limited, Film, Sports, Regular, Custom
+│   │               ├── LiveStreamSettings.kt # IP, Port, Auth toggle, User/Pass, API endpoint copy, QR code
+│   │               └── DebugAndCredits.kt    # Diagnostic export, vendor tag viewer, "All Credits: Starlight"
+├── ksu-module/                               # ColorOS 17 KernelSU / priv-app integration package
+│   ├── module.prop                           # Author: Starlight
+│   ├── system/priv-app/StarlightCamera/      # Target location for signed StarlightCamera.apk
+│   ├── system/etc/permissions/privapp-permissions-com.starlight.camera.xml
+│   ├── post-fs-data.sh                       # Prop-length-safe (<92 chars) aux/privapp list updater
+│   └── build_ksu_zip.sh                      # Packages signed APK + module into flashable zip
+└── recon/                                    # Already present — READ-ONLY ground truth from device
+
+```
+
+---
+
+## 3. DEEP TECHNICAL SPECIFICATIONS BY SUBSYSTEM
+
+### Subsystem A: Camera2 & `sweet` MIUI 14 CamX HAL Engine
+
+1. **Sensor & Logical Camera Discovery:**
+* Parse the exact Camera IDs from `recon/01_camera_hal/camera_profile.json` and cross-verify at runtime via `CameraManager.cameraIdList`.
+* Support seamless switching across all 5 physical lenses on `sweet`/`sweetin`:
+* `0.6x` Ultrawide (`imx355`)
+* `1x` Main Wide (`s5khm2`, 108 MP / 64 MP on `sweet`)
+* `2x` / `3.2x` / `5x` sensor-crop / digital zoom stops (matching the exact `0.6 · 1x · 2 · 3.2 · 5` Leica bar)
+* `Macro` (`ov5675`)
+* `Front` (`imx471`)
+* Depth metadata (`gc02m1`) for Portrait bokeh when available.
+
+
+
+
+2. **True 64 MP / 108 MP Ultra HD Pipeline:**
+* Standard Android `SCALER_STREAM_CONFIGURATION_MAP` hides `s5khm2`'s full remosaic stream behind 12 MP pixel-binned outputs.
+* Read Xiaomi's hidden stream configuration tag verified in `recon/01_camera_hal/camera_profile.json` (e.g., `xiaomi.scaler.availableStreamConfigurations` / `org.codeaurora.qcamera3.quadra_cfa.*`) to enumerate the true `12032x9024` (108 MP on `sweetin`) and `9248x6944` (64 MP on `sweet`) capture sizes.
+* Inject the verified remosaic / high-res vendor session keys via `CaptureRequest.Key` constructor (safe public/constructor usage without mutating `static final` fields). Always guard every vendor tag lookup in `try/catch` and log applied vs. unsupported tags to `StarlightCameraDebug`.
+
+
+3. **Hardware MFNR, HDR, EIS Steady Video & Oplus-Matched 1x Video FOV:**
+* Enable hardware Multi-Frame Noise Reduction (`xiaomi.mfnr.enabled` or verified equivalent from `recon/`), HDR, and video stabilization (`CONTROL_VIDEO_STABILIZATION_MODE_ON` / `PREVIEW_STABILIZATION` + verified Qualcomm/Xiaomi EIS vendor keys).
+* **Fix 1x Video Over-Crop:** Match the video `SCALER_CROP_REGION` and active sensor aspect ratio to the untouched stock `com.oplus.camera` baseline documented in `recon/03_coloros_integration/`, so 1x video never feels overly zoomed-in when Steady EIS is off, and applies minimal clean margin when Steady EIS is on.
+
+
+4. **Full Camera Mode Coverage:**
+* Primary bottom rail: `Pro`, `Video`, `Photo`, `Portrait`, `Document` (plus customizable `More` drawer).
+* `More` drawer modes: `Ultra HD (64/108MP)`, `Night` (multi-frame burst alignment + exposure fusion), `Slow motion` (verified high-speed FPS configs from `camera_profile.json`), `Time-lapse`, `Movie` (21:9 cinema framing + LUTs), `Long exposure` (frame accumulation shader for light trails / silky water), `Panorama`, `Supermoon` (high zoom + highlight-protected metering + sharpening), `Short film`, `Pocket mirror` (front camera clean mirror + exposure boost), `AI watermark`, `Tilt-shift` (selectable linear/radial tilt-shift blur shader), and `Live Stream`.
+
+
+
+---
+
+### Subsystem B: Unified OpenGL ES 3.0 GPU Pipeline (Leica Looks, Filters, Beauty & Zero-Copy Tee)
+
+1. **Single Render Graph (WYSIWYG):**
+* Camera2 outputs YUV/OES frames into an EGL `SurfaceTexture` (`GL_TEXTURE_EXTERNAL_OES`).
+* Our NDK C++ GLES3 fragment pipeline runs on a dedicated GL thread and performs in **one fused pass**:
+1. OES → linear/sRGB color conversion + exposure/highlight roll-off.
+2. **Leica Color Profile & 3D LUT (`GL_TEXTURE_3D`, tetrahedral/trilinear interpolation):**
+* **Leica Authentic (`LA`):** Natural contrast, deep clean shadows, authentic skin tones, subtle optical corner vignette.
+* **Leica Vibrant (`LV`):** Brighter midtones, vivid Leica micro-contrast, crisp highlights.
+* **Leica Essential — M9 Color:** Classic CCD-inspired warm highlight roll-off, fixed-daylight filmic balance, rich reds/blues.
+* **Leica Essential — M3 B&W (MONOPAN 50):** High-acutance monochrome luminance curve + subtle procedural analog film grain.
+* **Starlight Tensei:** Ported Starlight Camera color matrix + saturation/contrast boost + edge-gated unsharp.
+* **All extracted MIUI/Leica LUTs** from `recon/04_extracted_assets/` selectable in the Look drawer with a live **0–100% LUT Strength** slider.
+
+
+3. **Live Beauty & Makeup Shader:** Fast edge-preserving bilateral skin smoothing + tone warmth + subtle `makeup_sweet` tint controls (0–100%) that visibly transform both live preview AND captured output.
+4. **Optional Tilt-Shift / Optical Vignette** when active.
+
+
+
+
+2. **Multi-Surface EGL Output Fan-Out:**
+* **Output 1 (Viewfinder):** Renders into an Android `TextureView` hosted inside a Jetpack Compose `GraphicsLayer` (`rememberLayerBackdrop()`). **CRITICAL:** Never use a bare `SurfaceView` for the preview, because `SurfaceView` punches a hole beneath the view hierarchy and breaks AGSL Liquid Glass refraction of live camera pixels.
+* **Output 2 (Video Recording):** When recording (`1080p30`, `1080p60`, `4K30`, `BT.709`), swaps the exact same GLES3 textured frame into `MediaRecorder` / `MediaCodec` input `Surface` (so recorded videos have Leica LUTs and beauty baked in at zero CPU copy cost).
+* **Output 3 (Localhost Live Stream):** When streaming is enabled, tees the same GLES3 frame (at configured stream resolution/FPS) directly into `ZeroCopyStreamEncoder`'s `MediaCodec` `Surface`—live Leica colors in the stream with zero double-processing!
+
+
+3. **Full-Resolution Still Capture Color Parity:**
+* For standard 12 MP / 64 MP / 108 MP JPEG/HEIF captures, apply the exact same active 3D LUT + Beauty + Leica Vignette + Watermark on a tiled GLES3 offscreen FBO (using 2048×2048 tiles with overlap to keep peak VRAM/RAM safely below `MemoryLimiter` thresholds on `sweet`).
+* For Pro `RAW (DNG)` captures, save clean unmodified sensor DNG via `DngCreator` alongside an optional Leica-graded JPEG preview.
+
+
+
+---
+
+### Subsystem C: Native EXIF-Aware Watermark Studio
+
+Reproduce the exact Watermark experience shown in the reference MIUI/Leica screenshots, rendered cleanly in Kotlin/Canvas/NDK using fonts & logos from `recon/04_extracted_assets/`:
+
+* **Modes & Templates:**
+1. **Leica Classic** (clean white bottom frame, bold device name on left, red Leica circle badge, live `24mm f/1.79 1/100s ISO200` EXIF + timestamp on right).
+2. **Leica Limited Edition** (full 4-sided white gallery/polaroid border with centered red Leica dot below).
+3. **Film Frame** (black 35mm film sprocket border top/bottom with warm gold `REDMI NOTE 10 PRO MAX` / EXIF imprint).
+4. **Sports EXIF** (minimal translucent lower-left focal/shutter/ISO overlay with accent stripe).
+5. **Holidays / Regular** (clean minimal bottom-corner text watermark).
+
+
+* **Customization:** Visual thumbnail card picker (with `Off / On` toggle and edit pencil icon on active card) allowing custom device label, custom author signature (`Shot by Starlight`), toggle EXIF readout, toggle timestamp, and live preview before shooting.
+
+---
+
+### Subsystem D: StarUpscale GPU Engine (Ported from Starlight SR Spec)
+
+Build StarUpscale as a first-class native subsystem—not a bolted-on overlay:
+
+1. **Deterministic High-Speed GPU Pipeline (Non-AI):**
+* **Photo (`PhotoUpscaleWorker`):** EGL/GLES3 tiled readback (with Lanczos3 / bicubic NDK C++ fallback), Tensei color matrix, and edge-gated unsharp mask.
+* **Resolution Limits:** **24 MP default**, **40 MP maximum** photo output; strictly preserves full EXIF & orientation tags; saves as `Upscaled_<original>` in `DCIM/Camera/` (optional delete-source toggle executes ONLY after verifying the output file exists and decodes cleanly).
+* **Video (`VideoUpscalePipeline`):** Hardware `MediaCodec` decode → 2-pass GLES3 Lanczos3 + edge-gated sharpen + Tensei shader → hardware `MediaCodec` BT.709/SDR encode (up to **4K**), preserving original audio track via `MediaMuxer`.
+* **Thermal Pacing (`ThermalPacer`):** Reads thermal headroom (`PowerManager.getThermalHeadroom()` / battery temp) and inserts brief inter-tile yields if device temp rises above safe thresholds so `sweet` never throttles or OOMs.
+
+
+2. **Seamless UX Integration:**
+* Accessible directly in the top expand drawer as the signature **`✦ STARUPSCALE · ADRENO GPU`** capsule (`SR OFF` / `24MP` / `40MP`) AND optional quick pill on the viewfinder rail.
+* **Tap:** Toggles Auto-Upscale (automatically queues newly captured media).
+* **Long-Press:** Immediately upscales the latest photo/video from `DCIM/Camera/` with a live refractive progress ring and Android progress notification.
+
+
+
+---
+
+### Subsystem E: Localhost Live Stream Studio & Local Control API (MIUI Assist Cam Compatible)
+
+Make the phone function effortlessly as a wireless studio webcam, security camera, or remotely controlled second camera:
+
+1. **Zero-Copy Streaming Server (`LiveStreamService`):**
+* Runs as a foreground service with persistent notification showing active URL, bitrate, and client count.
+* Streams live camera output (with Leica LUTs / Clean Feed toggle) via:
+* **Low-Latency MJPEG over HTTP** (`http://<IP>:<PORT>/stream.mjpeg`) — universal instant playback in Chrome, VLC, Home Assistant, Python/OpenCV, and OBS Browser/Media Source.
+* **Hardware H.264 fMP4 / WebSocket Stream** (`ws://<IP>:<PORT>/stream.h264`) — high-efficiency 1080p30/60 low-bandwidth feed for web dashboard & low-latency clients.
+* **Built-in Web Studio (`http://<IP>:<PORT>/`)**: Serves a sleek dark Liquid Glass HTML control panel directly from the phone so any laptop or second phone on Wi-Fi/hotspot can watch the live feed AND control the camera without installing anything.
+
+
+
+
+2. **Configuration & Optional Security Layer (`StreamAuthGuard`):**
+* **Bind IP:** Auto-detects active Wi-Fi / Hotspot LAN IP (`192.168.x.x`), plus manual override (`0.0.0.0` all interfaces or `127.0.0.1` ADB-forward localhost).
+* **Port:** Configurable integer (default `8080`).
+* **Security Mode Toggle (Explicitly Required):**
+* **`No Auth (Open LAN)`:** Zero username or password required—instant one-tap access for trusted local networks / ADB port forwarding.
+* **`Username + Password Protected`:** Enforces HTTP Basic Auth + Bearer session token across `/`, `/stream.mjpeg`, `/stream.h264`, and `/api/*` using user-configured credentials.
+
+
+
+
+3. **Local Control API (`ControlApiRouter` — MIUI Assist Cam Style):**
+* Full bidirectional control over HTTP REST + WebSocket (`ws://<IP>:<PORT>/api/ws`) simultaneously while streaming:
+* `GET /api/status` — JSON telemetry (active mode, lens, zoom, LA/LV, LUT, recording state, StarUpscale state, temp, FPS, battery, available lenses).
+* `POST /api/shutter` — Trigger still photo capture (returns saved filename & thumbnail URL).
+* `POST /api/video/start` & `POST /api/video/stop` — Start/stop local recording.
+* `POST /api/lens` (`{"lens": "0.6x"|"1x"|"2x"|"3.2x"|"5x"|"macro"|"front"}`) & `POST /api/zoom` (`{"ratio": 1.4}`).
+* `POST /api/look` (`{"leica": "LA"|"LV"|"M9"|"M3"|"STARLIGHT", "lut": "...", "strength": 0.7}`).
+* `POST /api/pro` (`{"iso": 400, "shutterNs": 16666666, "ev": 0, "wb": 5200, "focus": 0.5}`).
+* `POST /api/focus` (`{"x": 0.5, "y": 0.5}`), `POST /api/flash` (`{"mode": "off"|"auto"|"on"|"torch"}`), `POST /api/starupscale` (`{"mode": "off"|"24mp"|"40mp"}`).
+* `GET /api/latest` — Downloads latest captured JPEG for instant remote review.
+
+
+* Also expose an optional **Assist Cam Discovery (mDNS / NSD)** service (`_starlightcam._tcp`) so another device on LAN discovers the camera automatically.
+
+
+
+---
+
+### Subsystem F: Exact UI Design — MIUI Leica Ergonomics + ColorOS 17 Liquid Acrylic / YTXTube Reflective Liquid Glass
+
+The UI MUST feel unmistakably like an **authentic Leica flagship camera running natively on ColorOS 17**—clean, disciplined, optically alive, and zero "bolted-on overlay" feel.
+
+1. **Liquid Acrylic + Reflective Glass Engine (`ui/glass/`):**
+* Integrate **`implementation("io.github.kyant0:backdrop:2.0.1")`** (`Kyant0/AndroidLiquidGlass`) layered over the Compose `GraphicsLayer`-backed `TextureView` viewfinder, enhanced with a custom **AGSL `RuntimeShader**` tuned for Adreno 618:
+* **Rim-Focused Optical Refraction:** Medial-axis fade pulls live viewfinder UVs smoothly at pill edges while keeping button centers crystal-clear for crisp text legibility.
+* **12 px Edge Guard:** Taper displacement to zero at pill boundaries to eliminate jagged pixel noise.
+* **Reflective Specular Sheen (YTXTube + ColorOS 17 Luminous Engine):** Crisp 1 px diagonal luminous top-left rim gradient (`42% -> 10% -> 24%`), subtle cyan/cool chromatic bottom bounce, and touch/tilt-reactive light-field sheen.
+* **Adaptive Dark-Frost Floor:** Dynamically deepens translucent dark acrylic tint (`0.30` dark scenes → `0.48` bright skies) using viewfinder luminance estimation so icons stay 100% readable in harsh sunlight.
+* **Elastic Flexible Feedback:** Spring scale physics (`stiffness = Spring.StiffnessMediumLow`, `dampingRatio = 0.65f`) + subtle tactile haptics (`HapticFeedbackType`) on every pill press, lens detent, and shutter release.
+* **Global Liquid Glass Toggle:** Settings switch **`Liquid Glass: ON / OFF`** (inspired by `YTXTube`) that cleanly switches between full AGSL optical refraction and ultra-low-power matte translucent dark pills when desired.
+* **Accent Theme Switcher:** **`Leica Red (#E2231A)`** ↔ **`Leica Gold (#F5C36C)`** accent rings (matching the LA/LV dynamic accent styling).
+
+
+
+
+2. **Exact Screen-by-Screen Layout Specification (Match Reference Screenshots):**
+* **Top Telemetry Strip (Optional Debug Toggle):** Centered ultra-slim glass pill above the top bar: `• 55.6°C · GPU ~36% 60FPS · RAM 0.9G · ⚡90%` + subtle Android camera indicator dot.
+* **Top Leica Bar:**
+* Photo/Video: `[Flash]` · `[Motion/Action]` · `[Frame/Scan]` · `[Expand Chevron ⌄]` (centered pill) · `[LA / LV]` (rounded bordered Leica badge that toggles `LA` Leica Authentic ↔ `LV` Leica Vibrant on tap, and opens M9/M3/Starlight Essential selector on long-press).
+* Pro Mode: `[Flash]` · `[Expand Chevron ⌄]` · `[JPG / RAW / HEIF]` · `[LA / LV]`.
+* Active Live Stream Fluid Cloud: When Localhost Streaming is running, display a compact pulsing green-dot ColorOS **Fluid Cloud** pill (`● LIVE · 192.168.x.x:8080 🔒`) directly under the top bar; tapping opens the Live Stream sheet inline.
+
+
+* **Viewfinder Canvas:**
+* Clean `3:4` corner framing brackets (adapting to `1:1`, `9:16`, `Full`), optional `3×3` rule-of-thirds grid, tap-to-focus rounded square with vertical sun EV slider, live top-left histogram in Pro mode.
+
+
+* **Lens Bar ↔ Curved Radial Zoom Arc:**
+* Default state: Left `[±]` exposure/quick-adjust orb, Center floating Liquid Glass lens pill **`0.6  1x  2  3.2  5`** (active zoom highlighted in Leica accent color), Right `[Filter / Look]` orb.
+* **Drag/Long-Press on Lens Pill:** Smoothly morphs into the signature **MIUI Leica curved radial zoom dial** (`0.6`, `1`, `2`, `3.2`, `5` tick marks curving over the lower viewfinder with crisp live `1.4x` readout and red center needle + haptic ticks).
+
+
+* **Mode Strip & Bottom Capture Dock:**
+* Horizontal swipeable mode strip: `Pro · Video · Photo · Portrait · Document` (active mode highlighted in Leica accent; swiping up anywhere on the dock opens the `More` Modes drawer).
+* Bottom capture dock: Left rounded-square/orb **Gallery Thumbnail** (opens ColorOS Gallery via `ColorOsGalleryBridge`), Center **Double-Ring Tactile Liquid Glass Shutter Button** (white translucent inner disc, outer accent ring with Leica top dot, Leica mechanical shutter audio from `recon/04_extracted_assets/`, morphs to red stop-square in Video mode), Right **Camera Flip Orb** (or Video Switch in Pro mode).
+
+
+* **Expandable Quick Drawer (Tap Top Chevron `⌄`):**
+* Full-width accented glass bar at top: **`✦ STARUPSCALE · ADRENO GPU`** with interactive **`SR OFF` / `24MP` / `40MP**` button (tap cycles/toggles, long-press upscales latest media).
+* Clean 4-column glass grid below: `AI camera`, `Macro`, `Aspect ratio (3:4 / 9:16 / 1:1 / Full)`, `Timer (Off/3s/5s/10s)`, `Tilt-shift`, `Timed burst`, `Assist cam` (jumps to Live Stream/Control API), `Watermark` (opens Watermark Studio), and `Settings`.
+
+
+* **Camera Settings Bottom Sheet:**
+* Detached `28 dp` rounded ColorOS 17 Liquid Glass sheet (never an ugly legacy white Android PreferenceActivity) with 4 segmented tabs matching the MIUI 6.1 structure:
+* **`Photo`:** Watermark Studio, Leica Default Look (`LA`/`LV`/`M9`/`M3`), Main Camera Default Focal Length (`24mm`/`28mm`/`35mm`), Image Format (`JPG`/`HEIF`/`RAW+JPG`), Picture Quality (`High`/`Max`), Metering (`Face`/`Center`/`Spot`), Mirror Front Camera, Shutter Sound (`Leica Mechanical`/`Classic`/`Silent`), Lens Distortion Correction.
+* **`Video`:** Resolution (`1080p30`, `1080p60`, `4K30`), Steady EIS Stabilization, 1x Oplus-Matched FOV Lock, Codec (`HEVC`/`H.264`), Bitrate, BT.709 Color Profile, Video StarUpscale 4K.
+* **`General`:** Liquid Glass (`ON`/`OFF`), Accent Style (`Leica Red`/`Leica Gold`), `3×3` Framing Grid, Show Live Telemetry HUD, Volume Key Action, Save Location, `StarlightCameraDebug` Log Viewer & Export, **About & Credits (`Starlight Camera — Created & Designed by Starlight`)**.
+* **`Live API`:** Localhost Live Stream master switch, Bind IP, Port, Stream Resolution/FPS, Clean Feed vs. LUT Feed, Security Layer (`No Auth (Open LAN)` vs. `Username + Password`), Local Control API toggle, Live Endpoint Copy + QR Code, Connected Clients list.
+
+
+
+
+
+
+
+---
+
+### Subsystem G: Built-In Debugger (`StarlightCameraDebug`)
+
+* Logcat tag: `StarlightCameraDebug` (structured levels `D`/`I`/`W`/`E` + exception stack traces).
+* File sink: `<externalFilesDir>/debug/starlight_cam_YYYYMMDD.log` (rolling max 10 MB).
+* Instrument: camera open/close, active sensor ID, stream config selected (including 64/108 MP hidden stream status), vendor tags applied/skipped, GLES3 shader compile status, frame FPS/drop warnings, StarUpscale tile timing & thermal headroom, Live Stream connections/auth events, and ColorOS Gallery intent resolution.
+
+---
+
+### Subsystem H: ColorOS 17 & KernelSU System Integration (`ksu-module/`)
+
+1. **Standalone APK Mode:** Must install and work immediately as a standard user app (`adb install -r`) with zero root required for main rear/front capture, Leica LUTs, Liquid Glass UI, StarUpscale, and Live Stream/Control API.
+2. **KernelSU Privileged Module (`ksu-module/`):**
+* Installs signed APK to `/system/priv-app/StarlightCamera/StarlightCamera.apk` with `privapp-permissions-com.starlight.camera.xml`.
+* **`post-fs-data.sh` Prop-Length Guard (CRITICAL):** Reads current `vendor.camera.aux.packagelist` and `persist.vendor.camera.privapp.list` (verified in `recon/02_system_config/`). Appends `com.starlight.camera` ONLY if the resulting string is **strictly `< 92` characters** (`PROP_VALUE_MAX`); if appending would exceed 91 characters, uses Qualcomm's split prop slot (e.g., `vendor.camera.aux.packagelist2`) or removes unused dummy entries documented in `recon/` WITHOUT ever removing `com.oplus.camera` or `com.android.camera`!
+* Registers standard Android camera intents (`android.media.action.STILL_IMAGE_CAMERA`, `STILL_IMAGE_CAMERA_SECURE`, `IMAGE_CAPTURE`, `VIDEO_CAPTURE`) so lockscreen swipe and double-tap power launch Starlight Camera cleanly when chosen as default.
+* Connects the Gallery thumbnail orb to the exact ColorOS Gallery package & intent verified in `recon/03_coloros_integration/`.
+
+
+
+---
+
+## 4. STRICT PHASED EXECUTION PLAN & VERIFICATION GATES
+
+Execute step-by-step. Do NOT dump unverified stubs or claim features work without compiling and verifying each phase:
+
+1. **Phase 0 — Recon Audit & Asset Wiring:**
+* Read every file in `recon/`. Write `BUILD_PLAN_VERIFIED.md` listing the exact Camera IDs, 64/108 MP hidden stream sizes, vendor tag keys, prop lengths, ColorOS Gallery package, and extracted asset paths you will use.
+* Copy/organize reusable LUTs, watermark PNGs/fonts, and shutter sounds from `recon/04_extracted_assets/` into `app/src/main/assets/`.
+
+
+2. **Phase 1 — Gradle Project, NDK C++ Scaffold & Core Camera2 HAL:**
+* Create full Gradle Kotlin DSL build (`compileSdk = 37`, `targetSdk = 37`, `minSdk = 33`), `io.github.kyant0:backdrop:2.0.1`, NDK CMake build for `libstarlight_gl.so`, and `AndroidManifest.xml` (including `ACCESS_LOCAL_NETWORK` and camera intents).
+* Implement `SweetCameraProfile`, `CamXVendorTags`, `Camera2Controller`, `UltraResCaptureEngine`, `ProManualController`, and `StarlightCameraDebug`.
+* **Gate:** `./gradlew assembleDebug` succeeds with 0 errors.
+
+
+3. **Phase 2 — Unified GLES3 Leica LUT, Beauty, Histogram & Watermark Engine:**
+* Implement `gl_renderer.cpp`, `lut_engine.cpp`, `histogram_compute.cpp`, `GlViewfinderEngine.kt`, `LookPresetRegistry.kt` (`LA`, `LV`, `M9`, `M3`, `Starlight Tensei`), and `WatermarkRenderer.kt`.
+* **Gate:** Native `.so` builds cleanly for `arm64-v8a` with 4K/16K alignment; unit/instrumentation verification passes for LUT loading, EXIF watermark rendering, and tiled offscreen rendering.
+
+
+4. **Phase 3 — MIUI Leica + ColorOS 17 Liquid Acrylic Glass UI:**
+* Implement `LiquidAcrylicShader.kt` (Backdrop 2.0.1 + AGSL refraction + adaptive frost + Glass ON/OFF + Leica Red/Gold themes) and every UI screen (`CameraScreen`, `TopLeicaBar`, `LensAndZoomArc` with radial dial, `BottomCaptureDock`, `ProModePanel`, `QuickExpandDrawer`, `ModesDrawerSheet`, `LookBeautyDrawer`, `SettingsBottomSheet`, `WatermarkStudio`).
+* Verify ZERO clipped/overlapping labels (specifically fixing any overflow issues seen in stock Oplus popovers) and strict Credits attribution to **Starlight**.
+* **Gate:** `./gradlew assembleDebug` and Compose UI compile cleanly with 0 warnings/errors.
+
+
+5. **Phase 4 — StarUpscale GPU Engine:**
+* Implement `star_upscale_gl.cpp`, `PhotoUpscaleWorker.kt` (24/40 MP tiled GPU Lanczos3 + Tensei + EXIF lock), `VideoUpscalePipeline.kt` (MediaCodec + 2-pass GL 4K BT.709), `ThermalPacer.kt`, and `StarUpscaleManager.kt` (tap = auto, hold = latest).
+* **Gate:** Compiles cleanly; tiled memory footprint stays strictly bounded.
+
+
+6. **Phase 5 — Localhost Live Stream Studio, Auth Layer & Local Control API:**
+* Implement `LiveStreamService`, `ZeroCopyStreamEncoder` (GLES3 tee → MediaCodec H.264 + MJPEG), `StreamAuthGuard` (Open LAN vs. Username+Password toggle), `ControlApiRouter` (full REST + WebSocket API + Assist Cam mDNS discovery), and `assets/webui/index.html` (responsive dark Liquid Glass remote viewer + controller).
+* **Gate:** Server, auth guard (open & locked modes), and JSON control endpoints verified by unit tests.
+
+
+7. **Phase 6 — ColorOS 17 Integration, KSU Packaging & Release Artifacts:**
+* Implement `ColorOsGalleryBridge`, `MediaStoreSaver`, `ksu-module/` (`module.prop`, `privapp-permissions-com.starlight.camera.xml`, prop-length-safe `post-fs-data.sh`, `build_ksu_zip.sh`), and a `verify_apk.py` script checking `arm64-v8a` 4K/16K alignment and APK signature integrity.
+* **Final Deliverable:** Provide exact build commands (`./gradlew assembleRelease`, KSU module zip command), ADB install/test checklist (without rebooting), and a concise summary of verified vs. device-test-pending items.
+
+
+
+Begin immediately with **Phase 0**: read everything inside `recon/` and output `BUILD_PLAN_VERIFIED.md` before creating the first source file.
+
+```
+
+### Quick Note Before You Run It
+* Make sure `recon/` is committed/present inside `starlight-camera-app/` when you paste this into Google AI Studio so Phase 0 reads your real `sweet`/`sweetin` Camera2 IDs and vendor tags immediately.
+* If your AI Studio agent doesn't have direct shell access to run `./gradlew`, tell it at the bottom: *"Generate all files directly into the workspace cleanly phase-by-phase, and give me the exact `./gradlew` + `adb` verification commands after each phase so I can run them on Arch Linux and paste back the output."*
+
+```

@@ -1,6 +1,6 @@
 {
   "name": "Starlight Camera",
-  "description": "On-device computational camera with local GPU/Lanczos photo super-resolution up to 40 MP, hardware 4K video super-resolution, live telemetry overlay, and Liquid Glass UI.",
+  "description": "Native ColorOS 17 Leica & Liquid Glass Pro Camera Suite for sweet/sweetin with 64/108 MP HAL capture, 5 themes, unified GLES3 GPU shaders, LiteRT Hugging Face tiny AI + BYO Cloud AI, Live Talk-to-AI, 3D AR & Music Video Studio, StarUpscale + Optical-Flow frame synthesis, averaged telemetry HUD, and camera-only localhost Live Stream API.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

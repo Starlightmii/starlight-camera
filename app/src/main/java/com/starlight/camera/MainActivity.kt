@@ -6,6 +6,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -34,38 +36,45 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            StarlightCameraTheme {
-                StarlightApp()
-            }
+            StarlightApp()
         }
     }
 }
 
 @Composable
 private fun StarlightApp(viewModel: StarlightViewModel = viewModel()) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val settings = uiState.settings
     val navController = rememberNavController()
-    NavHost(
-        navController = navController,
-        startDestination = CameraRoute
+
+    StarlightCameraTheme(
+        themeStyle = settings.themeStyle,
+        accentStyle = settings.accentStyle,
+        glassEnabled = settings.glassUi
     ) {
-        composable<CameraRoute> {
-            CameraScreen(
-                viewModel = viewModel,
-                onOpenSettings = { navController.navigate(SettingsRoute) },
-                onOpenStudio = { navController.navigate(StudioRoute) }
-            )
-        }
-        composable<SettingsRoute> {
-            SettingsScreen(
-                viewModel = viewModel,
-                onBack = { navController.popBackStack() }
-            )
-        }
-        composable<StudioRoute> {
-            StudioScreen(
-                viewModel = viewModel,
-                onBack = { navController.popBackStack() }
-            )
+        NavHost(
+            navController = navController,
+            startDestination = CameraRoute
+        ) {
+            composable<CameraRoute> {
+                CameraScreen(
+                    viewModel = viewModel,
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                    onOpenStudio = { navController.navigate(StudioRoute) }
+                )
+            }
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable<StudioRoute> {
+                StudioScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
         }
     }
 }

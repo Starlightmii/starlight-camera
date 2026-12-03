@@ -196,13 +196,13 @@ class LiveStreamEngine(
             }
 
             when {
-                path.startsWith("/control/") -> serveControl(rawPath, out)
+                path.startsWith("/api/") || path.startsWith("/control/") -> serveControl(rawPath, out)
                 path.startsWith("/stream") -> {
-                    // Fix 15s drop: unlimited timeout for MJPEG stream connections
+                    // Fix 15s drop: unlimited timeout for pure camera-only MJPEG stream connections
                     socket.soTimeout = 0
                     serveMjpegStream(socket, out)
                 }
-                path.startsWith("/snapshot") -> serveSnapshot(out)
+                path.startsWith("/snapshot") || path == "/api/latest" -> serveSnapshot(out)
                 else -> serveLiquidGlassDashboard(out)
             }
         } catch (t: Throwable) {

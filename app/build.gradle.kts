@@ -12,8 +12,8 @@ android {
         applicationId = "com.starlight.camera"
         minSdk = 24
         targetSdk = 36
-        versionCode = 51
-        versionName = "vMax.51"
+        versionCode = 60
+        versionName = "vMax.60"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -59,6 +59,9 @@ android {
     }
 
     packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
@@ -78,15 +81,27 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.exifinterface)
     implementation(libs.kotlinx.serialization.json)
 
-    // CameraX for live viewfinder, photo capture, and video recording
+    // CameraX + Camera2 interop for multi-lens sweet/sweetin HAL control
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.video)
     implementation(libs.androidx.camera.view)
 
-    // Image loading for thumbnails and before/after upscale inspector
+    // Image loading for thumbnails, studio, and before/after loupe
     implementation(libs.coil.compose)
+
+    // Bundled Offline ML Kit Vision & Translation
+    implementation(libs.mlkit.barcode.scanning)
+    implementation(libs.mlkit.text.recognition)
+    implementation(libs.mlkit.face.detection)
+    implementation(libs.mlkit.image.labeling)
+    implementation(libs.mlkit.translate)
+
+    // On-Device LiteRT + GPU Delegate for Hugging Face Tiny Vision Models
+    implementation(libs.litert)
+    implementation(libs.litert.gpu)
 }

@@ -1,56 +1,57 @@
 package com.starlight.camera.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Sensors
-import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Podcasts
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,73 +60,93 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.starlight.camera.R
-import com.starlight.camera.StarlightEngineBridge
+import com.starlight.camera.data.AccentStyle
+import com.starlight.camera.data.AppIconOption
+import com.starlight.camera.data.ArtisticShaderEffect
+import com.starlight.camera.data.CameraThemeStyle
+import com.starlight.camera.data.ColorScienceLook
 import com.starlight.camera.data.DeviceSensorProfile
-import com.starlight.camera.data.LeicaStyle
-import com.starlight.camera.data.LiveStreamEngine
+import com.starlight.camera.data.MicInputSource
+import com.starlight.camera.data.MotionPhotoStyle
 import com.starlight.camera.data.PhotoQualityPreset
-import com.starlight.camera.data.StreamQualityPreset
-import com.starlight.camera.data.StreamTransportMode
+import com.starlight.camera.data.ShutterSoundPack
+import com.starlight.camera.data.ShutterStyle
+import com.starlight.camera.data.StarlightSettings
 import com.starlight.camera.data.VideoFovAlignment
+import com.starlight.camera.data.VideoResolutionProfile
 import com.starlight.camera.data.VideoStabilizationMode
 import com.starlight.camera.data.VideoUpscaleTier
-import com.starlight.camera.ui.components.liquidGlassSurface
-import com.starlight.camera.ui.theme.JetBrainsMonoFamily
-import com.starlight.camera.ui.theme.SpaceGroteskFamily
-import com.starlight.camera.ui.theme.StarlightColors
+import com.starlight.camera.data.WatermarkTemplate
+import com.starlight.camera.ui.theme.JetBrainsMonoFontFamily
+import com.starlight.camera.ui.theme.LocalStarlightPalette
+import com.starlight.camera.ui.theme.SpaceGroteskFontFamily
 import com.starlight.camera.viewmodel.StarlightViewModel
 import java.util.Locale
 
-private enum class ActiveSettingsDialog {
-    NONE,
-    VIDEO_TIER,
-    PHOTO_QUALITY,
-    SCALE_FACTOR,
-    STABILIZATION,
-    STREAM_TRANSPORT,
-    STREAM_QUALITY,
-    STREAM_FPS,
-    DEVICE_PROFILE,
-    LEICA_STYLE,
-    VIDEO_FOV,
-    LIVE_NETWORK_CONFIG,
-    LOGS
-}
+private data class SettingsTabDef(val title: String, val icon: ImageVector)
 
-/**
- * Unified Main Camera Settings Screen — single control hub for:
- * 1. StarUpscale & Colour Science (calibrated 0.45 sharpen, 2x-4x, GPU accel)
- * 2. ColorOS 17 "Living Flow" Liquid Soft Glass (live intensity slider, Counter Glow, Spring)
- * 3. Assist Cam -> Live Stream (Local LAN + Online RTMP/Push + Optional Login + Remote API)
- * 4. MIUI Camera 6.1 ColorOS 17 (sweet/sweetin) Port Tuning & MiuiCameraDebug Console
- * Credits: Starlight.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: StarlightViewModel,
     onBack: () -> Unit
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val settings = state.settings
-    var activeDialog by remember { mutableStateOf(ActiveSettingsDialog.NONE) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val settings = uiState.settings
+    val palette = LocalStarlightPalette.current
+    var selectedTab by remember { mutableIntStateOf(0) }
+
+    val customSoundLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.updateSettings {
+                it.copy(
+                    shutterSoundPack = ShutterSoundPack.CUSTOM,
+                    customSoundUri = uri.toString()
+                )
+            }
+            viewModel.showBanner("Custom shutter audio imported")
+        }
+    }
+
+    val customLutLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.updateSettings {
+                it.copy(
+                    colorLook = ColorScienceLook.CUSTOM_LUT,
+                    customLutUri = uri.toString()
+                )
+            }
+            viewModel.showBanner("Custom 3D LUT loaded")
+        }
+    }
+
+    val tabs = remember {
+        listOf(
+            SettingsTabDef("Themes & Audio", Icons.Filled.Palette),
+            SettingsTabDef("Photo & Looks", Icons.Filled.CameraAlt),
+            SettingsTabDef("Video & Pro", Icons.Filled.Videocam),
+            SettingsTabDef("AI & Models", Icons.Filled.AutoAwesome),
+            SettingsTabDef("Live API", Icons.Filled.Podcasts),
+            SettingsTabDef("Telemetry & Debug", Icons.Filled.Speed)
+        )
+    }
 
     Scaffold(
-        containerColor = StarlightColors.ObsidianSurface,
+        containerColor = palette.canvasBackground,
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = StarlightColors.ObsidianSurface,
-                    titleContentColor = StarlightColors.TextPrimary,
-                    navigationIconContentColor = StarlightColors.TextPrimary
+                    containerColor = palette.surfaceSheet,
+                    titleContentColor = palette.textPrimary
                 ),
                 navigationIcon = {
                     IconButton(
@@ -133,972 +154,729 @@ fun SettingsScreen(
                         modifier = Modifier.testTag("settings_back_button")
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back)
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back to Camera",
+                            tint = palette.textPrimary
                         )
                     }
                 },
                 title = {
                     Column {
                         Text(
-                            text = stringResource(R.string.settings_title),
-                            fontFamily = SpaceGroteskFamily,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = StarlightColors.TextPrimary
+                            text = "Starlight Master Settings",
+                            fontFamily = SpaceGroteskFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
                         )
                         Text(
-                            text = stringResource(R.string.settings_subtitle),
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 9.5.sp,
-                            color = StarlightColors.LuminousCyan
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            viewModel.refreshHardwareProbe()
-                            activeDialog = ActiveSettingsDialog.LOGS
-                        },
-                        modifier = Modifier.testTag("settings_logs_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Terminal,
-                            contentDescription = "Open MiuiCameraDebug logs",
-                            tint = StarlightColors.LuminousCyan
+                            text = "${settings.themeStyle.label} · Credits: Starlight",
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontSize = 10.sp,
+                            color = palette.accent
                         )
                     }
                 }
             )
         }
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter
+                .padding(innerPadding)
         ) {
-            LazyColumn(
+            // Horizontal pill tab bar
+            Row(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 640.dp)
-                    .navigationBarsPadding(),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .fillMaxWidth()
+                    .background(palette.surfaceSheet)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // SECTION 1: STARUPSCALE & COLOUR SCIENCE
-                item {
-                    GlassSettingsCard(
-                        title = "STARUPSCALE & COLOUR SCIENCE",
-                        icon = Icons.Rounded.AutoAwesome,
-                        glassEnabled = settings.glassUi,
-                        glassIntensity = settings.glassIntensity
-                    ) {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.setting_auto_upscale_title),
-                            subtitle = stringResource(R.string.setting_auto_upscale_desc),
-                            checked = settings.autoUpscalePhoto,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(autoUpscalePhoto = v) } },
-                            tag = "switch_auto_upscale"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = stringResource(R.string.setting_auto_video_title),
-                            subtitle = stringResource(R.string.setting_auto_video_desc),
-                            checked = settings.autoUpscaleVideo,
-                            enabled = !settings.potatoMode,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(autoUpscaleVideo = v) } },
-                            tag = "switch_auto_video"
-                        )
-                        SettingsDivider()
-                        SettingValueRow(
-                            title = stringResource(R.string.setting_scale_factor_title),
-                            value = "${settings.upscaleScale}x deterministic SR",
-                            onClick = { activeDialog = ActiveSettingsDialog.SCALE_FACTOR },
-                            tag = "row_scale_factor"
-                        )
-                        SettingsDivider()
-                        SettingSliderRow(
-                            title = "Edge-gated sharpen strength",
-                            valueText = String.format(Locale.US, "%.2f (calibrated 0.45)", settings.sharpenStrength),
-                            value = settings.sharpenStrength,
-                            range = 0.10f..1.00f,
-                            onValueChange = { v -> viewModel.updateSettings { it.copy(sharpenStrength = v) } },
-                            tag = "slider_sharpen"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = "Starlight / Tensei colour profile",
-                            subtitle = "Balanced film colour matrix with halo-free edge unsharp",
-                            checked = settings.starlightColorProfile,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(starlightColorProfile = v) } },
-                            tag = "switch_color_profile"
-                        )
-                        SettingsDivider()
-                        SettingValueRow(
-                            title = stringResource(R.string.setting_photo_range_title),
-                            value = if (settings.potatoMode) "Potato — 2x, 16 MP, JPEG 95" else settings.photoQuality.label,
-                            onClick = { activeDialog = ActiveSettingsDialog.PHOTO_QUALITY },
-                            tag = "row_photo_quality"
-                        )
-                        SettingsDivider()
-                        SettingValueRow(
-                            title = stringResource(R.string.setting_video_tier_title),
-                            value = if (settings.potatoMode) "1080p30 (Potato cap)" else settings.videoTier.label,
-                            onClick = { activeDialog = ActiveSettingsDialog.VIDEO_TIER },
-                            tag = "row_video_tier"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = stringResource(R.string.setting_upscale_button_title),
-                            subtitle = stringResource(R.string.setting_upscale_button_desc),
-                            checked = settings.showUpscaleButton,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(showUpscaleButton = v) } },
-                            tag = "switch_upscale_button"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = stringResource(R.string.setting_hw_accel_title),
-                            subtitle = stringResource(R.string.setting_hw_accel_desc),
-                            checked = settings.hardwareAcceleration,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(hardwareAcceleration = v) } },
-                            tag = "switch_hw_accel"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = stringResource(R.string.setting_delete_original_title),
-                            subtitle = stringResource(R.string.setting_delete_original_desc),
-                            checked = settings.deleteOriginalAfterUpscale,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(deleteOriginalAfterUpscale = v) } },
-                            tag = "switch_delete_original"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = stringResource(R.string.setting_potato_title),
-                            subtitle = stringResource(R.string.setting_potato_desc),
-                            checked = settings.potatoMode,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(potatoMode = v) } },
-                            tag = "switch_potato_mode"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = stringResource(R.string.setting_smart_naming_title),
-                            subtitle = stringResource(R.string.setting_smart_naming_desc),
-                            checked = settings.smartAutoNaming,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(smartAutoNaming = v) } },
-                            tag = "switch_smart_naming"
-                        )
-                    }
-                }
-
-                // SECTION 2: COLOROS 17 LIQUID SOFT GLASS
-                item {
-                    GlassSettingsCard(
-                        title = "COLOROS 17 LIQUID SOFT GLASS",
-                        icon = Icons.Rounded.Tune,
-                        glassEnabled = settings.glassUi,
-                        glassIntensity = settings.glassIntensity
-                    ) {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.setting_glass_ui_title),
-                            subtitle = stringResource(R.string.setting_glass_ui_desc),
-                            checked = settings.glassUi,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(glassUi = v) } },
-                            tag = "switch_glass_ui"
-                        )
-                        SettingsDivider()
-                        SettingSliderRow(
-                            title = "Liquid Glass intensity",
-                            valueText = "${(settings.glassIntensity * 100).toInt()}% acrylic depth",
-                            value = settings.glassIntensity,
-                            range = 0.35f..1.25f,
-                            onValueChange = { v -> viewModel.updateSettings { it.copy(glassIntensity = v) } },
-                            tag = "slider_glass_intensity"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = "Luminous Counter Glow",
-                            subtitle = "Touch-reactive soft light dispersion on camera controls",
-                            checked = settings.luminousCounterGlow,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(luminousCounterGlow = v) } },
-                            tag = "switch_counter_glow"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = "Fluid Spring Motion",
-                            subtitle = "Elastic ColorOS 17 compression & bounce physics",
-                            checked = settings.fluidSpringMotion,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(fluidSpringMotion = v) } },
-                            tag = "switch_spring_motion"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = stringResource(R.string.setting_overlay_title),
-                            subtitle = stringResource(R.string.setting_overlay_desc),
-                            checked = settings.cpuGpuOverlay,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(cpuGpuOverlay = v) } },
-                            tag = "switch_overlay"
-                        )
-                    }
-                }
-
-                // SECTION 3: LIVE STREAM & ASSIST CAM REMOTE CONTROL
-                item {
-                    GlassSettingsCard(
-                        title = "LIVE STREAM · ASSIST CAM SERVER",
-                        icon = Icons.Rounded.Sensors,
-                        glassEnabled = settings.glassUi,
-                        glassIntensity = settings.glassIntensity
-                    ) {
-                        SettingValueRow(
-                            title = "Stream transport",
-                            value = settings.streamTransport.label,
-                            onClick = { activeDialog = ActiveSettingsDialog.STREAM_TRANSPORT },
-                            tag = "row_stream_transport"
-                        )
-                        SettingsDivider()
-                        SettingValueRow(
-                            title = "Local LAN & Online server setup",
-                            value = "http://${LiveStreamEngine.localIp()}:${settings.livePort}/ · ${
-                                if (settings.liveAuthEnabled) "Login ON" else "No Password"
-                            }${if (settings.onlineServerUrl.isNotBlank()) " · Online Configured" else ""}",
-                            onClick = { activeDialog = ActiveSettingsDialog.LIVE_NETWORK_CONFIG },
-                            tag = "row_live_network_config"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = "Security layer (Require Login)",
-                            subtitle = "Optional HTTP Basic Auth username/password; turn off for open LAN",
-                            checked = settings.liveAuthEnabled,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(liveAuthEnabled = v) } },
-                            tag = "switch_live_auth"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = "Assist Cam Remote Control API",
-                            subtitle = "Remote shutter, zoom (0.6x–30x), lens switch, flash, EV & SR via HTTP",
-                            checked = settings.remoteControlEnabled,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(remoteControlEnabled = v) } },
-                            tag = "switch_remote_api"
-                        )
-                        SettingsDivider()
-                        SettingValueRow(
-                            title = "Stream quality",
-                            value = settings.streamQuality.label,
-                            onClick = { activeDialog = ActiveSettingsDialog.STREAM_QUALITY },
-                            tag = "row_stream_quality"
-                        )
-                        SettingsDivider()
-                        SettingValueRow(
-                            title = "Target stream frame rate",
-                            value = "${settings.streamFps} FPS",
-                            onClick = { activeDialog = ActiveSettingsDialog.STREAM_FPS },
-                            tag = "row_stream_fps"
-                        )
-                    }
-                }
-
-                // SECTION 4: MIUI 6.1 COLOROS 17 (SWEET / SWEETIN) PORT & DIAGNOSTICS
-                item {
-                    GlassSettingsCard(
-                        title = "MIUI 6.1 PORT · SWEET / SWEETIN",
-                        icon = Icons.Rounded.BugReport,
-                        glassEnabled = settings.glassUi,
-                        glassIntensity = settings.glassIntensity
-                    ) {
-                        SettingValueRow(
-                            title = "Device sensor profile",
-                            value = settings.deviceProfile.label,
-                            onClick = { activeDialog = ActiveSettingsDialog.DEVICE_PROFILE },
-                            tag = "row_device_profile"
-                        )
-                        SettingsDivider()
-                        SettingValueRow(
-                            title = "Default Leica colour look",
-                            value = settings.leicaStyle.label,
-                            onClick = { activeDialog = ActiveSettingsDialog.LEICA_STYLE },
-                            tag = "row_leica_style"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = "Leica null-session preview guard",
-                            subtitle = "Prevents white preview when vendor libmialgoengine.so is unmounted",
-                            checked = settings.leicaNullSessionGuard,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(leicaNullSessionGuard = v) } },
-                            tag = "switch_leica_guard"
-                        )
-                        SettingsDivider()
-                        SettingValueRow(
-                            title = stringResource(R.string.setting_stab_title),
-                            value = settings.videoStabilization.label,
-                            onClick = { activeDialog = ActiveSettingsDialog.STABILIZATION },
-                            tag = "row_stabilization"
-                        )
-                        SettingsDivider()
-                        SettingValueRow(
-                            title = "Video 1x FOV alignment",
-                            value = settings.videoFovAlignment.label,
-                            onClick = { activeDialog = ActiveSettingsDialog.VIDEO_FOV },
-                            tag = "row_video_fov"
-                        )
-                        SettingsDivider()
-                        SettingSwitchRow(
-                            title = "MiuiCameraDebug diagnostic logger",
-                            subtitle = "Structured session, containsTarget, and engine logs",
-                            checked = settings.debugLoggingEnabled,
-                            onCheckedChange = { v -> viewModel.updateSettings { it.copy(debugLoggingEnabled = v) } },
-                            tag = "switch_debug_logs"
-                        )
-                    }
-                }
-
-                // HARDWARE PROBE + SELF-TEST + CREDITS
-                item {
-                    HardwareProbeCard(
-                        report = state.hardwareReport,
-                        glassEnabled = settings.glassUi,
-                        glassIntensity = settings.glassIntensity,
-                        onRefresh = viewModel::refreshHardwareProbe,
-                        onRunSelfTest = {
-                            viewModel.runDiagnosticSelfTest()
-                            activeDialog = ActiveSettingsDialog.LOGS
-                        }
-                    )
-                }
-
-                item {
-                    Text(
-                        text = "Credits: Starlight · MIUI Camera 6.1 ColorOS 17 (sweet / sweetin)",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.5.sp,
-                        color = StarlightColors.TextSecondary,
+                tabs.forEachIndexed { idx, tab ->
+                    val active = idx == selectedTab
+                    Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp)
-                            .testTag("settings_credits_footer")
-                    )
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (active) palette.accent else palette.surfaceCard)
+                            .border(
+                                1.dp,
+                                if (active) palette.accent else palette.borderSpecular,
+                                RoundedCornerShape(999.dp)
+                            )
+                            .clickable { selectedTab = idx }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .testTag("settings_tab_$idx"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = tab.title,
+                            tint = if (active) Color.White else palette.textSecondary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = tab.title,
+                            color = if (active) Color.White else palette.textPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                when (selectedTab) {
+                    0 -> {
+                        item {
+                            ThemesAndAudioTab(
+                                settings = settings,
+                                viewModel = viewModel,
+                                onImportCustomSound = { customSoundLauncher.launch(arrayOf("audio/*")) }
+                            )
+                        }
+                    }
+                    1 -> {
+                        item {
+                            PhotoAndLooksTab(
+                                settings = settings,
+                                viewModel = viewModel,
+                                onImportCustomLut = { customLutLauncher.launch(arrayOf("*/*")) }
+                            )
+                        }
+                    }
+                    2 -> {
+                        item {
+                            VideoAndProTab(
+                                settings = settings,
+                                viewModel = viewModel
+                            )
+                        }
+                    }
+                    3 -> {
+                        item {
+                            AiAndModelsTab(
+                                uiState = uiState,
+                                viewModel = viewModel
+                            )
+                        }
+                    }
+                    4 -> {
+                        item {
+                            LiveStreamApiTab(
+                                uiState = uiState,
+                                viewModel = viewModel
+                            )
+                        }
+                    }
+                    5 -> {
+                        item {
+                            TelemetryAndDebugTab(
+                                uiState = uiState,
+                                viewModel = viewModel
+                            )
+                        }
+                    }
+                }
+                item { Spacer(Modifier.height(24.dp)) }
             }
         }
-    }
-
-    // DIALOGS
-    when (activeDialog) {
-        ActiveSettingsDialog.VIDEO_TIER -> OptionPickerDialog(
-            title = stringResource(R.string.setting_video_tier_title),
-            options = VideoUpscaleTier.entries.map { it to it.label },
-            selected = settings.videoTier,
-            onSelect = {
-                viewModel.setVideoTier(it)
-                activeDialog = ActiveSettingsDialog.NONE
-            },
-            onDismiss = { activeDialog = ActiveSettingsDialog.NONE }
-        )
-
-        ActiveSettingsDialog.PHOTO_QUALITY -> OptionPickerDialog(
-            title = stringResource(R.string.setting_photo_range_title),
-            options = PhotoQualityPreset.entries.map { it to it.label },
-            selected = settings.photoQuality,
-            onSelect = {
-                viewModel.setPhotoQuality(it)
-                activeDialog = ActiveSettingsDialog.NONE
-            },
-            onDismiss = { activeDialog = ActiveSettingsDialog.NONE }
-        )
-
-        ActiveSettingsDialog.SCALE_FACTOR -> OptionPickerDialog(
-            title = stringResource(R.string.setting_scale_factor_title),
-            options = listOf(
-                2 to "2x — Balanced detail & speed (24 MP)",
-                3 to "3x — High detail multi-step",
-                4 to "4x — Maximum up to 40 MP"
-            ),
-            selected = settings.upscaleScale,
-            onSelect = {
-                viewModel.setUpscaleScale(it)
-                activeDialog = ActiveSettingsDialog.NONE
-            },
-            onDismiss = { activeDialog = ActiveSettingsDialog.NONE }
-        )
-
-        ActiveSettingsDialog.STABILIZATION -> OptionPickerDialog(
-            title = stringResource(R.string.setting_stab_title),
-            options = VideoStabilizationMode.entries.map { it to it.label },
-            selected = settings.videoStabilization,
-            onSelect = {
-                viewModel.setStabilization(it)
-                activeDialog = ActiveSettingsDialog.NONE
-            },
-            onDismiss = { activeDialog = ActiveSettingsDialog.NONE }
-        )
-
-        ActiveSettingsDialog.STREAM_TRANSPORT -> OptionPickerDialog(
-            title = "Live Stream Transport",
-            options = StreamTransportMode.entries.map { it to it.label },
-            selected = settings.streamTransport,
-            onSelect = {
-                viewModel.setStreamTransport(it)
-                activeDialog = ActiveSettingsDialog.NONE
-            },
-            onDismiss = { activeDialog = ActiveSettingsDialog.NONE }
-        )
-
-        ActiveSettingsDialog.STREAM_QUALITY -> OptionPickerDialog(
-            title = "Stream Quality Preset",
-            options = StreamQualityPreset.entries.map { it to it.label },
-            selected = settings.streamQuality,
-            onSelect = {
-                viewModel.setStreamQuality(it)
-                activeDialog = ActiveSettingsDialog.NONE
-            },
-            onDismiss = { activeDialog = ActiveSettingsDialog.NONE }
-        )
-
-        ActiveSettingsDialog.STREAM_FPS -> OptionPickerDialog(
-            title = "Target Stream FPS",
-            options = listOf(15 to "15 FPS — Low bandwidth", 24 to "24 FPS — Cinema smooth", 30 to "30 FPS — High fluidity"),
-            selected = settings.streamFps,
-            onSelect = {
-                viewModel.updateSettings { s -> s.copy(streamFps = it) }
-                activeDialog = ActiveSettingsDialog.NONE
-            },
-            onDismiss = { activeDialog = ActiveSettingsDialog.NONE }
-        )
-
-        ActiveSettingsDialog.DEVICE_PROFILE -> OptionPickerDialog(
-            title = "Device Sensor Profile",
-            options = DeviceSensorProfile.entries.map { it to it.label },
-            selected = settings.deviceProfile,
-            onSelect = {
-                viewModel.setDeviceProfile(it)
-                activeDialog = ActiveSettingsDialog.NONE
-            },
-            onDismiss = { activeDialog = ActiveSettingsDialog.NONE }
-        )
-
-        ActiveSettingsDialog.LEICA_STYLE -> OptionPickerDialog(
-            title = "Leica Colour Look",
-            options = LeicaStyle.entries.map { it to it.label },
-            selected = settings.leicaStyle,
-            onSelect = {
-                viewModel.updateSettings { s -> s.copy(leicaStyle = it) }
-                activeDialog = ActiveSettingsDialog.NONE
-            },
-            onDismiss = { activeDialog = ActiveSettingsDialog.NONE }
-        )
-
-        ActiveSettingsDialog.VIDEO_FOV -> OptionPickerDialog(
-            title = "Video 1x FOV Alignment",
-            options = VideoFovAlignment.entries.map { it to it.label },
-            selected = settings.videoFovAlignment,
-            onSelect = {
-                viewModel.setVideoFovAlignment(it)
-                activeDialog = ActiveSettingsDialog.NONE
-            },
-            onDismiss = { activeDialog = ActiveSettingsDialog.NONE }
-        )
-
-        ActiveSettingsDialog.LIVE_NETWORK_CONFIG -> LiveNetworkConfigDialog(
-            initialPort = settings.livePort,
-            initialUser = settings.liveUsername,
-            initialPass = settings.livePassword,
-            initialOnlineUrl = settings.onlineServerUrl,
-            initialOnlineKey = settings.onlineStreamKey,
-            onSave = { port, user, pass, url, key ->
-                viewModel.updateSettings {
-                    it.copy(
-                        livePort = port.coerceIn(1024, 65535),
-                        liveUsername = user.trim(),
-                        livePassword = pass,
-                        onlineServerUrl = url.trim(),
-                        onlineStreamKey = key.trim()
-                    )
-                }
-                activeDialog = ActiveSettingsDialog.NONE
-            },
-            onDismiss = { activeDialog = ActiveSettingsDialog.NONE }
-        )
-
-        ActiveSettingsDialog.LOGS -> AlertDialog(
-            onDismissRequest = { activeDialog = ActiveSettingsDialog.NONE },
-            containerColor = StarlightColors.ElevatedSurface,
-            title = {
-                Text(
-                    text = "MiuiCameraDebug · starlight.log",
-                    fontFamily = JetBrainsMonoFamily,
-                    fontSize = 14.sp,
-                    color = StarlightColors.LuminousCyan
-                )
-            },
-            text = {
-                val text = if (state.recentLogs.isEmpty()) {
-                    "No diagnostic entries yet. Run Self-Test or capture media to record telemetry."
-                } else {
-                    state.recentLogs.takeLast(24).joinToString("\n")
-                }
-                Text(
-                    text = text,
-                    fontFamily = JetBrainsMonoFamily,
-                    fontSize = 10.sp,
-                    lineHeight = 14.sp,
-                    color = StarlightColors.TextSecondary
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { activeDialog = ActiveSettingsDialog.NONE }) {
-                    Text("Close", color = StarlightColors.LuminousCyan)
-                }
-            }
-        )
-
-        ActiveSettingsDialog.NONE -> Unit
     }
 }
 
 @Composable
-private fun GlassSettingsCard(
-    title: String,
-    icon: ImageVector,
-    glassEnabled: Boolean,
-    glassIntensity: Float,
-    content: @Composable () -> Unit
+private fun ThemesAndAudioTab(
+    settings: StarlightSettings,
+    viewModel: StarlightViewModel,
+    onImportCustomSound: () -> Unit
 ) {
+    val palette = LocalStarlightPalette.current
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsCard("5 Native Camera UI Themes") {
+            CameraThemeStyle.entries.forEach { theme ->
+                val selected = settings.themeStyle == theme
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (selected) palette.accent.copy(alpha = 0.18f) else palette.canvasBackground.copy(alpha = 0.5f))
+                        .border(
+                            1.dp,
+                            if (selected) palette.accent else palette.borderSpecular,
+                            RoundedCornerShape(14.dp)
+                        )
+                        .clickable { viewModel.setThemeStyle(theme) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .testTag("theme_option_${theme.key}"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(theme.label, color = palette.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(theme.subtitle, color = palette.textSecondary, fontSize = 11.sp)
+                    }
+                    if (selected) {
+                        Icon(Icons.Filled.Check, contentDescription = "Selected", tint = palette.accent, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
+
+        SettingsCard("Accent Color & Liquid Glass Engine") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AccentStyle.entries.forEach { accent ->
+                    val swatch = when (accent) {
+                        AccentStyle.LEICA_RED -> Color(0xFFE2231A)
+                        AccentStyle.LEICA_GOLD -> Color(0xFFF5C36C)
+                        AccentStyle.HASSELBLAD_ORANGE -> Color(0xFFFF6A00)
+                        AccentStyle.HYPER_CYAN -> Color(0xFF38BDF8)
+                    }
+                    val active = settings.accentStyle == accent
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (active) swatch.copy(alpha = 0.2f) else palette.canvasBackground.copy(alpha = 0.45f))
+                            .border(1.dp, if (active) swatch else palette.borderSpecular, RoundedCornerShape(12.dp))
+                            .clickable { viewModel.setAccentStyle(accent) }
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(swatch)
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = accent.name.substringBefore('_'),
+                            color = palette.textPrimary,
+                            fontSize = 10.sp,
+                            fontFamily = JetBrainsMonoFontFamily
+                        )
+                    }
+                }
+            }
+
+            SettingsSwitchRow(
+                title = "ColorOS 17 Liquid Glass Backdrop",
+                subtitle = "Real-time refractive glass blur & specular edges",
+                checked = settings.glassUi,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(glassUi = v) } }
+            )
+            SettingsSliderRow(
+                title = "Liquid Glass Refraction Intensity",
+                valueLabel = "${(settings.glassIntensity * 100).toInt()}%",
+                value = settings.glassIntensity,
+                range = 0.35f..1.25f,
+                onValueChange = { v -> viewModel.updateSettings { it.copy(glassIntensity = v) } }
+            )
+            SettingsChipGroup(
+                title = "Shutter Button Style",
+                options = ShutterStyle.entries,
+                selected = settings.shutterStyle,
+                labelOf = { it.label },
+                onSelect = { style -> viewModel.updateSettings { it.copy(shutterStyle = style) } }
+            )
+        }
+
+        SettingsCard("5 Selectable Launcher Icons") {
+            SettingsChipGroup(
+                title = "Active Home Screen Icon",
+                options = AppIconOption.entries,
+                selected = settings.appIcon,
+                labelOf = { it.label },
+                onSelect = { opt -> viewModel.selectAppIcon(opt) }
+            )
+        }
+
+        SettingsCard("Startup Intro, Pure Haptics & Shutter Audio") {
+            SettingsSwitchRow(
+                title = "Cinematic Aperture Startup Intro",
+                subtitle = "8-blade iris reveal + chime + haptic pulse on launch",
+                checked = settings.startupIntroEnabled,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(startupIntroEnabled = v) } }
+            )
+            SettingsSwitchRow(
+                title = "Pure Tactile Haptics",
+                subtitle = "Distinct shutter click, zoom wheel notches, and AI lock ticks",
+                checked = settings.pureHapticsEnabled,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(pureHapticsEnabled = v) } }
+            )
+            SettingsSwitchRow(
+                title = "UI Interaction Sounds",
+                subtitle = "Precision dial & mode switch acoustics",
+                checked = settings.uiSoundsEnabled,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(uiSoundsEnabled = v) } }
+            )
+            SettingsChipGroup(
+                title = "Shutter Sound Pack (Including Starlight Anime Voice)",
+                options = ShutterSoundPack.entries,
+                selected = settings.shutterSoundPack,
+                labelOf = { it.label },
+                onSelect = { pack ->
+                    viewModel.updateSettings { it.copy(shutterSoundPack = pack) }
+                    viewModel.soundHaptics.playShutter(pack, settings.customSoundUri, settings.pureHapticsEnabled)
+                }
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(palette.accent.copy(alpha = 0.16f))
+                    .border(1.dp, palette.accent.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                    .clickable(onClick = onImportCustomSound)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Filled.AudioFile, contentDescription = "Import audio", tint = palette.accent, modifier = Modifier.size(18.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Import Custom Shutter / Voice Audio (.ogg / .mp3 / .wav)", color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = settings.customSoundUri.ifBlank { "Uses SAF zero-permission document picker" },
+                        color = palette.textSecondary,
+                        fontSize = 10.sp,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoAndLooksTab(
+    settings: StarlightSettings,
+    viewModel: StarlightViewModel,
+    onImportCustomLut: () -> Unit
+) {
+    val palette = LocalStarlightPalette.current
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsCard("Brand Color Science, 3D LUTs & Shaders") {
+            SettingsChipGroup(
+                title = "Active Color Science Look",
+                options = ColorScienceLook.entries,
+                selected = settings.colorLook,
+                labelOf = { "${it.shortLabel} · ${it.label}" },
+                onSelect = { viewModel.setLook(it) }
+            )
+            SettingsSliderRow(
+                title = "LUT Grade Intensity",
+                valueLabel = "${(settings.lutIntensity * 100).toInt()}%",
+                value = settings.lutIntensity,
+                range = 0f..1f,
+                onValueChange = { v -> viewModel.updateSettings { it.copy(lutIntensity = v) } }
+            )
+            SettingsChipGroup(
+                title = "Artistic GLES3 Shader",
+                options = ArtisticShaderEffect.entries,
+                selected = settings.artisticShader,
+                labelOf = { it.label },
+                onSelect = { viewModel.setArtisticShader(it) }
+            )
+            SettingsSliderRow(
+                title = "Edge-Preserving AI Beauty",
+                valueLabel = "${(settings.beautyStrength * 100).toInt()}%",
+                value = settings.beautyStrength,
+                range = 0f..1f,
+                onValueChange = { v -> viewModel.updateSettings { it.copy(beautyStrength = v) } }
+            )
+            SettingsSliderRow(
+                title = "Leica Optical Vignette",
+                valueLabel = "${(settings.vignetteStrength * 100).toInt()}%",
+                value = settings.vignetteStrength,
+                range = 0f..1f,
+                onValueChange = { v -> viewModel.updateSettings { it.copy(vignetteStrength = v) } }
+            )
+            SettingsActionButton(
+                label = "Import Custom .CUBE / PNG 3D LUT",
+                onClick = onImportCustomLut
+            )
+        }
+
+        SettingsCard("EXIF Watermark Studio") {
+            SettingsChipGroup(
+                title = "Watermark Template",
+                options = WatermarkTemplate.entries,
+                selected = settings.watermarkTemplate,
+                labelOf = { it.label },
+                onSelect = { viewModel.setWatermark(it) }
+            )
+            OutlinedTextField(
+                value = settings.customWatermarkText,
+                onValueChange = { txt -> viewModel.updateSettings { it.copy(customWatermarkText = txt) } },
+                label = { Text("Custom Watermark Signature") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = palette.accent,
+                    unfocusedBorderColor = palette.borderSpecular,
+                    focusedTextColor = palette.textPrimary,
+                    unfocusedTextColor = palette.textPrimary
+                )
+            )
+            SettingsSwitchRow(
+                title = "Stamp Live EXIF (mm · f/ · Shutter · ISO)",
+                subtitle = "Embeds focal length, aperture, exposure, and timestamp",
+                checked = settings.watermarkShowExif,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(watermarkShowExif = v) } }
+            )
+        }
+
+        SettingsCard("StarUpscale GPU Super-Resolution & Naming") {
+            SettingsSwitchRow(
+                title = "Smart AI Auto-Naming",
+                subtitle = "Labels files with ML Kit scene tag (e.g. Photo_Sunset_Starlight.jpg)",
+                checked = settings.smartAutoNaming,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(smartAutoNaming = v) } }
+            )
+            SettingsSwitchRow(
+                title = "Auto-Upscale Photos After Capture",
+                subtitle = "Runs tiled Adreno GPU Lanczos3 + LiteRT SR in background",
+                checked = settings.autoUpscalePhoto,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(autoUpscalePhoto = v) } }
+            )
+            SettingsChipGroup(
+                title = "StarUpscale Quality Preset",
+                options = PhotoQualityPreset.entries,
+                selected = settings.photoQuality,
+                labelOf = { it.label },
+                onSelect = { p -> viewModel.updateSettings { it.copy(photoQuality = p) } }
+            )
+            SettingsSliderRow(
+                title = "Upscale Multiplier",
+                valueLabel = "${settings.upscaleScale}x",
+                value = settings.upscaleScale.toFloat(),
+                range = 2f..4f,
+                steps = 1,
+                onValueChange = { v -> viewModel.updateSettings { it.copy(upscaleScale = v.toInt().coerceIn(2, 4)) } }
+            )
+            SettingsSliderRow(
+                title = "Detail Sharpening Strength",
+                valueLabel = "${(settings.sharpenStrength * 100).toInt()}%",
+                value = settings.sharpenStrength,
+                range = 0.1f..1f,
+                onValueChange = { v -> viewModel.updateSettings { it.copy(sharpenStrength = v) } }
+            )
+            SettingsSwitchRow(
+                title = "Potato Mode (Low-RAM / Cool Running)",
+                subtitle = "Caps scale at 2x and disables auto video SR / frame interpolation",
+                checked = settings.potatoMode,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(potatoMode = v) } }
+            )
+            SettingsSwitchRow(
+                title = "Delete Original After StarUpscale",
+                subtitle = "Keep only the super-resolved output to save storage",
+                checked = settings.deleteOriginalAfterUpscale,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(deleteOriginalAfterUpscale = v) } }
+            )
+        }
+
+        SettingsCard("Sensor Profile, Zoom & Metadata") {
+            SettingsChipGroup(
+                title = "sweet / sweetin High-Res Sensor Profile",
+                options = DeviceSensorProfile.entries,
+                selected = settings.deviceProfile,
+                labelOf = { it.label },
+                onSelect = { p -> viewModel.updateSettings { it.copy(deviceProfile = p) } }
+            )
+            SettingsSliderRow(
+                title = "Max Electronic Zoom Cap",
+                valueLabel = "${settings.maxElectronicZoom.toInt()}x",
+                value = settings.maxElectronicZoom,
+                range = 10f..30f,
+                steps = 3,
+                onValueChange = { v -> viewModel.updateSettings { it.copy(maxElectronicZoom = v) } }
+            )
+            SettingsSwitchRow(
+                title = "Full Rich EXIF + Sensor Metadata",
+                subtitle = "Writes pitch, heading, lux, look, and lens tags into JPEG",
+                checked = settings.fullMetadataExif,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(fullMetadataExif = v) } }
+            )
+            SettingsSwitchRow(
+                title = "Motion Photo Burst Capture",
+                subtitle = "Saves pre/post frame reel with selected style",
+                checked = settings.motionPhotoEnabled,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(motionPhotoEnabled = v) } }
+            )
+            if (settings.motionPhotoEnabled) {
+                SettingsChipGroup(
+                    title = "Motion Photo Style",
+                    options = MotionPhotoStyle.entries,
+                    selected = settings.motionPhotoStyle,
+                    labelOf = { it.label },
+                    onSelect = { m -> viewModel.updateSettings { it.copy(motionPhotoStyle = m) } }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoAndProTab(
+    settings: StarlightSettings,
+    viewModel: StarlightViewModel
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsCard("Video Resolution, High-Speed & Stabilization") {
+            SettingsChipGroup(
+                title = "Capture Resolution & FPS",
+                options = VideoResolutionProfile.entries,
+                selected = settings.videoResolution,
+                labelOf = { it.label },
+                onSelect = { res -> viewModel.updateSettings { it.copy(videoResolution = res) } }
+            )
+            SettingsChipGroup(
+                title = "Electronic Stabilization",
+                options = VideoStabilizationMode.entries,
+                selected = settings.videoStabilization,
+                labelOf = { it.label },
+                onSelect = { stab -> viewModel.updateSettings { it.copy(videoStabilization = stab) } }
+            )
+            SettingsChipGroup(
+                title = "Video FOV Alignment",
+                options = VideoFovAlignment.entries,
+                selected = settings.videoFovAlignment,
+                labelOf = { it.label },
+                onSelect = { fov -> viewModel.updateSettings { it.copy(videoFovAlignment = fov) } }
+            )
+            SettingsChipGroup(
+                title = "Video StarUpscale Target Tier",
+                options = VideoUpscaleTier.entries,
+                selected = settings.videoTier,
+                labelOf = { it.label },
+                onSelect = { tier -> viewModel.updateSettings { it.copy(videoTier = tier) } }
+            )
+            SettingsSwitchRow(
+                title = "Auto 4K Video StarUpscale",
+                subtitle = "Runs BT.709 GPU Video SR after recording stops",
+                checked = settings.autoUpscaleVideo,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(autoUpscaleVideo = v) } }
+            )
+            SettingsSwitchRow(
+                title = "Local GPU Optical-Flow 60fps Frame Interpolation",
+                subtitle = "Synthesizes real motion-compensated mid-frames on device (Adreno GPU)",
+                checked = settings.gpuFrameInterpolation,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(gpuFrameInterpolation = v) } }
+            )
+        }
+
+        SettingsCard("Pro Audio & Studio Scopes") {
+            SettingsChipGroup(
+                title = "Microphone Source",
+                options = MicInputSource.entries,
+                selected = settings.micInputSource,
+                labelOf = { it.label },
+                onSelect = { mic -> viewModel.updateSettings { it.copy(micInputSource = mic) } }
+            )
+            SettingsSwitchRow(
+                title = "AI Voice Isolation & Noise Cancellation",
+                subtitle = "Filters wind and background hum during video recording",
+                checked = settings.aiMicNoiseCancel,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(aiMicNoiseCancel = v) } }
+            )
+            SettingsSwitchRow(
+                title = "Live Stereo dB VU Meter",
+                subtitle = "Real-time audio level meter on viewfinder",
+                checked = settings.showAudioVuMeter,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(showAudioVuMeter = v) } }
+            )
+            SettingsSwitchRow(
+                title = "Rule-of-Thirds Optical Grid",
+                subtitle = "Subtle viewfinder framing guide",
+                checked = settings.showGrid,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(showGrid = v) } }
+            )
+            SettingsSwitchRow(
+                title = "3-Axis Gyro Spirit Level",
+                subtitle = "Precision roll horizon lock indicator",
+                checked = settings.showSpiritLevel,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(showSpiritLevel = v) } }
+            )
+            SettingsSwitchRow(
+                title = "Live RGB Luminance Histogram",
+                subtitle = "Real-time exposure distribution curve",
+                checked = settings.showLiveHistogram,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(showLiveHistogram = v) } }
+            )
+            SettingsSwitchRow(
+                title = "Chroma Vectorscope",
+                subtitle = "Real-time Cb/Cr color saturation scope",
+                checked = settings.showVectorscope,
+                onCheckedChange = { v -> viewModel.updateSettings { it.copy(showVectorscope = v) } }
+            )
+            SettingsSwitchRow(
+                title = "Manual Focus Peaking & Highlight Zebras",
+                subtitle = "Highlights sharp focus edges and >95% clipped highlights",
+                checked = settings.focusPeakingEnabled || settings.zebraStripesEnabled,
+                onCheckedChange = { v ->
+                    viewModel.updateSettings { it.copy(focusPeakingEnabled = v, zebraStripesEnabled = v) }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SettingsCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val palette = LocalStarlightPalette.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidGlassSurface(
-                enabled = glassEnabled,
-                intensity = glassIntensity,
-                shape = RoundedCornerShape(24.dp)
-            )
-            .padding(vertical = 8.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(palette.surfaceCard)
+            .border(1.dp, palette.borderSpecular, RoundedCornerShape(18.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = StarlightColors.LuminousCyan,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = title,
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.2.sp,
-                color = StarlightColors.LuminousCyan
-            )
-        }
+        Text(
+            text = title.uppercase(Locale.US),
+            color = palette.accent,
+            fontFamily = JetBrainsMonoFontFamily,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp
+        )
         content()
     }
 }
 
 @Composable
-private fun SettingSwitchRow(
+internal fun SettingsSwitchRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    tag: String,
-    enabled: Boolean = true
+    onCheckedChange: (Boolean) -> Unit
 ) {
+    val palette = LocalStarlightPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(horizontal = 18.dp, vertical = 13.dp),
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 14.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (enabled) StarlightColors.TextPrimary else StarlightColors.TextSecondary
-            )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = StarlightColors.TextSecondary
-            )
+        Column(Modifier.weight(1f)) {
+            Text(title, color = palette.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(subtitle, color = palette.textSecondary, fontSize = 11.sp)
         }
+        Spacer(Modifier.width(8.dp))
         Switch(
             checked = checked,
-            enabled = enabled,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = StarlightColors.OnLuminousCyan,
-                checkedTrackColor = StarlightColors.LuminousCyan,
-                uncheckedThumbColor = Color(0xFFB5BAC6),
-                uncheckedTrackColor = Color(0xFF232B38)
-            ),
-            modifier = Modifier.testTag(tag)
+                checkedThumbColor = Color.White,
+                checkedTrackColor = palette.accent
+            )
         )
     }
 }
 
 @Composable
-private fun SettingValueRow(
+internal fun SettingsSliderRow(
     title: String,
-    value: String,
-    onClick: () -> Unit,
-    tag: String
-) {
-    Column(
-        modifier = Modifier
-            .testTag(tag)
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 13.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = StarlightColors.TextPrimary
-        )
-        Spacer(Modifier.height(3.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = StarlightColors.LuminousCyan
-        )
-    }
-}
-
-@Composable
-private fun SettingSliderRow(
-    title: String,
-    valueText: String,
+    valueLabel: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit,
-    tag: String
+    steps: Int = 0,
+    onValueChange: (Float) -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 10.dp)
-    ) {
+    val palette = LocalStarlightPalette.current
+    Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = StarlightColors.TextPrimary
-            )
-            Text(
-                text = valueText,
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 11.sp,
-                color = StarlightColors.LuminousCyan
-            )
+            Text(title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(valueLabel, color = palette.accent, fontFamily = JetBrainsMonoFontFamily, fontSize = 12.sp)
         }
         Slider(
-            value = value,
+            value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onValueChange,
             valueRange = range,
+            steps = steps,
             colors = SliderDefaults.colors(
-                thumbColor = StarlightColors.LuminousCyan,
-                activeTrackColor = StarlightColors.LuminousCyan,
-                inactiveTrackColor = Color(0xFF253244)
-            ),
-            modifier = Modifier.testTag(tag)
+                thumbColor = palette.accent,
+                activeTrackColor = palette.accent
+            )
         )
     }
 }
 
 @Composable
-private fun SettingsDivider() {
-    HorizontalDivider(
-        color = StarlightColors.DividerSubtle,
-        thickness = 0.75.dp,
-        modifier = Modifier.padding(horizontal = 18.dp)
-    )
-}
-
-@Composable
-private fun HardwareProbeCard(
-    report: StarlightEngineBridge.HardwareReport?,
-    glassEnabled: Boolean,
-    glassIntensity: Float,
-    onRefresh: () -> Unit,
-    onRunSelfTest: () -> Unit
+internal fun <T> SettingsChipGroup(
+    title: String,
+    options: List<T>,
+    selected: T,
+    labelOf: (T) -> String,
+    onSelect: (T) -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .testTag("hardware_probe_card")
-            .fillMaxWidth()
-            .liquidGlassSurface(
-                enabled = glassEnabled,
-                intensity = glassIntensity,
-                shape = RoundedCornerShape(24.dp)
-            )
-            .padding(16.dp)
-    ) {
+    val palette = LocalStarlightPalette.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, color = palette.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Memory,
-                contentDescription = null,
-                tint = StarlightColors.LuminousCyan,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "Hardware & MiuiCameraDebug Probe",
-                fontFamily = SpaceGroteskFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.5.sp,
-                color = StarlightColors.TextPrimary,
-                modifier = Modifier.weight(1f)
-            )
-            IconButton(
-                onClick = onRefresh,
-                modifier = Modifier.testTag("probe_refresh_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "Refresh hardware probe",
-                    tint = StarlightColors.LuminousCyan,
-                    modifier = Modifier.size(19.dp)
-                )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        if (report == null) {
-            Text(
-                text = "Probing MediaCodec video encoders and thermal limits...",
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 11.sp,
-                color = StarlightColors.TextSecondary
-            )
-        } else {
-            ProbeMetric("AVC Encoder", report.encoder)
-            ProbeMetric("AVC Decoder", report.decoder)
-            ProbeMetric("Max Video Edge", "${report.maxEdge}px (${if (report.hardware4k) "4K HW" else "FHD/QHD"})")
-            ProbeMetric("Tier / Memory", "Tier ${report.tier} · ${if (report.lowRam) "Low RAM" else "Standard RAM"}")
-            ProbeMetric("Local LAN IP", LiveStreamEngine.localIp())
-        }
-        Spacer(Modifier.height(10.dp))
-        Button(
-            onClick = onRunSelfTest,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = StarlightColors.LuminousCyan,
-                contentColor = StarlightColors.OnLuminousCyan
-            ),
-            modifier = Modifier.fillMaxWidth().testTag("run_selftest_button")
-        ) {
-            Text("Run MiuiCameraDebug Self-Test", fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-@Composable
-private fun ProbeMetric(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.5.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            fontFamily = JetBrainsMonoFamily,
-            fontSize = 10.5.sp,
-            color = StarlightColors.TextSecondary
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = value,
-            fontFamily = JetBrainsMonoFamily,
-            fontSize = 10.5.sp,
-            color = StarlightColors.LuminousCyan,
-            maxLines = 1
-        )
-    }
-}
-
-@Composable
-private fun LiveNetworkConfigDialog(
-    initialPort: Int,
-    initialUser: String,
-    initialPass: String,
-    initialOnlineUrl: String,
-    initialOnlineKey: String,
-    onSave: (Int, String, String, String, String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var portText by remember { mutableStateOf(initialPort.toString()) }
-    var userText by remember { mutableStateOf(initialUser) }
-    var passText by remember { mutableStateOf(initialPass) }
-    var urlText by remember { mutableStateOf(initialOnlineUrl) }
-    var keyText by remember { mutableStateOf(initialOnlineKey) }
-    var errorText by remember { mutableStateOf<String?>(null) }
-
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = StarlightColors.LuminousCyan,
-        unfocusedBorderColor = StarlightColors.GlassBorder,
-        focusedTextColor = StarlightColors.TextPrimary,
-        unfocusedTextColor = StarlightColors.TextPrimary,
-        focusedLabelColor = StarlightColors.LuminousCyan,
-        unfocusedLabelColor = StarlightColors.TextSecondary
-    )
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = StarlightColors.ElevatedSurface,
-        title = {
-            Text(
-                text = "Live Stream Network & Security",
-                fontFamily = SpaceGroteskFamily,
-                fontWeight = FontWeight.SemiBold,
-                color = StarlightColors.TextPrimary
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Local IP: ${LiveStreamEngine.localIp()}",
-                    fontFamily = JetBrainsMonoFamily,
-                    fontSize = 11.sp,
-                    color = StarlightColors.LuminousCyan
-                )
-                OutlinedTextField(
-                    value = portText,
-                    onValueChange = { portText = it.filter(Char::isDigit).take(5) },
-                    label = { Text("Local Port (1024–65535)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth().testTag("input_live_port")
-                )
-                OutlinedTextField(
-                    value = userText,
-                    onValueChange = { userText = it },
-                    label = { Text("Username (optional if login off)") },
-                    singleLine = true,
-                    colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth().testTag("input_live_user")
-                )
-                OutlinedTextField(
-                    value = passText,
-                    onValueChange = { passText = it },
-                    label = { Text("Password (optional)") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth().testTag("input_live_pass")
-                )
-                OutlinedTextField(
-                    value = urlText,
-                    onValueChange = { urlText = it },
-                    label = { Text("Online RTMP / Push URL") },
-                    placeholder = { Text("rtmp://live.server/app or https://...") },
-                    singleLine = true,
-                    colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth().testTag("input_online_url")
-                )
-                OutlinedTextField(
-                    value = keyText,
-                    onValueChange = { keyText = it },
-                    label = { Text("Online Stream Key") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth().testTag("input_online_key")
-                )
-                if (errorText != null) {
+            options.forEach { opt ->
+                val active = opt == selected
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (active) palette.accent else palette.canvasBackground.copy(alpha = 0.55f))
+                        .border(1.dp, if (active) palette.accent else palette.borderSpecular, RoundedCornerShape(10.dp))
+                        .clickable { onSelect(opt) }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
                     Text(
-                        text = errorText.orEmpty(),
-                        fontSize = 11.sp,
-                        color = StarlightColors.LeicaCrimson
+                        text = labelOf(opt),
+                        color = if (active) Color.White else palette.textPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
                     )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val p = portText.toIntOrNull()
-                    if (p == null || p !in 1024..65535) {
-                        errorText = "Port must be between 1024 and 65535"
-                        return@TextButton
-                    }
-                    onSave(p, userText, passText, urlText, keyText)
-                },
-                modifier = Modifier.testTag("save_live_config_button")
-            ) {
-                Text("Save", color = StarlightColors.LuminousCyan)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = StarlightColors.TextSecondary)
-            }
         }
-    )
+    }
 }
 
 @Composable
-private fun <T> OptionPickerDialog(
-    title: String,
-    options: List<Pair<T, String>>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    onDismiss: () -> Unit
+internal fun SettingsActionButton(
+    label: String,
+    onClick: () -> Unit,
+    accentFill: Boolean = false
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = StarlightColors.ElevatedSurface,
-        title = {
-            Text(
-                text = title,
-                fontFamily = SpaceGroteskFamily,
-                fontWeight = FontWeight.SemiBold,
-                color = StarlightColors.TextPrimary
-            )
-        },
-        text = {
-            Column {
-                options.forEach { (value, label) ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelect(value) }
-                            .padding(vertical = 8.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = value == selected,
-                            onClick = { onSelect(value) }
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = StarlightColors.TextPrimary
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = StarlightColors.LuminousCyan)
-            }
-        }
-    )
+    val palette = LocalStarlightPalette.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (accentFill) palette.accent else palette.accent.copy(alpha = 0.16f))
+            .border(1.dp, palette.accent.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 11.dp, horizontal = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
 }

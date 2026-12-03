@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/starlight_leica_lens"
+        android:drawable="@drawable/starlight_leica_icon_1796255834488"
         android:gravity="center" />
 </layer-list>
