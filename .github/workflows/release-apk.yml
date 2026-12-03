@@ -5,8 +5,12 @@ on:
     branches:
       - main
       - master
-    tags:
-      - 'v*'
+    paths:
+      - 'app/**'
+      - 'ksu-module/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
   workflow_dispatch:
     inputs:
       release_tag:

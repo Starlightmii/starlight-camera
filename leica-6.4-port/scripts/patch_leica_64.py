@@ -346,8 +346,10 @@ def patch_settings_fragment(text: str, is_video: bool):
     total = 0
     for sig in (
         r"updatePreferences\(\)V",
-        r"onResume\(\)V",
         r"onCreatePreferences\(Landroid/os/Bundle;Ljava/lang/String;\)V",
+        r"onResume\(\)V",
+        r"onStart\(\)V",
+        r"onViewCreated\(Landroid/view/View;Landroid/os/Bundle;\)V",
     ):
         pat = re.compile(
             r"(^\.method\s+[^\n]*" + sig + r"[^\n]*\n)(.*?)(^\.end method)",
@@ -370,15 +372,19 @@ def patch_settings_fragment(text: str, is_video: bool):
 def patch_camera_sound(text: str):
     """7. Hook MiuiCameraSound.playSound -> StarlightSounds.interceptMiuiSound(I)Z (Stock default)."""
     total = 0
-    snippet = (
-        f"    invoke-static {{p1}}, {SL_SOUNDS}->interceptMiuiSound(I)Z\n"
-        f"    move-result v0\n"
-        f"    if-eqz v0, :sl_snd_orig\n"
-        f"    return-void\n"
-        f"    :sl_snd_orig"
-    )
-    for sig in (r"playSound\(I\)V", r"playSound\(IF\)V", r"playSound\(IFZ\)V"):
-        text, c = inject_at_method_entry(text, sig, snippet, 1, "STARLIGHT_SOUND_HOOK")
+    for sig, tag in (
+        (r"playSound\(I\)V", "i"),
+        (r"playSound\(IF\)V", "if"),
+        (r"playSound\(IFZ\)V", "ifz"),
+    ):
+        snippet = (
+            f"    invoke-static {{p1}}, {SL_SOUNDS}->interceptMiuiSound(I)Z\n"
+            f"    move-result v0\n"
+            f"    if-eqz v0, :sl_snd_orig_{tag}\n"
+            f"    return-void\n"
+            f"    :sl_snd_orig_{tag}"
+        )
+        text, c = inject_at_method_entry(text, sig, snippet, 1, f"STARLIGHT_SOUND_HOOK_{tag.upper()}")
         total += c
     return text, total
 
@@ -487,13 +493,21 @@ def main():
         if norm.endswith("/com/android/camera/ActivityBase.smali"):
             cur, c = patch_activity_base(cur)
             stats["activity_base"] += c
-        elif norm.endswith("/com/android/camera/module/BaseModule.smali"):
+        elif norm.endswith("/com/android/camera/module/BaseModule.smali") or p.name == "BaseModule.smali":
             cur, c = patch_base_module(cur)
             stats["base_module"] += c
-        elif p.name in ("CameraCommonPreferenceFragment.smali", "CameraPreferenceFragment.smali"):
+        elif p.name in (
+            "CameraCommonPreferenceFragment.smali",
+            "CameraPreferenceFragment.smali",
+            "CameraSettingPreferenceFragment.smali",
+        ):
             cur, c = patch_settings_fragment(cur, is_video=False)
             stats["settings_general"] += c
-        elif p.name in ("CameraCamcorderPreferenceFragment.smali", "VideoPreferenceFragment.smali"):
+        elif p.name in (
+            "CameraCamcorderPreferenceFragment.smali",
+            "VideoPreferenceFragment.smali",
+            "CamcorderPreferenceFragment.smali",
+        ):
             cur, c = patch_settings_fragment(cur, is_video=True)
             stats["settings_video"] += c
         elif p.name == "MiuiCameraSound.smali" or (
@@ -506,6 +520,56 @@ def main():
             p.write_text(cur, encoding="utf-8")
             modified_files += 1
 
+    # Fallback pass if Leica v6.4 renamed ActivityBase or Settings PreferenceFragment classes
+    if stats["activity_base"] == 0 or stats["settings_general"] == 0 or stats["settings_video"] == 0:
+        for p in smali_files:
+            norm = p.as_posix()
+            if "/com/starlight/camera/" in norm:
+                continue
+            try:
+                orig = p.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            cur = orig
+
+            if stats["activity_base"] == 0 and norm.endswith("/com/android/camera/Camera.smali"):
+                cur, c = patch_activity_base(cur)
+                stats["activity_base"] += c
+
+            is_pref_frag = (
+                "PreferenceFragment" in cur
+                and (
+                    "onCreatePreferences(Landroid/os/Bundle;Ljava/lang/String;)V" in cur
+                    or "updatePreferences()V" in cur
+                )
+            )
+            if is_pref_frag:
+                if stats["settings_general"] == 0 and any(
+                    k in cur
+                    for k in (
+                        '"pref_camera_recordlocation_key"',
+                        '"pref_camera_sound_key"',
+                        '"pref_camera_watermark_key"',
+                    )
+                ):
+                    cur, c = patch_settings_fragment(cur, is_video=False)
+                    stats["settings_general"] += c
+                elif stats["settings_video"] == 0 and any(
+                    k in cur
+                    for k in (
+                        '"pref_video_encoder_key"',
+                        '"pref_video_quality_key"',
+                        '"pref_camera_video_sat_enable_key"',
+                        '"pref_video_tag_key"',
+                    )
+                ):
+                    cur, c = patch_settings_fragment(cur, is_video=True)
+                    stats["settings_video"] += c
+
+            if cur != orig:
+                p.write_text(cur, encoding="utf-8")
+                modified_files += 1
+
     print("\n=== Starlight Leica Camera v6.4 Hook Verification Report (Pure Stock UI) ===")
     for k, v in stats.items():
         status = "MATCHED" if v > 0 else "SKIPPED"
@@ -514,7 +578,7 @@ def main():
     print("===========================================================================\n")
 
     if stats["activity_base"] == 0:
-        print("WARNING: ActivityBase.smali was not hooked — check package layout in Leica v6.4!", file=sys.stderr)
+        print("WARNING: Neither ActivityBase.smali nor Camera.smali was hooked — check package layout in Leica v6.4!", file=sys.stderr)
         sys.exit(1)
 
 

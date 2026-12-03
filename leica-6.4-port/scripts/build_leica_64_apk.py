@@ -2,11 +2,10 @@
 """
 4K-Aligned APK Repackager & Signer for Starlight Leica Camera v6.4 HyperOS.
 
-Preserves original resources, assets, native .so libraries, and binary AndroidManifest.xml
-from the base Leica v6.4 APK while:
+Preserves 100% of original stock Leica v6.4 UI, resources, assets, launcher icon, native .so
+libraries, and binary AndroidManifest.xml while:
   - Replacing stock classes*.dex with apktool-rebuilt patched DEX files
   - Dynamically appending our compiled Starlight DEX to the next free classes{N+1}.dex slot
-  - Optionally injecting Precision Leica Lens adaptive launcher icons
   - Auto-bumping AndroidManifest.xml versionCode (base + 1)
   - 4K-aligning .so libraries & 4-byte-aligning resources.arsc via `zipalign -p 4`
   - Signing with `apksigner` (v1/v2/v3, min-sdk 29) & emitting `.sha256`
@@ -29,14 +28,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import axml_patch
 
 DEX_NAME_RE = re.compile(r"^classes(\d*)\.dex$")
-
-ICON_DENSITY_MAP = {
-    "mipmap-mdpi": "ic_launcher_48.png",
-    "mipmap-hdpi": "ic_launcher_72.png",
-    "mipmap-xhdpi": "ic_launcher_96.png",
-    "mipmap-xxhdpi": "ic_launcher_144.png",
-    "mipmap-xxxhdpi": "ic_launcher_192.png",
-}
 
 
 def find_build_tool(name: str) -> str:
@@ -76,24 +67,11 @@ def should_store_uncompressed(filename: str) -> bool:
     )
 
 
-def maybe_replace_icon(filename: str, icon_dir: Path):
-    if icon_dir is None or not icon_dir.is_dir():
-        return None
-    norm = filename.replace("\\", "/")
-    # Match Xiaomi camera launcher icons (ic_launcher_camera / ic_launcher)
-    base = os.path.basename(norm)
-    if not (base.startswith("ic_launcher") and base.endswith(".png")):
-        return None
-    if "foreground" in base or "fg" in base:
-        fg = icon_dir / "ic_launcher_fg_432.png"
-        if fg.is_file():
-            return fg.read_bytes()
-    for bucket, src_name in ICON_DENSITY_MAP.items():
-        if f"/{bucket}/" in f"/{norm}" or norm.startswith(f"res/{bucket}"):
-            cand = icon_dir / src_name
-            if cand.is_file():
-                return cand.read_bytes()
-    return None
+def dex_sort_key(name: str) -> int:
+    m = DEX_NAME_RE.match(name)
+    if not m:
+        return 9999
+    return 1 if m.group(1) == "" else int(m.group(1))
 
 
 def write_sha256(path: Path) -> str:
@@ -118,7 +96,6 @@ def main():
     ap.add_argument("--ks-alias", default="androiddebugkey", help="Key alias")
     ap.add_argument("--key-pass", default="", help="Key password (defaults to --ks-pass)")
     ap.add_argument("--version-code", type=int, default=0, help="Target versionCode (0 = auto base+1)")
-    ap.add_argument("--icon-dir", default="", help="Optional Precision Leica Lens icon PNG folder")
     args = ap.parse_args()
 
     base_apk = Path(args.base_apk)
@@ -126,7 +103,6 @@ def main():
     starlight_dex = Path(args.starlight_dex)
     out_apk = Path(args.out_apk)
     out_apk.parent.mkdir(parents=True, exist_ok=True)
-    icon_dir = Path(args.icon_dir) if args.icon_dir else None
 
     zipalign = find_build_tool("zipalign")
     apksigner = find_build_tool("apksigner")
@@ -183,7 +159,7 @@ def main():
                 z_out.writestr(zi, data)
 
             # Write patched stock DEX files (stored uncompressed for fast ART dex2oat/mmap on Android 17)
-            for dex_name in sorted(rebuilt_dex.keys()):
+            for dex_name in sorted(rebuilt_dex.keys(), key=dex_sort_key):
                 zi = zipfile.ZipInfo(dex_name)
                 zi.compress_type = zipfile.ZIP_STORED
                 z_out.writestr(zi, rebuilt_dex[dex_name])
@@ -224,7 +200,10 @@ def main():
             check=True,
         )
 
-        # Verify signature & alignment
+        # Verify signature & alignment and clean up .idsig sidecar
+        idsig = Path(str(out_apk) + ".idsig")
+        if idsig.is_file():
+            idsig.unlink()
         subprocess.run([apksigner, "verify", "--verbose", str(out_apk)], check=True)
         subprocess.run([zipalign, "-c", "-p", "4", str(out_apk)], check=True)
 
