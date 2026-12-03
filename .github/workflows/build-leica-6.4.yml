@@ -1,0 +1,250 @@
+name: Build & Release Starlight Leica Camera v6.4
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'leica-6.4-port/**'
+      - '.github/workflows/build-leica-6.4.yml'
+  tags:
+    - 'leica-6.4*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'GitHub Release tag to create/update'
+        required: false
+        default: 'leica-6.4-starlight'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-leica-6.4-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-leica-64:
+    runs-on: ubuntu-latest
+    env:
+      APKTOOL_VERSION: '3.0.3'
+      BASE_APK: 'leica-6.4-port/LeicaCamera_v6.4_HyperOS.apk'
+      OUT_APK: 'dist/LeicaCamera-6.4-Starlight-signed.apk'
+      OUT_KSU: 'dist/Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip'
+
+    steps:
+      - name: Checkout repository (with Git LFS)
+        uses: actions/checkout@v5
+        with:
+          lfs: true
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Verify or fetch Leica v6.4 base APK from Git LFS
+        run: |
+          set -euo pipefail
+          MIN_BYTES=100000000
+          CUR_SIZE=0
+          if [ -f "$BASE_APK" ]; then
+            CUR_SIZE=$(stat -c%s "$BASE_APK")
+          fi
+          echo "Base APK size after checkout: ${CUR_SIZE} bytes"
+          if [ "$CUR_SIZE" -lt "$MIN_BYTES" ]; then
+            echo "Base APK looks like an LFS pointer; pulling via git-lfs and media.githubusercontent.com fallback..."
+            git lfs pull --include="$BASE_APK" || true
+            CUR_SIZE=$(stat -c%s "$BASE_APK" 2>/dev/null || echo 0)
+          fi
+          if [ "$CUR_SIZE" -lt "$MIN_BYTES" ]; then
+            curl -fL --retry 3 \
+              "https://media.githubusercontent.com/media/${GITHUB_REPOSITORY}/${GITHUB_SHA}/${BASE_APK}" \
+              -o "$BASE_APK" || \
+            curl -fL --retry 3 \
+              "https://media.githubusercontent.com/media/${GITHUB_REPOSITORY}/main/${BASE_APK}" \
+              -o "$BASE_APK"
+            CUR_SIZE=$(stat -c%s "$BASE_APK")
+          fi
+          echo "Verified Leica v6.4 base APK: ${CUR_SIZE} bytes"
+          if [ "$CUR_SIZE" -lt "$MIN_BYTES" ]; then
+            echo "ERROR: LeicaCamera_v6.4_HyperOS.apk is smaller than 100MB!"
+            exit 1
+          fi
+
+      - name: Locate Android SDK tools & download Apktool
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          ANDROID_JAR=$(ls -1 "$SDK"/platforms/android-*/android.jar | sort -V | tail -n 1)
+          BUILD_TOOLS=$(ls -1d "$SDK"/build-tools/* | sort -V | tail -n 1)
+          echo "ANDROID_JAR=$ANDROID_JAR" >> "$GITHUB_ENV"
+          echo "BUILD_TOOLS=$BUILD_TOOLS" >> "$GITHUB_ENV"
+          echo "$BUILD_TOOLS" >> "$GITHUB_PATH"
+          echo "Using android.jar: $ANDROID_JAR"
+          echo "Using build-tools: $BUILD_TOOLS"
+
+          mkdir -p build/tools
+          curl -fL --retry 3 \
+            "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar" \
+            -o build/tools/apktool.jar
+
+      - name: Compile Starlight v6.4 Java modules & package DEX
+        run: |
+          set -euo pipefail
+          mkdir -p build/starlight_cls build/starlight_dex
+          javac --release 11 \
+            -cp "$ANDROID_JAR" \
+            -d build/starlight_cls \
+            leica-6.4-port/files/src/com/starlight/camera/*.java
+
+          "$BUILD_TOOLS/d8" \
+            --min-api 29 \
+            --release \
+            --lib "$ANDROID_JAR" \
+            --output build/starlight_dex \
+            $(find build/starlight_cls -name '*.class')
+
+          ls -lh build/starlight_dex/classes.dex
+
+      - name: Decode Leica v6.4 DEX, apply Starlight smali patches & rebuild DEX
+        run: |
+          set -euo pipefail
+          java -Xmx4g -jar build/tools/apktool.jar d -r -f \
+            -o build/decoded \
+            "$BASE_APK"
+
+          python3 leica-6.4-port/scripts/patch_leica_64.py build/decoded
+
+          java -Xmx4g -jar build/tools/apktool.jar b -f \
+            -o build/rebuilt-dex.apk \
+            build/decoded
+
+      - name: Prepare signing keystore
+        run: |
+          set -euo pipefail
+          mkdir -p build/keys dist
+          if [ -n "${STARLIGHT_KEYSTORE_BASE64:-}" ]; then
+            echo "$STARLIGHT_KEYSTORE_BASE64" | base64 -d > build/keys/starlight.keystore
+            echo "KEYSTORE_PATH=build/keys/starlight.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_ALIAS=${STARLIGHT_KEY_ALIAS:-starlight}" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASS=${STARLIGHT_KEYSTORE_PASS:-starlight}" >> "$GITHUB_ENV"
+            echo "KEY_PASS=${STARLIGHT_KEY_PASS:-${STARLIGHT_KEYSTORE_PASS:-starlight}}" >> "$GITHUB_ENV"
+          elif [ -f "debug.keystore" ]; then
+            cp debug.keystore build/keys/starlight.keystore
+            echo "KEYSTORE_PATH=build/keys/starlight.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_ALIAS=androiddebugkey" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASS=android" >> "$GITHUB_ENV"
+            echo "KEY_PASS=android" >> "$GITHUB_ENV"
+          elif [ -f "debug.keystore.base64" ]; then
+            base64 -d debug.keystore.base64 > build/keys/starlight.keystore
+            echo "KEYSTORE_PATH=build/keys/starlight.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_ALIAS=androiddebugkey" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASS=android" >> "$GITHUB_ENV"
+            echo "KEY_PASS=android" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -v \
+              -keystore build/keys/starlight.keystore \
+              -storepass starlight64 \
+              -keypass starlight64 \
+              -alias starlight \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Starlight, OU=Leica64, O=Starlight, L=Global, S=Global, C=US"
+            echo "KEYSTORE_PATH=build/keys/starlight.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_ALIAS=starlight" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASS=starlight64" >> "$GITHUB_ENV"
+            echo "KEY_PASS=starlight64" >> "$GITHUB_ENV"
+          fi
+        env:
+          STARLIGHT_KEYSTORE_BASE64: ${{ secrets.STARLIGHT_KEYSTORE_BASE64 }}
+          STARLIGHT_KEY_ALIAS: ${{ secrets.STARLIGHT_KEY_ALIAS }}
+          STARLIGHT_KEYSTORE_PASS: ${{ secrets.STARLIGHT_KEYSTORE_PASS }}
+          STARLIGHT_KEY_PASS: ${{ secrets.STARLIGHT_KEY_PASS }}
+
+      - name: Repackage 4K-aligned signed APK & build All-in-One KernelSU ZIP
+        run: |
+          set -euo pipefail
+          python3 leica-6.4-port/scripts/build_leica_64_apk.py \
+            --base-apk "$BASE_APK" \
+            --rebuilt-dex-apk build/rebuilt-dex.apk \
+            --starlight-dex build/starlight_dex/classes.dex \
+            --out-apk "$OUT_APK" \
+            --keystore "$KEYSTORE_PATH" \
+            --ks-alias "$KEYSTORE_ALIAS" \
+            --ks-pass "$KEYSTORE_PASS" \
+            --key-pass "$KEY_PASS" \
+            --version-code 0
+
+          RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
+          MOD_VER_CODE=$((64000 + RUN_NUM))
+          python3 leica-6.4-port/scripts/build_ksu_64_module.py \
+            --apk "$OUT_APK" \
+            --out-zip "$OUT_KSU" \
+            --version "v6.4-starlight-r${RUN_NUM}" \
+            --version-code "$MOD_VER_CODE"
+
+          "$BUILD_TOOLS/zipalign" -c -p 4 "$OUT_APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$OUT_APK"
+          ls -lh dist/
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: starlight-leica-6.4-release
+          path: |
+            dist/LeicaCamera-6.4-Starlight-signed.apk
+            dist/LeicaCamera-6.4-Starlight-signed.apk.sha256
+            dist/Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip
+            dist/Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip.sha256
+          retention-days: 30
+
+      - name: Publish GitHub Release (All-in-One KSU ZIP + Signed APK)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            TAG="${{ inputs.release_tag || 'leica-6.4-starlight' }}"
+          fi
+
+          NOTES=$(cat <<EOF
+          ## Starlight Leica Camera v6.4 HyperOS — Pure Stock UI Edition (ColorOS 17 / Android 17 · sweet / sweetin)
+
+          **Build:** Run #${GITHUB_RUN_NUMBER} (\`${GITHUB_SHA::7}\`) · **Credits:** Starlight
+
+          100% untouched stock Xiaomi Leica Camera v6.4 viewfinder, menus, and app icon — every Starlight feature lives cleanly inside **Core Camera Settings** (General & Video tabs).
+
+          ### Downloads
+          - **\`Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip\`** *(Recommended)* — All-in-One KernelSU / APatch / Magisk priv-app module with Android 17 \`ACCESS_LOCAL_NETWORK\`, hiddenapi whitelist, safe \`sweet\`/\`sweetin\` \`system.prop\` (stock \`com.oplus.camera\` untouched), 3-strike anti-bootloop guard, and active-only SELinux-safe Adreno GPU mirror.
+          - **\`LeicaCamera-6.4-Starlight-signed.apk\`** — Standalone 4K-aligned signed APK.
+
+          ### Features Integrated into Core Camera Settings
+          - **Android 17 Stability & Pro Video:** Universal \`containsTarget\` / Slow-Mo / vendor-keys guards, \`CandySDK\` LUT SIGSEGV crash fix + 3D-LUT GPU fallback, Beauty unlock, true \`1080p120\` High-Speed Session, \`4K60\`, Movie \`24fps\` isolation & bitrate boost tiers.
+          - **Telemetry HUD & 11 SFX Packs:** Averaged multi-core CPU temp, Battery/Skin temp, CPU%, free RAM, Battery% & SELinux-safe Adreno GPU load/MHz (hidden by default; toggleable per metric in Settings), plus 11 DSP sound packs (defaults to Stock Leica HyperOS 6.4).
+          - **StarUpscale GPU, AI Auto-Naming & AR Overlays:** Direct one-tap **Run Photo SR** & **Run Video SR** actions plus Auto SR toggles in Settings, offline Smart AI Object Auto-Naming, and optional AR Face Props & draggable Emoji Stickers (hidden by default; configured in Settings).
+          - **Camera-Only LAN Live Stream & Remote Assist API:** Direct **Start / Stop Camera-Only Live Stream** & **Copy URL** actions inside Settings (direct \`PixelCopy\`/\`TextureView\` camera feed — zero screen capture / zero MediaProjection) with browser remote controls (\`/control/*\` & \`/api/*\`).
+          EOF
+          )
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" \
+              --title "Starlight Leica Camera v6.4 (ColorOS 17)" \
+              --notes "$NOTES"
+            gh release upload "$TAG" \
+              dist/Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip \
+              dist/Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip.sha256 \
+              dist/LeicaCamera-6.4-Starlight-signed.apk \
+              dist/LeicaCamera-6.4-Starlight-signed.apk.sha256 \
+              --clobber
+          else
+            gh release create "$TAG" \
+              dist/Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip \
+              dist/Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip.sha256 \
+              dist/LeicaCamera-6.4-Starlight-signed.apk \
+              dist/LeicaCamera-6.4-Starlight-signed.apk.sha256 \
+              --title "Starlight Leica Camera v6.4 (ColorOS 17)" \
+              --notes "$NOTES"
+          fi
