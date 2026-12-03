@@ -33,10 +33,11 @@ jobs:
       OUT_KSU: 'dist/Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip'
 
     steps:
-      - name: Checkout repository (with Git LFS)
+      - name: Checkout repository (with Git LFS & history)
         uses: actions/checkout@v4
         with:
           lfs: true
+          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -85,16 +86,20 @@ jobs:
           fi
 
           if [ "$CUR_SIZE" -lt "$MIN_BYTES" ]; then
-            echo "Base APK missing or LFS pointer in HEAD; restoring from pinned commit ${BASE_APK_COMMIT}..."
-            git fetch origin "$BASE_APK_COMMIT" --depth=1 || true
-            git checkout "$BASE_APK_COMMIT" -- "$BASE_APK" || true
-            git lfs pull --include="$BASE_APK" || true
-            CUR_SIZE="$(get_size "$BASE_APK")"
+            echo "Base APK missing or LFS pointer in HEAD; searching git history for last commit containing $BASE_APK..."
+            HIST_COMMIT="$(git log --all --diff-filter=AM -n 1 --format=%H -- "$BASE_APK" || true)"
+            if [ -n "$HIST_COMMIT" ]; then
+              echo "Restoring $BASE_APK from history commit $HIST_COMMIT via Git LFS..."
+              git checkout "$HIST_COMMIT" -- "$BASE_APK" || true
+              git lfs pull --include="$BASE_APK" || true
+              CUR_SIZE="$(get_size "$BASE_APK")"
+            fi
           fi
 
           if [ "$CUR_SIZE" -lt "$MIN_BYTES" ]; then
             echo "Falling back to media.githubusercontent.com..."
-            for REF in "$GITHUB_SHA" "main" "$BASE_APK_COMMIT"; do
+            for REF in "$BASE_APK_COMMIT" "main" "$GITHUB_SHA"; do
+              echo "Trying media.githubusercontent.com ref=${REF}..."
               if curl -fL --retry 3 "https://media.githubusercontent.com/media/${GITHUB_REPOSITORY}/${REF}/${BASE_APK}" -o "$BASE_APK"; then
                 CUR_SIZE="$(get_size "$BASE_APK")"
                 if [ "$CUR_SIZE" -ge "$MIN_BYTES" ]; then
@@ -141,7 +146,7 @@ jobs:
 
           ls -lh build/starlight_dex/classes.dex
 
-      - name: Decode Leica v6.4 DEX, apply Starlight smali patches & rebuild DEX
+      - name: Decode Leica v6.4 DEX, apply Starlight smali patches & selectively reassemble DEX
         run: |
           set -euo pipefail
           java -Xmx4g -jar build/tools/apktool.jar d -r -f \
@@ -150,9 +155,11 @@ jobs:
 
           python3 leica-6.4-port/scripts/patch_leica_64.py build/decoded
 
-          java -Xmx4g -jar build/tools/apktool.jar b -f \
-            -o build/rebuilt-dex.apk \
-            build/decoded
+          python3 leica-6.4-port/scripts/assemble_leica_64_dex.py \
+            --base-apk "$BASE_APK" \
+            --decode-dir build/decoded \
+            --apktool-jar build/tools/apktool.jar \
+            --out-dir build/patched_dex
 
       - name: Prepare signing keystore
         env:
@@ -205,7 +212,7 @@ jobs:
           set -euo pipefail
           python3 leica-6.4-port/scripts/build_leica_64_apk.py \
             --base-apk "$BASE_APK" \
-            --rebuilt-dex-apk build/rebuilt-dex.apk \
+            --patched-dex-dir build/patched_dex \
             --starlight-dex build/starlight_dex/classes.dex \
             --out-apk "$OUT_APK" \
             --keystore "$KEYSTORE_PATH" \

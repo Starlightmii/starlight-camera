@@ -310,6 +310,16 @@ public final class StarlightGlass {
         StarlightSettings.inject(preferenceFragment, screen);
     }
 
+    public static void injectVideoSettings(Object preferenceFragment) {
+        if (preferenceFragment == null) return;
+        try {
+            Object screen = extractPreferenceScreen(preferenceFragment);
+            StarlightSettings.injectVideoSettings(preferenceFragment, screen);
+        } catch (Throwable t) {
+            Log.w(TAG, "injectVideoSettings(1): " + t.getMessage());
+        }
+    }
+
     public static void injectVideoSettings(Object preferenceFragment, Object screen) {
         if (screen == null && preferenceFragment != null) {
             screen = extractPreferenceScreen(preferenceFragment);

@@ -88,7 +88,8 @@ def write_sha256(path: Path) -> str:
 def main():
     ap = argparse.ArgumentParser(description="Repackage & sign Starlight Leica Camera v6.4 APK")
     ap.add_argument("--base-apk", required=True, help="Original LeicaCamera_v6.4_HyperOS.apk")
-    ap.add_argument("--rebuilt-dex-apk", required=True, help="Apktool rebuilt APK containing patched classes*.dex")
+    ap.add_argument("--patched-dex-dir", default="", help="Directory of selectively assembled modified/overflow classes*.dex")
+    ap.add_argument("--rebuilt-dex-apk", default="", help="Legacy apktool rebuilt APK containing all classes*.dex")
     ap.add_argument("--starlight-dex", required=True, help="Compiled Starlight classes.dex from d8")
     ap.add_argument("--out-apk", required=True, help="Final aligned & signed output APK path")
     ap.add_argument("--keystore", required=True, help="Keystore path (.jks / .keystore)")
@@ -99,7 +100,6 @@ def main():
     args = ap.parse_args()
 
     base_apk = Path(args.base_apk)
-    rebuilt_apk = Path(args.rebuilt_dex_apk)
     starlight_dex = Path(args.starlight_dex)
     out_apk = Path(args.out_apk)
     out_apk.parent.mkdir(parents=True, exist_ok=True)
@@ -107,19 +107,47 @@ def main():
     zipalign = find_build_tool("zipalign")
     apksigner = find_build_tool("apksigner")
 
-    # Collect patched DEX entries from apktool rebuilt APK
-    rebuilt_dex = {}
-    with zipfile.ZipFile(rebuilt_apk, "r") as z_reb:
-        for info in z_reb.infolist():
-            if DEX_NAME_RE.match(info.filename):
-                rebuilt_dex[info.filename] = z_reb.read(info.filename)
-
-    if not rebuilt_dex:
-        print("ERROR: No classes*.dex found in --rebuilt-dex-apk", file=sys.stderr)
+    # Collect patched / overflow DEX entries
+    patched_dex = {}
+    replace_all_dex = False
+    if args.patched_dex_dir:
+        pdir = Path(args.patched_dex_dir)
+        for p in sorted(pdir.glob("classes*.dex"), key=lambda x: dex_sort_key(x.name)):
+            if DEX_NAME_RE.match(p.name):
+                patched_dex[p.name] = p.read_bytes()
+    elif args.rebuilt_dex_apk:
+        replace_all_dex = True
+        with zipfile.ZipFile(Path(args.rebuilt_dex_apk), "r") as z_reb:
+            for info in z_reb.infolist():
+                if DEX_NAME_RE.match(info.filename):
+                    patched_dex[info.filename] = z_reb.read(info.filename)
+    else:
+        print("ERROR: Provide either --patched-dex-dir or --rebuilt-dex-apk", file=sys.stderr)
         sys.exit(1)
 
-    next_slot = detect_next_dex_slot(rebuilt_dex.keys())
-    print(f"[build_leica_64_apk] Rebuilt DEX count={len(rebuilt_dex)}, injecting Starlight DEX as {next_slot}")
+    if not patched_dex:
+        print("ERROR: No classes*.dex found in patched DEX input", file=sys.stderr)
+        sys.exit(1)
+
+    with zipfile.ZipFile(base_apk, "r") as z_scan:
+        base_dex_names = {info.filename for info in z_scan.infolist() if DEX_NAME_RE.match(info.filename)}
+
+    kept_base_dex = set() if replace_all_dex else (base_dex_names - set(patched_dex.keys()))
+    all_dex_before_starlight = kept_base_dex | set(patched_dex.keys())
+    next_slot = detect_next_dex_slot(all_dex_before_starlight)
+
+    # Verify strict DEX contiguity (classes.dex, classes2.dex, ..., classesN.dex) required by Android ART
+    final_dex_names = sorted(all_dex_before_starlight | {next_slot}, key=dex_sort_key)
+    expected_dex_names = ["classes.dex"] + [f"classes{i}.dex" for i in range(2, len(final_dex_names) + 1)]
+    if final_dex_names != expected_dex_names:
+        print(f"ERROR: Non-contiguous DEX numbering! Got {final_dex_names}, expected {expected_dex_names}", file=sys.stderr)
+        sys.exit(1)
+
+    print(
+        f"[build_leica_64_apk] Preserved stock DEX={len(kept_base_dex)}, "
+        f"Patched/Overflow DEX={len(patched_dex)}, injecting Starlight DEX as {next_slot} "
+        f"(total contiguous DEX={len(final_dex_names)})"
+    )
 
     with tempfile.TemporaryDirectory(prefix="starlight_l64_") as tmp:
         tmp_dir = Path(tmp)
@@ -129,7 +157,7 @@ def main():
         with zipfile.ZipFile(base_apk, "r") as z_in, zipfile.ZipFile(unsigned_zip, "w") as z_out:
             for info in z_in.infolist():
                 fn = info.filename
-                # Strip old signatures and original classes*.dex; preserve 100% of stock UI, resources & app icon
+                # Strip old signatures; preserve 100% of stock UI, resources, app icon, and unmodified DEXes
                 if fn.startswith("META-INF/") and (
                     fn.endswith(".SF")
                     or fn.endswith(".RSA")
@@ -138,7 +166,7 @@ def main():
                     or fn == "META-INF/MANIFEST.MF"
                 ):
                     continue
-                if DEX_NAME_RE.match(fn):
+                if DEX_NAME_RE.match(fn) and (replace_all_dex or fn in patched_dex):
                     continue
 
                 data = z_in.read(fn)
@@ -158,11 +186,11 @@ def main():
                 zi.external_attr = info.external_attr
                 z_out.writestr(zi, data)
 
-            # Write patched stock DEX files (stored uncompressed for fast ART dex2oat/mmap on Android 17)
-            for dex_name in sorted(rebuilt_dex.keys(), key=dex_sort_key):
+            # Write patched & overflow DEX files (stored uncompressed for fast ART dex2oat/mmap on Android 17)
+            for dex_name in sorted(patched_dex.keys(), key=dex_sort_key):
                 zi = zipfile.ZipInfo(dex_name)
                 zi.compress_type = zipfile.ZIP_STORED
-                z_out.writestr(zi, rebuilt_dex[dex_name])
+                z_out.writestr(zi, patched_dex[dex_name])
 
             # Append Starlight compiled DEX at next free classes{N+1}.dex slot
             zi_sl = zipfile.ZipInfo(next_slot)

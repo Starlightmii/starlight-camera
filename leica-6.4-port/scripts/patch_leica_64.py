@@ -222,15 +222,15 @@ def patch_activity_base(text: str):
     text, c = inject_after_super_call(
         text,
         r"onCreate\(Landroid/os/Bundle;\)V",
-        r"invoke-super\s+\{p0,\s*p1\},\s*L[^;]+;->onCreate\(Landroid/os/Bundle;\)V",
-        f"    invoke-static {{p0}}, {SL_GLASS}->install(Landroid/app/Activity;)V",
+        r"invoke-super(?:/range)?\s+\{p0[^\n]*\},\s*L[^;]+;->onCreate\(Landroid/os/Bundle;\)V",
+        f"    invoke-static/range {{p0 .. p0}}, {SL_GLASS}->install(Landroid/app/Activity;)V",
         "STARLIGHT_ON_CREATE",
     )
     if c == 0:
         text, c = inject_at_method_entry(
             text,
             r"onCreate\(Landroid/os/Bundle;\)V",
-            f"    invoke-static {{p0}}, {SL_GLASS}->install(Landroid/app/Activity;)V",
+            f"    invoke-static/range {{p0 .. p0}}, {SL_GLASS}->install(Landroid/app/Activity;)V",
             0,
             "STARLIGHT_ON_CREATE",
         )
@@ -244,7 +244,7 @@ def patch_activity_base(text: str):
         text, c = inject_at_method_entry(
             text,
             method_sig,
-            f"    invoke-static {{p0}}, {SL_GLASS}->{hook_name}(Landroid/app/Activity;)V",
+            f"    invoke-static/range {{p0 .. p0}}, {SL_GLASS}->{hook_name}(Landroid/app/Activity;)V",
             0,
             marker,
         )
@@ -253,7 +253,7 @@ def patch_activity_base(text: str):
     text, c = inject_at_method_entry(
         text,
         r"onActivityResult\(IILandroid/content/Intent;\)V",
-        f"    invoke-static {{p1, p2, p3}}, {SL_GLASS}->onActivityResult(IILandroid/content/Intent;)V",
+        f"    invoke-static/range {{p1 .. p3}}, {SL_GLASS}->onActivityResult(IILandroid/content/Intent;)V",
         0,
         "STARLIGHT_ON_ACTIVITY_RESULT",
     )
@@ -299,29 +299,32 @@ def patch_base_module(text: str):
 
     if act_method and mode_method:
         snippet = (
-            f"    invoke-virtual {{p0}}, {cls_desc}->{act_method}\n"
+            f"    invoke-virtual/range {{p0 .. p0}}, {cls_desc}->{act_method}\n"
             f"    move-result-object v0\n"
-            f"    invoke-virtual {{p0}}, {cls_desc}->{mode_method}\n"
+            f"    invoke-virtual/range {{p0 .. p0}}, {cls_desc}->{mode_method}\n"
             f"    move-result v1\n"
-            f"    invoke-static {{p0, v0, v1}}, {SL_GLASS}->onModuleActive(Ljava/lang/Object;Landroid/app/Activity;I)V"
+            f"    move-object/from16 v2, p0\n"
+            f"    invoke-static {{v2, v0, v1}}, {SL_GLASS}->onModuleActive(Ljava/lang/Object;Landroid/app/Activity;I)V"
         )
     elif mode_method:
         snippet = (
             f"    const/4 v0, 0x0\n"
-            f"    invoke-virtual {{p0}}, {cls_desc}->{mode_method}\n"
+            f"    invoke-virtual/range {{p0 .. p0}}, {cls_desc}->{mode_method}\n"
             f"    move-result v1\n"
-            f"    invoke-static {{p0, v0, v1}}, {SL_GLASS}->onModuleActive(Ljava/lang/Object;Landroid/app/Activity;I)V"
+            f"    move-object/from16 v2, p0\n"
+            f"    invoke-static {{v2, v0, v1}}, {SL_GLASS}->onModuleActive(Ljava/lang/Object;Landroid/app/Activity;I)V"
         )
     else:
         snippet = (
             f"    const/4 v0, 0x0\n"
             f"    const/16 v1, 0xa3\n"
-            f"    invoke-static {{p0, v0, v1}}, {SL_GLASS}->onModuleActive(Ljava/lang/Object;Landroid/app/Activity;I)V"
+            f"    move-object/from16 v2, p0\n"
+            f"    invoke-static {{v2, v0, v1}}, {SL_GLASS}->onModuleActive(Ljava/lang/Object;Landroid/app/Activity;I)V"
         )
 
     total = 0
     for target_sig in (r"onResume\(\)V", r"onActive\(\)V", r"onModuleCreated\(IILandroid/os/Bundle;\)V"):
-        text, c = inject_at_method_entry(text, target_sig, snippet, 2, "STARLIGHT_MODULE_ACTIVE")
+        text, c = inject_at_method_entry(text, target_sig, snippet, 3, "STARLIGHT_MODULE_ACTIVE")
         total += c
         if total > 0:
             break
@@ -334,14 +337,10 @@ def patch_settings_fragment(text: str, is_video: bool):
     if marker in text:
         return text, 0
     if is_video:
-        snippet = (
-            f"    const/4 v0, 0x0\n"
-            f"    invoke-static {{p0, v0}}, {SL_GLASS}->injectVideoSettings(Ljava/lang/Object;Ljava/lang/Object;)V"
-        )
-        min_loc = 1
+        snippet = f"    invoke-static/range {{p0 .. p0}}, {SL_GLASS}->injectVideoSettings(Ljava/lang/Object;)V"
     else:
-        snippet = f"    invoke-static {{p0}}, {SL_GLASS}->injectMainSettings(Ljava/lang/Object;)V"
-        min_loc = 0
+        snippet = f"    invoke-static/range {{p0 .. p0}}, {SL_GLASS}->injectMainSettings(Ljava/lang/Object;)V"
+    min_loc = 0
 
     total = 0
     for sig in (
@@ -378,7 +377,7 @@ def patch_camera_sound(text: str):
         (r"playSound\(IFZ\)V", "ifz"),
     ):
         snippet = (
-            f"    invoke-static {{p1}}, {SL_SOUNDS}->interceptMiuiSound(I)Z\n"
+            f"    invoke-static/range {{p1 .. p1}}, {SL_SOUNDS}->interceptMiuiSound(I)Z\n"
             f"    move-result v0\n"
             f"    if-eqz v0, :sl_snd_orig_{tag}\n"
             f"    return-void\n"
@@ -398,7 +397,7 @@ def patch_ai_scene(text: str):
         text, c = inject_at_method_entry(
             text,
             sig,
-            f"    invoke-static {{p1}}, {SL_TAGGER}->onMiuiAiScene(I)V",
+            f"    invoke-static/range {{p1 .. p1}}, {SL_TAGGER}->onMiuiAiScene(I)V",
             0,
             "STARLIGHT_AI_SCENE_HOOK",
         )
@@ -464,6 +463,17 @@ def main():
         "media_recorder_pro_video": 0,
     }
     modified_files = 0
+    modified_dex_dirs = set()
+
+    def record_modified(file_path: Path):
+        nonlocal modified_files
+        modified_files += 1
+        try:
+            rel = file_path.relative_to(decode_dir)
+            if rel.parts and rel.parts[0].startswith("smali"):
+                modified_dex_dirs.add(rel.parts[0])
+        except ValueError:
+            pass
 
     for p in smali_files:
         norm = p.as_posix()
@@ -518,7 +528,7 @@ def main():
 
         if cur != orig:
             p.write_text(cur, encoding="utf-8")
-            modified_files += 1
+            record_modified(p)
 
     # Fallback pass if Leica v6.4 renamed ActivityBase or Settings PreferenceFragment classes
     if stats["activity_base"] == 0 or stats["settings_general"] == 0 or stats["settings_video"] == 0:
@@ -568,13 +578,17 @@ def main():
 
             if cur != orig:
                 p.write_text(cur, encoding="utf-8")
-                modified_files += 1
+                record_modified(p)
+
+    manifest_file = decode_dir / ".starlight_modified_dex.txt"
+    manifest_file.write_text("\n".join(sorted(modified_dex_dirs)) + ("\n" if modified_dex_dirs else ""), encoding="utf-8")
 
     print("\n=== Starlight Leica Camera v6.4 Hook Verification Report (Pure Stock UI) ===")
     for k, v in stats.items():
         status = "MATCHED" if v > 0 else "SKIPPED"
         print(f"  {k:<28s} : {status:<8s} ({v} site(s))")
     print(f"Total modified smali files: {modified_files}")
+    print(f"Modified DEX folders      : {sorted(modified_dex_dirs)}")
     print("===========================================================================\n")
 
     if stats["activity_base"] == 0:
