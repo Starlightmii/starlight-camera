@@ -12,8 +12,8 @@ android {
         applicationId = "com.starlight.camera"
         minSdk = 24
         targetSdk = 36
-        versionCode = 60
-        versionName = "vMax.60"
+        versionCode = 61
+        versionName = "vMax.61"
 
         vectorDrawables {
             useSupportLibrary = true

@@ -57,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -184,13 +185,72 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            // Flagship Liquid Glass Optics Status Banner
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                palette.accent.copy(alpha = 0.22f),
+                                palette.surfaceCard,
+                                palette.secondaryAccent.copy(alpha = 0.14f)
+                            )
+                        )
+                    )
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.linearGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.35f),
+                                palette.borderSpecular,
+                                palette.accent.copy(alpha = 0.45f)
+                            )
+                        ),
+                        shape = RoundedCornerShape(20.dp)
+                    )
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "${settings.themeStyle.label.uppercase()} · ${if (palette.useGlassBlur) "AGSL GLASS ON" else "MATTE ACRYLIC"}",
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                            color = palette.secondaryAccent
+                        )
+                        Text(
+                            text = "${uiState.halReport?.detectedHighResLabel ?: "108MP"} HAL · ${settings.colorLook.shortLabel} · ${settings.shutterStyle.label}",
+                            color = palette.textPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(palette.accent)
+                            .border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape)
+                    )
+                }
+            }
+
             // Horizontal pill tab bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(palette.surfaceSheet)
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 tabs.forEachIndexed { idx, tab ->
@@ -198,14 +258,17 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(if (active) palette.accent else palette.surfaceCard)
+                            .background(
+                                if (active) Brush.horizontalGradient(listOf(palette.accent, palette.accent.copy(alpha = 0.82f)))
+                                else Brush.horizontalGradient(listOf(palette.surfaceCard, palette.surfaceCard))
+                            )
                             .border(
                                 1.dp,
-                                if (active) palette.accent else palette.borderSpecular,
+                                if (active) Color.White.copy(alpha = 0.45f) else palette.borderSpecular,
                                 RoundedCornerShape(999.dp)
                             )
                             .clickable { selectedTab = idx }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .padding(horizontal = 14.dp, vertical = 9.dp)
                             .testTag("settings_tab_$idx"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -228,7 +291,7 @@ fun SettingsScreen(
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 when (selectedTab) {

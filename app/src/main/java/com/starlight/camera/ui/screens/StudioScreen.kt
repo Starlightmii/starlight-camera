@@ -29,11 +29,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SlowMotionVideo
@@ -188,10 +188,39 @@ fun StudioScreen(
                 contentAlignment = Alignment.Center
             ) {
                 if (activeItem == null) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("No Captures Yet", color = palette.textPrimary, fontFamily = SpaceGroteskFontFamily, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(4.dp))
-                        Text("Shoot a photo/video or import with the top-right Photo Picker", color = palette.textSecondary, fontSize = 12.sp)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(24.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(68.dp)
+                                .clip(CircleShape)
+                                .background(palette.surfaceCard)
+                                .border(1.5.dp, palette.accent.copy(alpha = 0.7f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AutoAwesome,
+                                contentDescription = "Empty Starlight Studio",
+                                tint = palette.accent,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
+                        Text(
+                            text = "STARLIGHT STUDIO READY",
+                            color = palette.textPrimary,
+                            fontFamily = SpaceGroteskFontFamily,
+                            fontSize = 17.sp,
+                            letterSpacing = 1.2.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Capture a photo/video or tap the top-right Photo Picker to run StarUpscale GPU & Optical-Flow 60fps.",
+                            color = palette.textSecondary,
+                            fontSize = 12.sp
+                        )
                     }
                 } else if (compareEnabled && !activeItem.isVideo && activeItem.originalCounterpart != null) {
                     BeforeAfterComparisonView(
@@ -297,7 +326,7 @@ fun StudioScreen(
                         )
                     }
                     StudioPillButton(
-                        icon = Icons.Filled.OpenInNew,
+                        icon = Icons.AutoMirrored.Filled.OpenInNew,
                         label = "Gallery2",
                         accent = false,
                         modifier = Modifier.weight(1f).testTag("studio_gallery2_button"),

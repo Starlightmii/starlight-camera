@@ -39,20 +39,33 @@ jobs:
         id: meta
         shell: bash
         run: |
+          VER="$(grep -oE 'versionName\s*=\s*"[^"]+"' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)"/\1/' || true)"
+          VER="${VER:-vMax.61}"
           if [[ "${{ github.event_name }}" == "push" && "${{ github.ref }}" == refs/tags/* ]]; then
             TAG="${GITHUB_REF#refs/tags/}"
           elif [[ -n "${{ inputs.release_tag }}" ]]; then
             TAG="${{ inputs.release_tag }}"
           else
-            TAG="starlight-camera-vMax.60"
+            TAG="starlight-camera-${VER}"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
 
       - name: Prepare Android SDK 36 & Gradle 9.3.1
         shell: bash
@@ -205,7 +218,9 @@ jobs:
           - **SHA256SUMS.txt** — File integrity checksums
 
           ### Highlights
-          - 5 switchable UI themes (ColorOS 17 Native AGSL Liquid Glass, Leica Classic, MIUI Liquid, Pitch Black OLED, Pro Alpha) + 5 selectable app launcher icons
+          - Upgraded native SDF Rounded-Box AGSL Liquid Glass optical refraction shader with bevel chromatic dispersion & Fresnel rim sheen
+          - Redesigned Leica × ColorOS 17 viewfinder with machined mechanical shutter button, curved focal-length mm zoom wheel, optical corner framing marks, tap-to-focus reticle, and spring-animated glass drawers
+          - 5 switchable UI themes (ColorOS 17 Liquid Glass, Leica Classic, MIUI Liquid, Pitch Black OLED, Pro Alpha) + 5 selectable app launcher icons
           - Dynamic 64 MP / 108 MP Camera2 HAL capture, 4K30/1080p60/1080p120/720p240 video, EIS/Super Steady, and up to 30x electronic zoom
           - Tiled 2048x2048 GLES3 GPU pipeline with 28 extracted LUTs, Leica/Sony/Hasselblad/Fuji looks, StarUpscale SR, and 60fps optical-flow frame interpolation
           - One-tap Hugging Face Tiny AI Model Hub + bundled offline ML Kit (Auto-Naming, Face/Age, QR, OCR + Translation) + Live Talk-to-AI Copilot

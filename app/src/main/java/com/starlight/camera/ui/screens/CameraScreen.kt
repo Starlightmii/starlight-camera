@@ -34,6 +34,16 @@ import androidx.camera.video.Recording
 import androidx.camera.video.VideoCapture
 import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,13 +72,10 @@ import androidx.compose.material.icons.filled.FlashAuto
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -80,10 +87,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -96,17 +106,19 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
-import com.starlight.camera.data.ShutterStyle
 import com.starlight.camera.data.TelemetryPosition
 import com.starlight.camera.data.VideoResolutionProfile
 import com.starlight.camera.data.VideoStabilizationMode
 import com.starlight.camera.platform.ColorOsGalleryBridge
 import com.starlight.camera.ui.components.ArAndMusicStudioDrawer
+import com.starlight.camera.ui.components.CurvedFocalZoomWheel
 import com.starlight.camera.ui.components.CustomizableTelemetryHud
+import com.starlight.camera.ui.components.LeicaMechanicalShutterButton
 import com.starlight.camera.ui.components.LiveAiTalkPanel
 import com.starlight.camera.ui.components.LookAndShadersDrawer
 import com.starlight.camera.ui.components.MoreModesGridSheet
 import com.starlight.camera.ui.components.OnScreenFillGlowOverlay
+import com.starlight.camera.ui.components.OpticalTapFocusReticle
 import com.starlight.camera.ui.components.ProScopesDock
 import com.starlight.camera.ui.components.QrTranslateAndDocCard
 import com.starlight.camera.ui.components.QuickChip
@@ -114,6 +126,7 @@ import com.starlight.camera.ui.components.QuickExpandGlassDrawer
 import com.starlight.camera.ui.components.ScreenGlowControlDrawer
 import com.starlight.camera.ui.components.StarlightGlassBox
 import com.starlight.camera.ui.components.StarlightStartupIntroOverlay
+import com.starlight.camera.ui.components.StarlightStudioPermissionStage
 import com.starlight.camera.ui.components.ViewfinderArAndGuidesOverlay
 import com.starlight.camera.ui.components.rememberStarlightBackdrop
 import com.starlight.camera.ui.components.starlightBackdropSource
@@ -122,6 +135,7 @@ import com.starlight.camera.ui.theme.LocalStarlightPalette
 import com.starlight.camera.viewmodel.CaptureMode
 import com.starlight.camera.viewmodel.FlashOption
 import com.starlight.camera.viewmodel.StarlightViewModel
+import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -186,6 +200,9 @@ fun CameraScreen(
     var videoCapture by remember { mutableStateOf<VideoCapture<Recorder>?>(null) }
     var activeRecording by remember { mutableStateOf<Recording?>(null) }
     var rebindTick by remember { mutableIntStateOf(0) }
+    var tapFocusPoint by remember { mutableStateOf<Offset?>(null) }
+    val shutterFlashAlpha = remember { Animatable(0f) }
+    val uiScope = rememberCoroutineScope()
     val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
     val previewView = remember {
         PreviewView(context).apply {
@@ -327,6 +344,10 @@ fun CameraScreen(
     }
 
     fun triggerPhotoCapture() {
+        uiScope.launch {
+            shutterFlashAlpha.snapTo(0.42f)
+            shutterFlashAlpha.animateTo(0f, tween(210))
+        }
         if (state.captureMode == CaptureMode.ULTRA_RES && !state.isFrontCamera) {
             viewModel.captureDirectHighResPhoto(
                 onReleasePreview = { cameraProviderRef?.unbindAll() },
@@ -399,7 +420,7 @@ fun CameraScreen(
             .fillMaxSize()
             .background(palette.canvasBackground)
     ) {
-        // LAYER 1: Live Camera Preview wrapped in Liquid Glass LayerBackdrop!
+        // LAYER 1: Live Camera Preview wrapped in native SDF Liquid Glass Backdrop!
         if (hasCameraPermission) {
             Box(
                 modifier = Modifier
@@ -410,6 +431,7 @@ fun CameraScreen(
                     factory = {
                         previewView.setOnTouchListener { v, ev ->
                             if (ev.action == MotionEvent.ACTION_UP) {
+                                tapFocusPoint = Offset(ev.x, ev.y)
                                 val pt = previewView.meteringPointFactory.createPoint(ev.x, ev.y)
                                 boundCamera?.cameraControl?.startFocusAndMetering(
                                     FocusMeteringAction.Builder(pt).build()
@@ -430,35 +452,74 @@ fun CameraScreen(
                     arState = state.arState
                 )
             }
-        } else {
-            // Permission Onboarding State
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(28.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text("STARLIGHT CAMERA", fontFamily = JetBrainsMonoFontFamily, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = palette.textPrimary)
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "Grant Camera & Microphone access to unlock the 64/108 MP HAL viewfinder, GLES3 Leica/Sony/Hasselblad shaders, 3D AR Studio, and Camera-Only Live Stream API.",
-                    color = palette.textSecondary,
-                    fontSize = 13.sp
-                )
-                Spacer(Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(
-                        onClick = { permLauncher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)) },
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.accent),
-                        modifier = Modifier.testTag("grant_camera_button")
-                    ) { Text("Allow Camera & Mic") }
-                    Button(
-                        onClick = onOpenStudio,
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.surfaceCard)
-                    ) { Text("Open Studio") }
+
+            // Subtle Leica Optical Viewfinder Corner Framing Marks
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val insetX = 16.dp.toPx()
+                val topY = 128.dp.toPx()
+                val botY = size.height - 235.dp.toPx()
+                val arm = 14.dp.toPx()
+                val markCol = Color.White.copy(alpha = 0.24f)
+                val sw = 1.25.dp.toPx()
+                if (botY > topY + 120f) {
+                    drawLine(markCol, Offset(insetX, topY), Offset(insetX + arm, topY), sw)
+                    drawLine(markCol, Offset(insetX, topY), Offset(insetX, topY + arm), sw)
+                    drawLine(markCol, Offset(size.width - insetX, topY), Offset(size.width - insetX - arm, topY), sw)
+                    drawLine(markCol, Offset(size.width - insetX, topY), Offset(size.width - insetX, topY + arm), sw)
+                    drawLine(markCol, Offset(insetX, botY), Offset(insetX + arm, botY), sw)
+                    drawLine(markCol, Offset(insetX, botY), Offset(insetX, botY - arm), sw)
+                    drawLine(markCol, Offset(size.width - insetX, botY), Offset(size.width - insetX - arm, botY), sw)
+                    drawLine(markCol, Offset(size.width - insetX, botY), Offset(size.width - insetX, botY - arm), sw)
                 }
             }
+
+            // Top & Bottom Cinema Contrast Scrims (keep glass pills legible on bright scenes)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(145.dp)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0x9E04060A), Color(0x3804060A), Color.Transparent)
+                        )
+                    )
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(255.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color(0x7004060A), Color(0xDF04060A))
+                        )
+                    )
+            )
+
+            // Animated Tap-to-Focus Leica Reticle
+            OpticalTapFocusReticle(
+                focusOffset = tapFocusPoint,
+                onExpired = { tapFocusPoint = null }
+            )
+
+            // Crisp Optical Shutter Capture Flash
+            if (shutterFlashAlpha.value > 0.01f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.White.copy(alpha = shutterFlashAlpha.value))
+                )
+            }
+        } else {
+            // Flagship Leica × ColorOS 17 Atmospheric Permission Stage
+            StarlightStudioPermissionStage(
+                detectedSensorLabel = state.halReport?.detectedHighResLabel ?: "108MP",
+                onGrantPermissions = {
+                    permLauncher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
+                },
+                onOpenStudio = onOpenStudio
+            )
         }
 
         // LAYER 2: On-Screen Fill-Light / Face Glow Overlay
@@ -614,11 +675,19 @@ fun CameraScreen(
                 )
             }
 
-            // Contextual Interactive Drawers
-            if (state.quickDrawerOpen) {
+            // Contextual Interactive Drawers with Spring Animations
+            AnimatedVisibility(
+                visible = state.quickDrawerOpen,
+                enter = fadeIn(tween(180)) + expandVertically(spring(dampingRatio = Spring.DampingRatioMediumBouncy)),
+                exit = fadeOut(tween(150)) + shrinkVertically()
+            ) {
                 QuickExpandGlassDrawer(state, backdrop, viewModel) { viewModel.setQuickDrawer(false) }
             }
-            if (state.lookDrawerOpen) {
+            AnimatedVisibility(
+                visible = state.lookDrawerOpen,
+                enter = fadeIn(tween(180)) + expandVertically(spring(dampingRatio = Spring.DampingRatioMediumBouncy)),
+                exit = fadeOut(tween(150)) + shrinkVertically()
+            ) {
                 LookAndShadersDrawer(
                     state = state,
                     backdrop = backdrop,
@@ -627,7 +696,11 @@ fun CameraScreen(
                     onClose = { viewModel.setLookDrawer(false) }
                 )
             }
-            if (state.arDrawerOpen) {
+            AnimatedVisibility(
+                visible = state.arDrawerOpen,
+                enter = fadeIn(tween(180)) + expandVertically(spring(dampingRatio = Spring.DampingRatioMediumBouncy)),
+                exit = fadeOut(tween(150)) + shrinkVertically()
+            ) {
                 ArAndMusicStudioDrawer(
                     state = state,
                     backdrop = backdrop,
@@ -639,10 +712,18 @@ fun CameraScreen(
                     onClose = { viewModel.setArDrawer(false) }
                 )
             }
-            if (state.glowDrawerOpen) {
+            AnimatedVisibility(
+                visible = state.glowDrawerOpen,
+                enter = fadeIn(tween(180)) + expandVertically(spring(dampingRatio = Spring.DampingRatioMediumBouncy)),
+                exit = fadeOut(tween(150)) + shrinkVertically()
+            ) {
                 ScreenGlowControlDrawer(state, backdrop, viewModel) { viewModel.setGlowDrawer(false) }
             }
-            if (state.modesDrawerOpen) {
+            AnimatedVisibility(
+                visible = state.modesDrawerOpen,
+                enter = fadeIn(tween(180)) + expandVertically(spring(dampingRatio = Spring.DampingRatioMediumBouncy)),
+                exit = fadeOut(tween(150)) + shrinkVertically()
+            ) {
                 MoreModesGridSheet(
                     activeMode = state.captureMode,
                     backdrop = backdrop,
@@ -735,49 +816,21 @@ fun CameraScreen(
                 CustomizableTelemetryHud(state.telemetry, state.settings, backdrop, onOpenSettings)
             }
 
-            // Curved Focal-Length Zoom Arc (supports configurable up to 30x electronic zoom!)
-            val zoomStops = buildList {
-                add(0.6f); add(1.0f); add(2.0f); add(3.2f); add(5.0f); add(10.0f)
-                if (state.settings.maxElectronicZoom >= 20f) add(20.0f)
-                if (state.settings.maxElectronicZoom >= 30f) add(30.0f)
-            }
-            StarlightGlassBox(backdrop = backdrop, cornerRadius = 999.dp) {
-                Row(
-                    modifier = Modifier
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    zoomStops.forEach { z ->
-                        val active = kotlin.math.abs(state.zoomRatio - z) < 0.25f
-                        val label = if (z == z.toInt().toFloat()) "${z.toInt()}×" else "${z}×"
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (active) palette.accent else Color.Transparent)
-                                .clickable { viewModel.setZoomRatio(z) }
-                                .padding(horizontal = 9.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = label,
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontSize = 11.sp,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                color = if (active) Color.White else palette.textSecondary
-                            )
-                        }
-                    }
-                }
-            }
+            // Curved Focal-Length Zoom Wheel (Optical ruler + 35mm eq + up to 30x zoom)
+            CurvedFocalZoomWheel(
+                zoomRatio = state.zoomRatio,
+                maxElectronicZoom = state.settings.maxElectronicZoom,
+                backdrop = backdrop,
+                onSelectZoom = { viewModel.setZoomRatio(it) }
+            )
 
             // Primary Scrollable Mode Rail + 18-Mode More Drawer Trigger
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(horizontal = 18.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val primaryModes = listOf(
@@ -789,46 +842,45 @@ fun CameraScreen(
                     val selected = state.captureMode == mode
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable { viewModel.setCaptureMode(mode) }
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { viewModel.setCaptureMode(mode) }
+                            .padding(horizontal = 4.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = if (mode == CaptureMode.ULTRA_RES) state.halReport?.detectedHighResLabel ?: "108MP" else mode.label,
                             fontSize = 12.sp,
+                            letterSpacing = if (selected) 0.9.sp else 0.4.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) palette.accent else palette.textSecondary
+                            color = if (selected) Color.White else palette.textSecondary
                         )
-                        if (selected) {
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 2.dp)
-                                    .size(width = 16.dp, height = 2.5.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(palette.accent)
-                            )
-                        }
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 3.dp)
+                                .size(width = if (selected) 18.dp else 4.dp, height = 3.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (selected) palette.accent else Color.Transparent)
+                        )
                     }
                 }
-                IconButton(onClick = { viewModel.setModesDrawer(!state.modesDrawerOpen) }, modifier = Modifier.size(32.dp).testTag("more_modes_button")) {
+                IconButton(onClick = { viewModel.setModesDrawer(!state.modesDrawerOpen) }, modifier = Modifier.size(48.dp).testTag("more_modes_button")) {
                     Icon(Icons.Default.GridView, contentDescription = "All 18 modes", tint = palette.textPrimary)
                 }
             }
 
-            // Bottom Action Row: Gallery2 Thumbnail Ring · Precision Shutter · Flip Lens
+            // Bottom Action Row: Specular Gallery Ring · Machined Leica Shutter · Glass Flip Lens
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp, vertical = 4.dp),
+                    .padding(horizontal = 28.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Gallery2 Bridge / Secure Studio Review Ring
                 val latest = state.mediaItems.firstOrNull()
-                Box(
+                StarlightGlassBox(
                     modifier = Modifier
-                        .size(54.dp)
-                        .clip(CircleShape)
-                        .background(palette.surfaceCard)
-                        .border(1.5.dp, palette.borderSpecular, CircleShape)
+                        .size(56.dp)
                         .clickable {
                             if (latest != null && !ColorOsGalleryBridge.tryOpenInColorOsGallery(context, latest.file, latest.isVideo)) {
                                 onOpenStudio()
@@ -837,76 +889,57 @@ fun CameraScreen(
                             }
                         }
                         .testTag("gallery_button"),
-                    contentAlignment = Alignment.Center
+                    backdrop = backdrop,
+                    cornerRadius = 28.dp,
+                    accentBorder = latest != null
                 ) {
                     if (latest != null && !latest.isVideo) {
                         AsyncImage(
                             model = latest.file,
                             contentDescription = "Open Gallery or Studio",
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(3.dp)
+                                .clip(CircleShape)
                         )
                     } else {
                         Icon(Icons.Default.PhotoLibrary, contentDescription = "Open Studio", tint = palette.textPrimary)
                     }
                 }
 
-                // Customizable Mechanical Precision Shutter Button
-                val shutterInnerColor = when {
-                    state.captureMode.isLiveMode -> if (state.liveStats.isLive) palette.dangerRed else palette.secondaryAccent
-                    state.captureMode.isVideoLike -> palette.dangerRed
-                    state.settings.shutterStyle == ShutterStyle.RED_DOT -> palette.accent
-                    else -> Color.White
-                }
-                val shutterShape = if (state.settings.shutterStyle == ShutterStyle.CINEMA_SQUARE || state.isRecording) {
-                    RoundedCornerShape(16.dp)
-                } else CircleShape
-
-                Box(
-                    modifier = Modifier
-                        .size(78.dp)
-                        .clip(CircleShape)
-                        .border(3.5.dp, if (state.isRecording || state.liveStats.isLive) palette.dangerRed else palette.accent, CircleShape)
-                        .clickable {
-                            when {
-                                state.captureMode.isLiveMode -> viewModel.toggleLiveStream()
-                                state.captureMode.isVideoLike -> toggleVideoCapture()
-                                else -> triggerPhotoCapture()
-                            }
+                // Precision Machined Leica Mechanical Shutter Button
+                LeicaMechanicalShutterButton(
+                    isRecording = state.isRecording,
+                    isLiveMode = state.captureMode.isLiveMode,
+                    isLiveActive = state.liveStats.isLive,
+                    isVideoLike = state.captureMode.isVideoLike,
+                    recordingSeconds = state.recordingSeconds,
+                    shutterStyle = state.settings.shutterStyle,
+                    onClick = {
+                        when {
+                            state.captureMode.isLiveMode -> viewModel.toggleLiveStream()
+                            state.captureMode.isVideoLike -> toggleVideoCapture()
+                            else -> triggerPhotoCapture()
                         }
-                        .testTag("shutter_button"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(if (state.isRecording) 34.dp else 62.dp)
-                            .clip(shutterShape)
-                            .background(shutterInnerColor)
-                    )
-                    if (state.isRecording) {
-                        Text(
-                            text = String.format(Locale.US, "%02d:%02d", state.recordingSeconds / 60, state.recordingSeconds % 60),
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontSize = 10.sp,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
                     }
-                }
+                )
 
-                // Lens Switch + Studio Shortcut
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { viewModel.toggleFrontCamera() },
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(CircleShape)
-                            .background(palette.surfaceCard)
-                            .border(1.dp, palette.borderSpecular, CircleShape)
-                            .testTag("switch_camera_button")
-                    ) {
-                        Icon(Icons.Default.Cameraswitch, contentDescription = "Flip front and rear lens", tint = palette.textPrimary)
-                    }
+                // Tactile Liquid Glass Lens Switch Button
+                StarlightGlassBox(
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clickable { viewModel.toggleFrontCamera() }
+                        .testTag("switch_camera_button"),
+                    backdrop = backdrop,
+                    cornerRadius = 27.dp
+                ) {
+                    Icon(
+                        Icons.Default.Cameraswitch,
+                        contentDescription = "Flip front and rear lens",
+                        tint = palette.textPrimary,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
         }
