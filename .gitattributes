@@ -1,2 +1,4 @@
 miui-camera-port/artifacts/*.apk filter=lfs diff=lfs merge=lfs -text
 miui-camera-port/artifacts/*.zip filter=lfs diff=lfs merge=lfs -text
+leica-6.4-port/*.apk filter=lfs diff=lfs merge=lfs -text
+leica-6.8-port/*.apk filter=lfs diff=lfs merge=lfs -text

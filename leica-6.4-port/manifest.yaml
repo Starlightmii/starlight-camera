@@ -1,0 +1,25 @@
+folder: leica-6.4-port
+title: Leica 6.4 HyperOS Port Base
+device:
+  codename: sweet/sweetin
+  model: Xiaomi Redmi Note 10 Pro Max
+  os: ColorOS 17
+apk:
+  file: LeicaCamera_v6.4_HyperOS.apk
+  size_bytes: 204891108
+  sha256: d4dd121dde26d6619af5cabc489b44bfb3f23535e55c9f4676ca5d6ab731b47f
+  package: com.android.camera
+  version_name: 6.4.000530.0
+  version_code: 640005300
+  min_sdk: 29
+  target_sdk: 36
+  signer: AOSP test key (CN=Android)
+  dex_count: 8
+  lib_count: 57
+status: base-ready
+boot_risk: low          # normal op-mode 0x9005; no MomentCaptureChain/SoftwareRaw/CameraZoomCalibration
+sweetin_known: true      # present in device table Lc/c
+leica_finishing: missing # graft classes13 LeicaDaylight + Q51 + color-v3 from 6.8 build
+notes:
+  - Recommended working base for sweetin.
+  - Does not contain the heavy Leica finishing pipeline.

@@ -5,6 +5,8 @@ libs/*.so
 !miui-camera-port/artifacts/
 !miui-camera-port/artifacts/*.apk
 !miui-camera-port/artifacts/*.sha256
+!leica-6.4-port/*.apk
+!leica-6.8-port/*.apk
 *.idsig
 *.log
 *.tmp
