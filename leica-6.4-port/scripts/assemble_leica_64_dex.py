@@ -13,10 +13,12 @@ Why this exists:
 How this fixes it cleanly & permanently:
   1. Only reassembles `smali*` folders that were ACTUALLY modified by `patch_leica_64.py`
      (unmodified stock `classes*.dex` files are preserved byte-for-byte from the base APK).
-  2. Auto-detects the original DEX bytecode version (`039`/`040`/`041`) and invokes `smali`
-     bundled inside `apktool.jar` with matching `--api`.
-  3. If any modified `smali*` folder fails assembly (e.g. 65K reference overflow),
-     automatically offloads ~25% of non-core classes (prioritizing leaf/obfuscated packages
+  2. Auto-detects the bundled Smali library inside `apktool.jar` (`Smali` + `SmaliOptions`
+     via a reflection `SmaliBridge`, or `smali.Main`, or single-DEX `apktool b` fallback)
+     so it works across every Apktool 2.x / 3.x release without external downloads.
+  3. Matches the original DEX bytecode version (`039`/`040`/`041`) via `--api`.
+  4. If any modified `smali*` folder fails assembly (e.g. 65K reference overflow),
+     automatically offloads ~28% of non-core classes (prioritizing leaf/obfuscated packages
      outside `com/android/camera/`, `android/`, `androidx/`, `miui/`) into a new contiguous
      overflow DEX folder `smali_classes{N+1}/`, then assembles both cleanly.
 
@@ -29,6 +31,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from collections import deque
 from pathlib import Path
@@ -44,6 +47,58 @@ CORE_PREFIXES = (
     "miuix/",
     "com/xiaomi/camera/",
 )
+
+SMALI_BRIDGE_JAVA = r"""import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.List;
+
+public class SmaliBridge {
+    public static void main(String[] args) {
+        if (args.length < 5) {
+            System.err.println("Usage: SmaliBridge <smaliClass> <optionsClass> <apiLevel> <outDex> <smaliDir>");
+            System.exit(2);
+        }
+        String smaliClass = args[0];
+        String optsClass = args[1];
+        int apiLevel = Integer.parseInt(args[2]);
+        String outDex = args[3];
+        String smaliDir = args[4];
+        try {
+            Class<?> sc = Class.forName(smaliClass);
+            Class<?> oc = Class.forName(optsClass);
+            Object opts = oc.getDeclaredConstructor().newInstance();
+
+            try { oc.getField("apiLevel").setInt(opts, apiLevel); } catch (Throwable ignored) {}
+            try { oc.getField("outputDexFile").set(opts, outDex); } catch (Throwable ignored) {}
+            try {
+                oc.getField("jobs").setInt(opts, Math.max(1, Runtime.getRuntime().availableProcessors()));
+            } catch (Throwable ignored) {}
+            try { oc.getField("verboseErrors").setBoolean(opts, true); } catch (Throwable ignored) {}
+
+            Method target;
+            Object arg2;
+            try {
+                target = sc.getMethod("assemble", oc, List.class);
+                arg2 = Collections.singletonList(smaliDir);
+            } catch (NoSuchMethodException e) {
+                target = sc.getMethod("assemble", oc, String[].class);
+                arg2 = new String[]{smaliDir};
+            }
+            Object res = target.invoke(null, opts, arg2);
+            boolean ok = !(res instanceof Boolean) || ((Boolean) res).booleanValue();
+            System.exit(ok ? 0 : 1);
+        } catch (InvocationTargetException ite) {
+            Throwable cause = ite.getCause() != null ? ite.getCause() : ite;
+            cause.printStackTrace(System.err);
+            System.exit(1);
+        } catch (Throwable t) {
+            t.printStackTrace(System.err);
+            System.exit(1);
+        }
+    }
+}
+"""
 
 
 def smali_dir_to_dex_name(dir_name: str) -> str:
@@ -72,17 +127,40 @@ def detect_dex_api(base_apk: Path, dex_name: str) -> int:
     return 35
 
 
-def detect_smali_main_class(apktool_jar: Path) -> str:
-    candidates = (
-        ("com/android/tools/smali/smali/Main.class", "com.android.tools.smali.smali.Main"),
-        ("org/jf/smali/Main.class", "org.jf.smali.Main"),
-    )
+def detect_smali_backend(apktool_jar: Path):
+    """
+    Inspect apktool.jar to select the fastest available Smali assembly backend:
+      1. ('api', smali_fqcn, options_fqcn)  — works on Apktool 2.9+ / 3.x (including 3.0.3)
+      2. ('cli', main_fqcn, None)           — works on jars exposing smali.Main
+      3. ('apktool_single', None, None)     — universal fallback invoking apktool b on 1 folder
+    """
     with zipfile.ZipFile(apktool_jar, "r") as zf:
         names = set(zf.namelist())
-        for class_entry, fqcn in candidates:
-            if class_entry in names:
-                return fqcn
-    raise RuntimeError(f"Could not find smali Main class inside {apktool_jar}")
+
+    # 1. Prefer Smali + SmaliOptions API (used internally by Apktool 3.x)
+    for entry in sorted(names):
+        if entry.endswith("/Smali.class"):
+            pkg_prefix = entry[: -len("Smali.class")]
+            opts_entry = pkg_prefix + "SmaliOptions.class"
+            if opts_entry in names:
+                smali_fqcn = entry[:-6].replace("/", ".")
+                opts_fqcn = opts_entry[:-6].replace("/", ".")
+                return ("api", smali_fqcn, opts_fqcn)
+
+    # 2. Check for smali CLI Main class
+    for entry in sorted(names):
+        if entry.endswith("/smali/Main.class"):
+            return ("cli", entry[:-6].replace("/", "."), None)
+
+    # 3. Universal fallback: invoke apktool b on a single-folder isolated project
+    return ("apktool_single", None, None)
+
+
+def compile_smali_bridge(work_dir: Path) -> Path:
+    bridge_src = work_dir / "SmaliBridge.java"
+    bridge_src.write_text(SMALI_BRIDGE_JAVA, encoding="utf-8")
+    subprocess.run(["javac", "--release", "11", "-d", str(work_dir), str(bridge_src)], check=True)
+    return work_dir
 
 
 def find_max_dex_index(base_apk: Path, decode_dir: Path) -> int:
@@ -134,7 +212,6 @@ def split_smali_folder(src_dir: Path, dst_dir: Path, fraction: float = 0.28) -> 
     if target_count < 1:
         target_count = 1
 
-    # Prefer moving only non-core files when enough exist; otherwise include tail core files
     pool = non_core if len(non_core) >= target_count else ordered
     to_move = pool[:target_count]
 
@@ -149,21 +226,68 @@ def split_smali_folder(src_dir: Path, dst_dir: Path, fraction: float = 0.28) -> 
     return moved
 
 
-def run_smali(apktool_jar: Path, smali_main: str, api_level: int, smali_dir: Path, out_dex: Path):
-    cmd = [
-        "java",
-        "-Xmx4g",
-        "-cp",
-        str(apktool_jar),
-        smali_main,
-        "a",
-        "--api",
-        str(api_level),
-        "-o",
-        str(out_dex),
-        str(smali_dir),
-    ]
-    return subprocess.run(cmd, capture_output=True, text=True)
+def run_single_dex_assemble(
+    backend,
+    apktool_jar: Path,
+    bridge_dir: Path,
+    decode_dir: Path,
+    api_level: int,
+    smali_dir: Path,
+    out_dex: Path,
+):
+    mode, cls_a, cls_b = backend
+    if mode == "api":
+        cp = f"{bridge_dir}{os.pathsep}{apktool_jar}"
+        cmd = [
+            "java",
+            "-Xmx4g",
+            "-cp",
+            cp,
+            "SmaliBridge",
+            cls_a,
+            cls_b,
+            str(api_level),
+            str(out_dex),
+            str(smali_dir),
+        ]
+        return subprocess.run(cmd, capture_output=True, text=True)
+
+    if mode == "cli":
+        cmd = [
+            "java",
+            "-Xmx4g",
+            "-cp",
+            str(apktool_jar),
+            cls_a,
+            "a",
+            "--api",
+            str(api_level),
+            "-o",
+            str(out_dex),
+            str(smali_dir),
+        ]
+        return subprocess.run(cmd, capture_output=True, text=True)
+
+    # Universal fallback: build a single isolated smali folder via apktool b and extract classes.dex
+    with tempfile.TemporaryDirectory(prefix="sl_apktool_single_") as tmp:
+        ws = Path(tmp) / "ws"
+        ws.mkdir(parents=True, exist_ok=True)
+        for meta_name in ("apktool.yml", "AndroidManifest.xml"):
+            src_meta = decode_dir / meta_name
+            if src_meta.is_file():
+                shutil.copy2(src_meta, ws / meta_name)
+        os.symlink(smali_dir.resolve(), ws / "smali")
+        tmp_apk = Path(tmp) / "single.apk"
+        res = subprocess.run(
+            ["java", "-Xmx4g", "-jar", str(apktool_jar), "b", "-f", "-o", str(tmp_apk), str(ws)],
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode == 0 and tmp_apk.is_file():
+            with zipfile.ZipFile(tmp_apk, "r") as zf:
+                if "classes.dex" in zf.namelist():
+                    out_dex.write_bytes(zf.read("classes.dex"))
+        return res
 
 
 def main():
@@ -182,8 +306,8 @@ def main():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    smali_main = detect_smali_main_class(apktool_jar)
-    print(f"[assemble_leica_64_dex] Using smali main class: {smali_main}")
+    backend = detect_smali_backend(apktool_jar)
+    print(f"[assemble_leica_64_dex] Selected Smali backend: {backend}")
 
     manifest_file = decode_dir / ".starlight_modified_dex.txt"
     if manifest_file.is_file():
@@ -198,61 +322,65 @@ def main():
     next_dex_idx = find_max_dex_index(base_apk, decode_dir) + 1
     print(f"[assemble_leica_64_dex] Modified DEX dirs to assemble: {mod_dirs} (next overflow slot: classes{next_dex_idx}.dex)")
 
-    queue = deque(decode_dir / name for name in mod_dirs)
-    split_counts = {}
+    with tempfile.TemporaryDirectory(prefix="sl_smali_bridge_") as bridge_tmp:
+        bridge_dir = Path(bridge_tmp)
+        if backend[0] == "api":
+            compile_smali_bridge(bridge_dir)
 
-    while queue:
-        smali_dir = queue.popleft()
-        dex_name = smali_dir_to_dex_name(smali_dir.name)
-        out_dex = out_dir / dex_name
-        api_level = detect_dex_api(base_apk, dex_name)
-        file_count = len(list_smali_files(smali_dir))
-        print(f"[assemble_leica_64_dex] Assembling {smali_dir.name} ({file_count} files) -> {dex_name} (api {api_level})...")
+        queue = deque(decode_dir / name for name in mod_dirs)
+        split_counts = {}
 
-        res = run_smali(apktool_jar, smali_main, api_level, smali_dir, out_dex)
-        if res.returncode == 0 and out_dex.is_file():
-            size_mb = out_dex.stat().st_size / (1024 * 1024)
-            print(f"[assemble_leica_64_dex] OK: {dex_name} ({size_mb:.2f} MB)")
-            continue
+        while queue:
+            smali_dir = queue.popleft()
+            dex_name = smali_dir_to_dex_name(smali_dir.name)
+            out_dex = out_dir / dex_name
+            api_level = detect_dex_api(base_apk, dex_name)
+            file_count = len(list_smali_files(smali_dir))
+            print(f"[assemble_leica_64_dex] Assembling {smali_dir.name} ({file_count} files) -> {dex_name} (api {api_level})...")
 
-        err_text = ((res.stdout or "") + "\n" + (res.stderr or "")).strip()
-        print(f"[assemble_leica_64_dex] Assembly failed for {smali_dir.name}:\n{err_text}", file=sys.stderr)
-        if out_dex.exists():
-            out_dex.unlink()
-
-        # Retry with --api 35 if lower API rejected a newer DEX opcode
-        if api_level < 35 and "Unsigned short value out of range" not in err_text:
-            print(f"[assemble_leica_64_dex] Retrying {smali_dir.name} with --api 35...")
-            res2 = run_smali(apktool_jar, smali_main, 35, smali_dir, out_dex)
-            if res2.returncode == 0 and out_dex.is_file():
+            res = run_single_dex_assemble(backend, apktool_jar, bridge_dir, decode_dir, api_level, smali_dir, out_dex)
+            if res.returncode == 0 and out_dex.is_file():
                 size_mb = out_dex.stat().st_size / (1024 * 1024)
-                print(f"[assemble_leica_64_dex] OK (api 35): {dex_name} ({size_mb:.2f} MB)")
+                print(f"[assemble_leica_64_dex] OK: {dex_name} ({size_mb:.2f} MB)")
                 continue
-            err_text = ((res2.stdout or "") + "\n" + (res2.stderr or "")).strip()
+
+            err_text = ((res.stdout or "") + "\n" + (res.stderr or "")).strip()
+            print(f"[assemble_leica_64_dex] Assembly failed for {smali_dir.name}:\n{err_text}", file=sys.stderr)
             if out_dex.exists():
                 out_dex.unlink()
 
-        # Automatic 65K overflow rebalancing: split ~28% of classes into next contiguous smali_classes{N}
-        attempts = split_counts.get(smali_dir.name, 0)
-        if attempts >= 6 or file_count < 4:
-            print(f"ERROR: Could not assemble {smali_dir.name} after {attempts} split attempts.", file=sys.stderr)
-            sys.exit(1)
+            # Retry with --api 35 if lower API rejected a newer DEX opcode
+            if api_level < 35 and backend[0] != "apktool_single" and "Unsigned short value out of range" not in err_text:
+                print(f"[assemble_leica_64_dex] Retrying {smali_dir.name} with --api 35...")
+                res2 = run_single_dex_assemble(backend, apktool_jar, bridge_dir, decode_dir, 35, smali_dir, out_dex)
+                if res2.returncode == 0 and out_dex.is_file():
+                    size_mb = out_dex.stat().st_size / (1024 * 1024)
+                    print(f"[assemble_leica_64_dex] OK (api 35): {dex_name} ({size_mb:.2f} MB)")
+                    continue
+                if out_dex.exists():
+                    out_dex.unlink()
 
-        overflow_name = f"smali_classes{next_dex_idx}"
-        next_dex_idx += 1
-        overflow_dir = decode_dir / overflow_name
-        moved = split_smali_folder(smali_dir, overflow_dir, fraction=0.28)
-        if moved <= 0:
-            print(f"ERROR: Unable to split {smali_dir.name} further.", file=sys.stderr)
-            sys.exit(1)
+            # Automatic 65K overflow rebalancing: split ~28% of classes into next contiguous smali_classes{N}
+            attempts = split_counts.get(smali_dir.name, 0)
+            if attempts >= 6 or file_count < 4:
+                print(f"ERROR: Could not assemble {smali_dir.name} after {attempts} split attempts.", file=sys.stderr)
+                sys.exit(1)
 
-        split_counts[smali_dir.name] = attempts + 1
-        print(
-            f"[assemble_leica_64_dex] Rebalanced 65K overflow: moved {moved} smali files "
-            f"from {smali_dir.name} -> {overflow_name}; retrying both..."
-        )
-        queue.appendleft(overflow_dir)
-        queue.appendleft(smali_dir)
+            overflow_name = f"smali_classes{next_dex_idx}"
+            next_dex_idx += 1
+            overflow_dir = decode_dir / overflow_name
+            moved = split_smali_folder(smali_dir, overflow_dir, fraction=0.28)
+            if moved <= 0:
+                print(f"ERROR: Unable to split {smali_dir.name} further.", file=sys.stderr)
+                sys.exit(1)
+
+            split_counts[smali_dir.name] = attempts + 1
+            print(
+                f"[assemble_leica_64_dex] Rebalanced 65K overflow: moved {moved} smali files "
+                f"from {smali_dir.name} -> {overflow_name}; retrying both..."
+            )
+            queue.appendleft(overflow_dir)
+            queue.appendleft(smali_dir)
 
     built = sorted(p.name for p in out_dir.glob("classes*.dex"))
     print(f"[assemble_leica_64_dex] SUCCESS: Assembled {len(built)} DEX file(s): {built}")
