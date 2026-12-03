@@ -1,13 +1,16 @@
-name: Build & Release Starlight Camera APK
+name: Build & Auto-Release Starlight Camera APK
 
 on:
   push:
+    branches:
+      - main
+      - master
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g. vMax.60)'
+        description: 'Custom release tag (defaults to starlight-camera-vMax.60)'
         required: false
         default: ''
       prerelease:
@@ -19,9 +22,13 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: starlight-camera-release-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-release:
-    name: Build Starlight Camera APK & KSU Module
+    name: Build Starlight Camera APK & KernelSU Module
     runs-on: ubuntu-latest
 
     steps:
@@ -37,7 +44,7 @@ jobs:
           elif [[ -n "${{ inputs.release_tag }}" ]]; then
             TAG="${{ inputs.release_tag }}"
           else
-            TAG="vMax.60-build.${{ github.run_number }}"
+            TAG="starlight-camera-vMax.60"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
@@ -56,10 +63,10 @@ jobs:
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Set up Gradle
+      - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 'current'
+          gradle-version: '9.3.1'
 
       - name: Prepare signing keystore
         shell: bash
@@ -80,18 +87,16 @@ jobs:
             fi
           fi
 
-      - name: Build Starlight Camera APK
+      - name: Compile Starlight Camera APK (Debug & Release)
         shell: bash
         run: |
-          if [[ -f ./gradlew ]]; then
-            chmod +x ./gradlew
-            ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon
-          else
-            gradle :app:assembleDebug :app:assembleRelease --no-daemon
-          fi
+          gradle :app:assembleDebug :app:assembleRelease --no-daemon
 
-      - name: Package APK, optional Release signing, and KernelSU ZIP
+      - name: Align, Sign, Verify APK & Package KernelSU ZIP
         env:
+          STARLIGHT_KEYSTORE_BASE64: ${{ secrets.STARLIGHT_KEYSTORE_BASE64 }}
+          STARLIGHT_KS_ALIAS: ${{ secrets.STARLIGHT_KS_ALIAS }}
+          STARLIGHT_KS_PASS: ${{ secrets.STARLIGHT_KS_PASS }}
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
@@ -100,33 +105,58 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${{ steps.meta.outputs.tag }}"
+          export ANDROID_SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BT="${ANDROID_SDK_ROOT}/build-tools/36.0.0"
+          if [[ ! -d "$BT" ]]; then
+            BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
+          fi
           mkdir -p dist
 
+          RELEASE_UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
           DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
-          if [[ -f "$DEBUG_APK" ]]; then
-            cp "$DEBUG_APK" "dist/StarlightCamera-${TAG}.apk"
+
+          # Produce 4K-aligned signed release APK (uses repo secret keystore if present, else debug.keystore)
+          OUT_RELEASE="dist/StarlightCamera-${TAG}-signed.apk"
+          if [[ -f "$RELEASE_UNSIGNED" ]]; then
+            KS_FILE="debug.keystore"
+            KS_ALIAS="androiddebugkey"
+            KS_STORE_PASS="android"
+            KS_KEY_PASS="android"
+
+            if [[ -n "${STARLIGHT_KEYSTORE_BASE64:-}" ]]; then
+              echo "$STARLIGHT_KEYSTORE_BASE64" | base64 -d > release.jks
+              KS_FILE="release.jks"
+              KS_ALIAS="${STARLIGHT_KS_ALIAS:-starlight}"
+              KS_STORE_PASS="${STARLIGHT_KS_PASS:-starlight}"
+              KS_KEY_PASS="${STARLIGHT_KS_PASS:-starlight}"
+            elif [[ -n "${RELEASE_KEYSTORE_BASE64:-}" ]]; then
+              echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > release.jks
+              KS_FILE="release.jks"
+              KS_ALIAS="${RELEASE_KEY_ALIAS}"
+              KS_STORE_PASS="${RELEASE_KEYSTORE_PASSWORD}"
+              KS_KEY_PASS="${RELEASE_KEY_PASSWORD}"
+            fi
+
+            "$BT/zipalign" -v -p 4 "$RELEASE_UNSIGNED" "dist/aligned.apk"
+            "$BT/apksigner" sign \
+              --ks "$KS_FILE" \
+              --ks-pass "pass:${KS_STORE_PASS}" \
+              --ks-key-alias "$KS_ALIAS" \
+              --key-pass "pass:${KS_KEY_PASS}" \
+              --out "$OUT_RELEASE" \
+              "dist/aligned.apk"
+            rm -f "dist/aligned.apk" "${OUT_RELEASE}.idsig" release.jks
+            "$BT/zipalign" -c -p 4 "$OUT_RELEASE"
+            "$BT/apksigner" verify --verbose "$OUT_RELEASE"
+          elif [[ -f "$DEBUG_APK" ]]; then
+            cp "$DEBUG_APK" "$OUT_RELEASE"
           else
-            echo "ERROR: Debug APK not found at $DEBUG_APK"
+            echo "ERROR: No compiled APK found"
             exit 1
           fi
 
-          RELEASE_UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
-          if [[ -f "$RELEASE_UNSIGNED" && -n "${RELEASE_KEYSTORE_BASE64:-}" ]]; then
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > release.keystore
-            BUILD_TOOLS_DIR="${ANDROID_HOME}/build-tools/36.0.0"
-            "${BUILD_TOOLS_DIR}/zipalign" -v -p 4 "$RELEASE_UNSIGNED" "dist/aligned-release.apk"
-            "${BUILD_TOOLS_DIR}/apksigner" sign \
-              --ks release.keystore \
-              --ks-pass "pass:${RELEASE_KEYSTORE_PASSWORD}" \
-              --ks-key-alias "${RELEASE_KEY_ALIAS}" \
-              --key-pass "pass:${RELEASE_KEY_PASSWORD}" \
-              --out "dist/StarlightCamera-${TAG}-release.apk" \
-              "dist/aligned-release.apk"
-            rm -f release.keystore "dist/aligned-release.apk"
-          fi
-
           if [[ -d ksu-module ]]; then
-            (cd ksu-module && zip -r9 "../dist/StarlightCamera-KSU-${TAG}.zip" module.prop customize.sh post-fs-data.sh)
+            (cd ksu-module && zip -r9 "../dist/StarlightCamera-${TAG}-ColorOS17-KSU.zip" module.prop customize.sh post-fs-data.sh)
           fi
 
           (cd dist && sha256sum * > SHA256SUMS.txt)
@@ -135,26 +165,45 @@ jobs:
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: starlight-camera-${{ steps.meta.outputs.tag }}
+          name: StarlightCamera-${{ steps.meta.outputs.tag }}
           path: dist/*
-          retention-days: 30
+          retention-days: 90
 
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: Starlight Camera ${{ steps.meta.outputs.tag }}
-          prerelease: ${{ inputs.prerelease || false }}
-          generate_release_notes: true
-          body: |
-            ## Starlight Camera ${{ steps.meta.outputs.tag }}
-            Built natively for Redmi Note 10 Pro / Pro Max (`sweet` 108 MP & `sweetin` 64 MP / 108 MP).
+      - name: Publish Starlight Camera APK & KernelSU Module to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          NOTES="Starlight Camera ${TAG} (commit ${SHORT_SHA}) — Native ColorOS 17 Leica & Liquid Glass Pro Camera Suite for sweet (108 MP) & sweetin (64 MP / 108 MP).
 
-            ### Included Downloads
-            - **StarlightCamera-${{ steps.meta.outputs.tag }}.apk** — Ready-to-install Starlight Camera APK
-            - **StarlightCamera-KSU-${{ steps.meta.outputs.tag }}.zip** — Optional KernelSU companion tuning module
-            - **SHA256SUMS.txt** — File integrity checksums
+          ### Downloads
+          - **StarlightCamera-${TAG}-signed.apk** — Standalone native Android APK (4K-aligned & signed)
+          - **StarlightCamera-${TAG}-ColorOS17-KSU.zip** — Companion KernelSU tuning module (stock Oplus Camera untouched)
+          - **SHA256SUMS.txt** — File integrity checksums
 
-            *Credits: Starlight*
-          files: |
-            dist/*
+          ### Highlights
+          - 5 switchable UI themes (ColorOS 17 Native AGSL Liquid Glass, Leica Classic, MIUI Liquid, Pitch Black OLED, Pro Alpha) + 5 selectable app launcher icons
+          - Dynamic 64 MP / 108 MP Camera2 HAL capture, 4K30/1080p60/1080p120/720p240 video, EIS/Super Steady, and up to 30x electronic zoom
+          - Tiled 2048x2048 GLES3 GPU pipeline with 28 extracted LUTs, Leica/Sony/Hasselblad/Fuji looks, StarUpscale SR, and 60fps optical-flow frame interpolation
+          - One-tap Hugging Face Tiny AI Model Hub + bundled offline ML Kit (Auto-Naming, Face/Age, QR, OCR + Translation) + Live Talk-to-AI Copilot
+          - 3D AR Object Spawner, Face Try-On, Live Background Swap, 3D AI Music Video Studio, and Camera-Only LAN Live Stream Studio + Remote Assist API
+          - Customizable averaged multi-core CPU temp, Battery/Skin temp, and Adreno GPU MHz HUD
+
+          Credits: Starlight."
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --title "Starlight Camera ${TAG}" --notes "$NOTES"
+          else
+            PRE_FLAG=""
+            if [[ "${{ inputs.prerelease }}" == "true" ]]; then
+              PRE_FLAG="--prerelease"
+            fi
+            gh release create "$TAG" dist/* \
+              --title "Starlight Camera ${TAG}" \
+              --notes "$NOTES" \
+              $PRE_FLAG
+          fi
