@@ -362,6 +362,252 @@ def patch_coloros_feature_compat(text: str):
     return text, total
 
 
+# Exact decompiled Leica v6.4 w7.b mode-gate tables (from ColorOS 17 sweetin analysis)
+W7_E_SWEET_BOOL_GATES = {
+    "k6": "night",          # NightModuleEntry (isSupportedSuperNightScene)
+    "Z7": "pro_video",      # ProVideoModuleEntry (e.Z7() && e.a8())
+    "a8": "pro_video_log",  # ProVideoModuleEntry
+    "c4": "fast_motion",    # FastMotionModuleEntry
+    "i6": "panorama",       # PanoramaModuleEntry
+    "x5": "slow_shutter",   # SlowShutterModuleEntry
+}
+
+W7_E_MIVI_BOOL_GATES = {
+    "F5": "moon",           # SuperMoon
+    "M3": "clone",          # Clone
+    "T3": "dolly_zoom",     # DollyZoom
+    "a2": "cinematic",      # Cinematic
+    "Y1": "cinemaster",     # Cinemaster
+    "l3": "street",         # Street
+    "a5": "dream",          # Dream
+    "K5": "time_freeze",    # TimeFreeze
+}
+
+W7_A_SWEET_BOOL_GATES = {
+    "A1": "pro_video",      # Pro Video facade
+    "K1": "slow_motion",    # Slow Motion facade
+    "h0": "document",       # Document facade
+    "t1": "long_exposure",  # Long Exposure facade
+    "S0": "wide_selfie",    # Wide Selfie facade
+    "i1": "ai_watermark",   # AI Watermark facade
+    "I0": "polaroid",       # Polaroid facade
+    "z1": "pro_rec",        # Pro Rec facade
+}
+
+W7_A_MIVI_BOOL_GATES = {
+    "J1": "ambilight",      # Ambilight facade
+    "o0": "vlog",           # Vlog / More facade
+}
+
+W7_ANNOTATION_KEY_RE = re.compile(
+    r'"((?:isSupport|isSupported|support)[A-Za-z0-9_]{3,60})"'
+)
+
+W7_MANAGED_ANNOTATION_SUBSTRS = (
+    "supernight",
+    "ultrawide",
+    "macro",
+    "panorama",
+    "document",
+    "slowmotion",
+    "fastmotion",
+    "provideo",
+    "longexposure",
+    "slowshutter",
+    "ultrapixel",
+    "highres",
+    "supportsat",
+    "liveshot",
+    "supermoon",
+    "clonemode",
+    "dollyzoom",
+    "cinemaster",
+    "ambilight",
+    "timefreeze",
+)
+
+
+def _extract_method_annotations(body: str) -> str:
+    """Preserves method-level .annotation ... .end annotation blocks cleanly."""
+    blocks = re.findall(
+        r"^[ \t]*\.annotation\b.*?^[ \t]*\.end annotation[ \t]*\n?",
+        body,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    return "".join(blocks)
+
+
+def patch_w7_feature_gates(text: str, norm_path: str):
+    """
+    11. Feed sweet/sweetin capabilities into Leica v6.4's obfuscated w7.b device-feature gate:
+      - Redirects Build.DEVICE & ro.product.device reads inside w7/b/ to sweetin/sweet so the
+        device-config factory (e.h()) initializes sweet/sweetin instead of empty defaults.
+      - Bridges exact decompiled mode-gate accessors on w7.b...e and w7.b.b.a to
+        StarlightFeatureCompat (HAL-safe sweetin modes enabled; MIVI-only modes runtime-guarded).
+      - Bridges annotated ()Z feature accessors inside w7/b/ via isFeatureAnnotationEnabled().
+      - Zero try/catch wrapping; 100% ART Verifier clean (.locals 1 on 0-arg methods).
+    """
+    is_w7_pkg = "/w7/b/" in norm_path or norm_path.endswith("/w7/b.smali") or "isSupportedSuperNightScene" in text
+    if not is_w7_pkg:
+        return text, 0
+
+    total = 0
+
+    # A. Redirect Build.DEVICE and SystemProperties device lookups inside w7/b/
+    if "STARLIGHT_W7_DEVICE_ID" not in text and "Landroid/os/Build;->DEVICE:Ljava/lang/String;" in text:
+        dev_pat = re.compile(
+            r"^([ \t]*)sget-object\s+([vp]\d+),\s*Landroid/os/Build;->DEVICE:Ljava/lang/String;",
+            re.MULTILINE,
+        )
+
+        def _repl_w7_dev(m):
+            nonlocal total
+            indent, reg = m.group(1), m.group(2)
+            total += 1
+            return (
+                f"{indent}# STARLIGHT_W7_DEVICE_ID\n"
+                f"{indent}invoke-static {{}}, {SL_COMPAT}->getXiaomiDeviceName()Ljava/lang/String;\n"
+                f"{indent}move-result-object {reg}"
+            )
+
+        text = dev_pat.sub(_repl_w7_dev, text)
+
+    if "STARLIGHT_W7_SYSPROP" not in text and "SystemProperties;->get(" in text and (
+        '"ro.product.device"' in text
+        or '"ro.product.mod_device"' in text
+        or '"ro.build.product"' in text
+    ):
+        sp2_pat = re.compile(
+            r"^([ \t]*)invoke-static\s+\{([^}]+)\},\s*Landroid/os/SystemProperties;->get\(Ljava/lang/String;Ljava/lang/String;\)Ljava/lang/String;",
+            re.MULTILINE,
+        )
+        sp1_pat = re.compile(
+            r"^([ \t]*)invoke-static\s+\{([^}]+)\},\s*Landroid/os/SystemProperties;->get\(Ljava/lang/String;\)Ljava/lang/String;",
+            re.MULTILINE,
+        )
+
+        def _repl_w7_sp2(m):
+            nonlocal total
+            total += 1
+            return f"{m.group(1)}# STARLIGHT_W7_SYSPROP\n{m.group(1)}invoke-static {{{m.group(2)}}}, {SL_COMPAT}->getW7SystemProp(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
+
+        def _repl_w7_sp1(m):
+            nonlocal total
+            total += 1
+            return f"{m.group(1)}# STARLIGHT_W7_SYSPROP\n{m.group(1)}invoke-static {{{m.group(2)}}}, {SL_COMPAT}->getW7SystemProp(Ljava/lang/String;)Ljava/lang/String;"
+
+        text = sp2_pat.sub(_repl_w7_sp2, text)
+        text = sp1_pat.sub(_repl_w7_sp1, text)
+
+    # Identify whether this file is the w7.b...e device config class or w7.b.b.a facade class
+    cls_m = re.search(r"^\.class\s+[^\n]*?(L[^;\s]+;)", text, re.MULTILINE)
+    cls_desc = cls_m.group(1) if cls_m else ""
+    is_e_class = (
+        cls_desc.endswith("/e;")
+        or "isSupportedSuperNightScene" in text
+    )
+    is_a_class = cls_desc.endswith("/a;") and "/w7/b/" in norm_path
+
+    if not (is_e_class or is_a_class):
+        return text, total
+
+    method_pat = re.compile(
+        r"(^\.method\s+[^\n]*\n)(.*?)(^\.end method)",
+        re.MULTILINE | re.DOTALL,
+    )
+
+    def _repl_gate(m):
+        nonlocal total
+        header, body, footer = m.group(1), m.group(2), m.group(3)
+        if " abstract " in header or " native " in header or "STARLIGHT_W7_MODE_GATE" in body:
+            return m.group(0)
+
+        sig_m = re.search(r"\s([A-Za-z0-9_$]+)\(\)([ZI])\s*$", header.strip())
+        if not sig_m:
+            return m.group(0)
+        mname, ret_type = sig_m.group(1), sig_m.group(2)
+        ann_block = _extract_method_annotations(body)
+
+        # 1) Exact w7.b...e integer gate: e.n1() == 0 enables Fun mode
+        if is_e_class and ret_type == "I" and mname == "n1":
+            total += 1
+            new_body = (
+                "    .locals 2\n"
+                f"{ann_block}"
+                "    # STARLIGHT_W7_MODE_GATE\n"
+                "    const-string v0, \"fun_mode_flag\"\n"
+                "    const/4 v1, 0x0\n"
+                f"    invoke-static {{v0, v1}}, {SL_COMPAT}->getSweetIntGate(Ljava/lang/String;I)I\n"
+                "    move-result v0\n"
+                "    return v0\n"
+            )
+            return header + new_body + footer
+
+        if ret_type != "Z":
+            return m.group(0)
+
+        # 2) Exact decompiled method-name gates on w7.b...e and w7.b.b.a
+        sweet_key = None
+        mivi_key = None
+        if is_e_class:
+            sweet_key = W7_E_SWEET_BOOL_GATES.get(mname)
+            mivi_key = W7_E_MIVI_BOOL_GATES.get(mname)
+        if is_a_class and sweet_key is None and mivi_key is None:
+            sweet_key = W7_A_SWEET_BOOL_GATES.get(mname)
+            mivi_key = W7_A_MIVI_BOOL_GATES.get(mname)
+
+        if sweet_key is not None:
+            total += 1
+            new_body = (
+                "    .locals 1\n"
+                f"{ann_block}"
+                "    # STARLIGHT_W7_MODE_GATE\n"
+                f"    const-string v0, \"{sweet_key}\"\n"
+                f"    invoke-static {{v0}}, {SL_COMPAT}->isSweetModeEnabled(Ljava/lang/String;)Z\n"
+                "    move-result v0\n"
+                "    return v0\n"
+            )
+            return header + new_body + footer
+
+        if mivi_key is not None:
+            total += 1
+            new_body = (
+                "    .locals 1\n"
+                f"{ann_block}"
+                "    # STARLIGHT_W7_MODE_GATE\n"
+                f"    const-string v0, \"{mivi_key}\"\n"
+                f"    invoke-static {{v0}}, {SL_COMPAT}->isMiviModeEnabled(Ljava/lang/String;)Z\n"
+                "    move-result v0\n"
+                "    return v0\n"
+            )
+            return header + new_body + footer
+
+        # 3) Annotation-driven fallback for other hardware/MIVI ()Z gates inside w7.b...e
+        if is_e_class and ann_block:
+            ann_m = W7_ANNOTATION_KEY_RE.search(ann_block)
+            if ann_m:
+                ann_key = ann_m.group(1)
+                low = ann_key.lower()
+                if any(sub in low for sub in W7_MANAGED_ANNOTATION_SUBSTRS):
+                    total += 1
+                    new_body = (
+                        "    .locals 2\n"
+                        f"{ann_block}"
+                        "    # STARLIGHT_W7_MODE_GATE\n"
+                        f"    const-string v0, \"{ann_key}\"\n"
+                        "    const/4 v1, 0x0\n"
+                        f"    invoke-static {{v0, v1}}, {SL_COMPAT}->isFeatureAnnotationEnabled(Ljava/lang/String;Z)Z\n"
+                        "    move-result v0\n"
+                        "    return v0\n"
+                    )
+                    return header + new_body + footer
+
+        return m.group(0)
+
+    text = method_pat.sub(_repl_gate, text)
+    return text, total
+
+
 def patch_candy_lut(text: str):
     """3. Guard CandySDK.setLutBitmap against Android 17 libMiFilterSDK SIGSEGV."""
     if "setLutBitmap(JLandroid/graphics/Bitmap;" not in text or "STARLIGHT_LUT_GUARD" in text:
@@ -629,6 +875,7 @@ def main():
         "vendorKeys_highSpeed_sat": 0,
         "a17_res_mgr_throw_guard": 0,
         "coloros_feature_compat": 0,
+        "w7_mode_gates": 0,
         "candySdk_lut_guard": 0,
         "activity_base": 0,
         "base_module": 0,
@@ -652,7 +899,7 @@ def main():
 
     for p in smali_files:
         norm = p.as_posix()
-        if "/com/starlight/camera/" in norm:
+        if "/com/starlight/camera/" in norm or "/miui/util/" in norm or "/com/miui/" in norm:
             continue
         try:
             orig = p.read_text(encoding="utf-8", errors="replace")
@@ -671,6 +918,9 @@ def main():
 
         cur, c = patch_coloros_feature_compat(cur)
         stats["coloros_feature_compat"] += c
+
+        cur, c = patch_w7_feature_gates(cur, norm)
+        stats["w7_mode_gates"] += c
 
         cur, c = patch_candy_lut(cur)
         stats["candySdk_lut_guard"] += c

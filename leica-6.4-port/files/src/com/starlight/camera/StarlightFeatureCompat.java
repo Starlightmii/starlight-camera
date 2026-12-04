@@ -195,6 +195,24 @@ public final class StarlightFeatureCompat {
         return "sweetin";
     }
 
+    /**
+     * Scoped SystemProperties.get replacement used ONLY inside Xiaomi's w7.b feature factory
+     * so ro.product.device / ro.product.mod_device resolve to sweetin/sweet on ColorOS 17.
+     */
+    public static String getW7SystemProp(String key) {
+        return getW7SystemProp(key, "");
+    }
+
+    public static String getW7SystemProp(String key, String defVal) {
+        if ("ro.product.device".equals(key)
+                || "ro.product.mod_device".equals(key)
+                || "ro.product.system.device".equals(key)
+                || "ro.build.product".equals(key)) {
+            return getXiaomiDeviceName();
+        }
+        return getSystemPropString(key, defVal);
+    }
+
     public static String getSystemPropString(String key) {
         return getSystemPropString(key, "");
     }
@@ -356,5 +374,165 @@ public final class StarlightFeatureCompat {
                 "Remapped unsupported MIUI cameraId '%s' -> '0' (available=%s)",
                 requestedId, Arrays.toString(avail)));
         return "0";
+    }
+
+    // ======================== w7.b Mode Gate & MIVI Runtime Router ========================
+
+    private static volatile Boolean sMiviLibsPresent;
+
+    /**
+     * Checks whether the MIUI MIVI native image-processing libraries are present on disk.
+     * On stock ColorOS 17 MIUI V14 vendor HAL these are absent, so MIVI-only modes stay guarded.
+     */
+    public static boolean hasMiviVendorLibs() {
+        Boolean cached = sMiviLibsPresent;
+        if (cached != null) return cached.booleanValue();
+        boolean found = new File("/vendor/lib64/libmialgoengine.so").isFile()
+                || new File("/system/vendor/lib64/libmialgoengine.so").isFile()
+                || new File("/odm/lib64/libmialgoengine.so").isFile();
+        sMiviLibsPresent = Boolean.valueOf(found);
+        return found;
+    }
+
+    /**
+     * Gate helper for hardware-backed sweet/sweetin shooting modes & capabilities.
+     * Consults miui.util.FeatureParser (backed by mounted device_features XML) and enforces
+     * hard safety invariants (SAT zoom 0x9002 is ALWAYS blocked on sweet/sweetin).
+     */
+    public static boolean isSweetModeEnabled(String modeKey) {
+        if (modeKey == null) return false;
+        String k = modeKey.toLowerCase(Locale.US);
+        if (k.contains("sat") && !k.contains("saturation")) {
+            return false;
+        }
+        // Check XML-backed FeatureParser override if matching key exists
+        if (miui.util.FeatureParser.hasFeature(modeKey, miui.util.FeatureParser.TYPE_BOOLEAN)) {
+            return miui.util.FeatureParser.getBoolean(modeKey, true);
+        }
+        switch (k) {
+            case "night":
+            case "super_night":
+                return miui.util.FeatureParser.getBoolean("support_camera_night", true);
+            case "pro_video":
+            case "pro_video_log":
+            case "pro_rec":
+                return miui.util.FeatureParser.getBoolean("support_camera_pro_video", true);
+            case "slow_motion":
+                return miui.util.FeatureParser.getBoolean("support_camera_slow_motion", true);
+            case "fast_motion":
+                return miui.util.FeatureParser.getBoolean("support_camera_hfr", true);
+            case "document":
+                return miui.util.FeatureParser.getBoolean("support_camera_document_mode", true);
+            case "panorama":
+                return miui.util.FeatureParser.getBoolean("support_camera_panorama", true);
+            case "long_exposure":
+            case "slow_shutter":
+                return miui.util.FeatureParser.getBoolean("support_camera_long_exposure", true);
+            case "ultra_wide":
+                return miui.util.FeatureParser.getBoolean("support_camera_ultra_wide", true);
+            case "macro":
+                return miui.util.FeatureParser.getBoolean("support_camera_macro_mode", true);
+            case "high_res":
+            case "ultra_pixel":
+                return miui.util.FeatureParser.getBoolean("support_ultra_pixel_photography", true);
+            case "beauty":
+                return miui.util.FeatureParser.getBoolean("support_camera_skin_beauty", true);
+            case "wide_selfie":
+            case "ai_watermark":
+            case "polaroid":
+            case "fun":
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    /**
+     * Gate helper for MIVI / newer-HAL dependent modes (Moon, Clone, Dolly Zoom, Cinematic,
+     * Cinemaster, Street, Ambilight, Vlog, Dream, Time Freeze).
+     * Disabled by default on V14 vendor HAL to prevent crashes; unlocks automatically if MIVI
+     * vendor libs are installed or if the user enables Experimental MIVI Modes in Settings.
+     */
+    public static boolean isMiviModeEnabled(String modeKey) {
+        if (hasMiviVendorLibs()) {
+            return true;
+        }
+        Context ctx = sAppCtx;
+        if (ctx != null) {
+            try {
+                return StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_EXPERIMENTAL_MIVI_MODES, false);
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Integer gate helper for w7.b...e integer feature accessors (e.g. e.n1() == 0 enables Fun mode).
+     */
+    public static int getSweetIntGate(String gateKey, int defaultValue) {
+        if ("fun_mode_flag".equals(gateKey)) {
+            // FunModuleEntry checks w7.b.b.a.e.n1() == 0
+            return 0;
+        }
+        if ("aux_count".equals(gateKey)) {
+            return getCameraTotalNum();
+        }
+        return miui.util.FeatureParser.getInteger(gateKey, defaultValue);
+    }
+
+    /**
+     * Generic annotation-key bridge for w7.b...e annotated feature getters.
+     */
+    public static boolean isFeatureAnnotationEnabled(String annotationKey, boolean defaultValue) {
+        if (annotationKey == null || annotationKey.isEmpty()) return defaultValue;
+        String lower = annotationKey.toLowerCase(Locale.US);
+        // Hard block SAT zoom & LiveShot on V14 HAL
+        if (lower.contains("supportsat") || lower.contains("sat_zoom") || lower.contains("liveshot")) {
+            return false;
+        }
+        // MIVI-only modes guarded by runtime vendor-lib check
+        if (lower.contains("supermoon") || lower.contains("clonemode")
+                || lower.contains("dollyzoom") || lower.contains("cinemaster")
+                || lower.contains("ambilight") || lower.contains("timefreeze")
+                || lower.contains("film") || lower.contains("vlog")
+                || lower.contains("street") || lower.contains("dream")) {
+            return isMiviModeEnabled(annotationKey);
+        }
+        // Hardware-backed sweet/sweetin capabilities
+        if (lower.contains("supernight") || lower.contains("night")) {
+            return isSweetModeEnabled("night");
+        }
+        if (lower.contains("ultrawide")) {
+            return isSweetModeEnabled("ultra_wide");
+        }
+        if (lower.contains("macro")) {
+            return isSweetModeEnabled("macro");
+        }
+        if (lower.contains("panorama") || lower.contains("pano")) {
+            return isSweetModeEnabled("panorama");
+        }
+        if (lower.contains("document")) {
+            return isSweetModeEnabled("document");
+        }
+        if (lower.contains("slowmotion")) {
+            return isSweetModeEnabled("slow_motion");
+        }
+        if (lower.contains("fastmotion")) {
+            return isSweetModeEnabled("fast_motion");
+        }
+        if (lower.contains("provideo")) {
+            return isSweetModeEnabled("pro_video");
+        }
+        if (lower.contains("longexposure") || lower.contains("slowshutter")) {
+            return isSweetModeEnabled("long_exposure");
+        }
+        if (lower.contains("ultrapixel") || lower.contains("highres")) {
+            return isSweetModeEnabled("ultra_pixel");
+        }
+        if (lower.contains("beauty")) {
+            return isSweetModeEnabled("beauty");
+        }
+        return miui.util.FeatureParser.getBoolean(annotationKey, defaultValue);
     }
 }

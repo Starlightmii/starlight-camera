@@ -1,0 +1,314 @@
+package miui.util;
+
+import android.util.Xml;
+import com.starlight.camera.StarlightLogger;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.xmlpull.v1.XmlPullParser;
+
+/**
+ * Full MIUI FeatureParser compatibility shim for ColorOS 17 (Redmi Note 10 Pro / Pro Max: sweet / sweetin).
+ *
+ * Parses /system/etc/device_features/{OP595DL1,ossi,sweetin,sweet}.xml (plus /product, /vendor, and
+ * /data/local/tmp/starlight_device_features fallback) into thread-safe typed caches backed by
+ * hardware-safe sweet/sweetin defaults so Xiaomi Leica Camera v6.4's mode & capability gates
+ * receive real device feature values on non-MIUI ROMs.
+ *
+ * Credits: Starlight.
+ */
+public final class FeatureParser {
+    public static final int TYPE_BOOLEAN = 1;
+    public static final int TYPE_INTEGER = 2;
+    public static final int TYPE_STRING = 3;
+    public static final int TYPE_INTEGER_ARRAY = 4;
+    public static final int TYPE_STRING_ARRAY = 5;
+    public static final int TYPE_FLOAT = 6;
+
+    private static final String[] CANDIDATE_XML_PATHS = {
+            "/system/etc/device_features/OP595DL1.xml",
+            "/system/etc/device_features/ossi.xml",
+            "/system/etc/device_features/sweetin.xml",
+            "/system/etc/device_features/sweet.xml",
+            "/product/etc/device_features/OP595DL1.xml",
+            "/product/etc/device_features/sweetin.xml",
+            "/product/etc/device_features/sweet.xml",
+            "/vendor/etc/device_features/sweet.xml",
+            "/data/local/tmp/starlight_device_features/sweetin.xml"
+    };
+
+    private static final Map<String, Boolean> sBooleanMap = new HashMap<>();
+    private static final Map<String, Integer> sIntMap = new HashMap<>();
+    private static final Map<String, Float> sFloatMap = new HashMap<>();
+    private static final Map<String, String> sStrMap = new HashMap<>();
+    private static final Map<String, int[]> sIntArrMap = new HashMap<>();
+    private static final Map<String, String[]> sStrArrMap = new HashMap<>();
+
+    private static volatile boolean sLoaded = false;
+    private static volatile String sLoadedSource = "defaults";
+
+    private FeatureParser() {
+    }
+
+    private static void ensureLoaded() {
+        if (sLoaded) return;
+        synchronized (FeatureParser.class) {
+            if (sLoaded) return;
+            seedSweetinDefaults();
+            loadMountedXml();
+            // Hard safety invariant: NEVER allow SAT zoom (0x9002) on sweet/sweetin V14 HAL
+            sBooleanMap.put("is_support_sat_zoom", Boolean.FALSE);
+            sLoaded = true;
+            StarlightLogger.i("FEATURE_PARSER", "Initialized miui.util.FeatureParser from " + sLoadedSource
+                    + " (bools=" + sBooleanMap.size() + ", ints=" + sIntMap.size()
+                    + ", strs=" + sStrMap.size() + ")");
+        }
+    }
+
+    private static void seedSweetinDefaults() {
+        // Platform identification
+        sBooleanMap.put("is_xiaomi_device", Boolean.TRUE);
+        sBooleanMap.put("support_miui_camera", Boolean.TRUE);
+        sBooleanMap.put("support_android_flashlight", Boolean.TRUE);
+        sBooleanMap.put("support_screen_optimize", Boolean.TRUE);
+        sStrMap.put("vendor", "qcom");
+        sStrMap.put("hardware", "qcom");
+
+        // Hardware-backed sweet/sweetin shooting modes
+        sBooleanMap.put("support_camera_manual_function", Boolean.TRUE);
+        sBooleanMap.put("support_camera_peaking_mf", Boolean.TRUE);
+        sBooleanMap.put("support_camera_gradienter", Boolean.TRUE);
+        sBooleanMap.put("support_camera_tilt_shift", Boolean.TRUE);
+        sBooleanMap.put("support_camera_magic_mirror", Boolean.TRUE);
+        sBooleanMap.put("support_camera_quick_snap", Boolean.TRUE);
+        sBooleanMap.put("support_camera_groupshot", Boolean.TRUE);
+        sBooleanMap.put("support_camera_torch_capture", Boolean.TRUE);
+        sBooleanMap.put("support_camera_record_location", Boolean.TRUE);
+        sBooleanMap.put("support_camera_burst_shoot", Boolean.TRUE);
+        sBooleanMap.put("support_camera_square_mode", Boolean.TRUE);
+        sBooleanMap.put("support_camera_night", Boolean.TRUE);
+        sBooleanMap.put("support_camera_portrait", Boolean.TRUE);
+        sBooleanMap.put("support_camera_panorama", Boolean.TRUE);
+        sBooleanMap.put("support_camera_document_mode", Boolean.TRUE);
+        sBooleanMap.put("support_camera_long_exposure", Boolean.TRUE);
+        sBooleanMap.put("support_ultra_pixel_photography", Boolean.TRUE);
+        sBooleanMap.put("support_super_resolution", Boolean.TRUE);
+        sBooleanMap.put("support_front_bokeh", Boolean.TRUE);
+        sBooleanMap.put("support_front_hht_enhance", Boolean.TRUE);
+        sBooleanMap.put("support_hdr", Boolean.TRUE);
+        sBooleanMap.put("support_hht", Boolean.TRUE);
+        sBooleanMap.put("support_chroma_flash", Boolean.TRUE);
+        sBooleanMap.put("support_object_track", Boolean.TRUE);
+        sBooleanMap.put("camera_supported_asd", Boolean.TRUE);
+
+        // Aux lenses & zoom (0=wide, 1=front, 2=depth, 3=macro, 4/5=UW)
+        sBooleanMap.put("support_camera_ultra_wide", Boolean.TRUE);
+        sBooleanMap.put("support_camera_macro_mode", Boolean.TRUE);
+        sBooleanMap.put("is_support_optical_zoom", Boolean.TRUE);
+        sBooleanMap.put("is_support_sat_zoom", Boolean.FALSE);
+        sBooleanMap.put("support_camera_aux_sensor", Boolean.TRUE);
+        sIntMap.put("camera_aux_count", 5);
+
+        // Beauty & filters
+        sBooleanMap.put("support_camera_skin_beauty", Boolean.TRUE);
+        sBooleanMap.put("support_camera_shader_effect", Boolean.TRUE);
+        sBooleanMap.put("support_camera_press_snapshot_mode", Boolean.TRUE);
+        sBooleanMap.put("support_camera_boost_brightness", Boolean.TRUE);
+        sBooleanMap.put("support_camera_dynamic_light_spot", Boolean.TRUE);
+
+        // Video capabilities (4K60, 1080p120, 720p240)
+        sBooleanMap.put("support_camera_4k_quality", Boolean.TRUE);
+        sBooleanMap.put("support_camera_video_60fps", Boolean.TRUE);
+        sBooleanMap.put("support_camera_video_120fps", Boolean.TRUE);
+        sBooleanMap.put("support_camera_hfr", Boolean.TRUE);
+        sBooleanMap.put("support_camera_slow_motion", Boolean.TRUE);
+        sBooleanMap.put("support_camera_pro_video", Boolean.TRUE);
+        sBooleanMap.put("support_camera_movie_solid", Boolean.TRUE);
+        sBooleanMap.put("support_camera_audio_focus", Boolean.TRUE);
+
+        // Numeric parameters
+        sIntMap.put("camera_burst_shoot_count", 100);
+        sIntMap.put("camera_exposure_compensation_steps_num", 12);
+        sFloatMap.put("camera_exposure_compensation_step", 0.333333f);
+        sIntMap.put("support_camera_video_max_fps", 240);
+    }
+
+    private static void loadMountedXml() {
+        for (String path : CANDIDATE_XML_PATHS) {
+            File f = new File(path);
+            if (!f.isFile() || !f.canRead() || f.length() < 64L) {
+                continue;
+            }
+            if (parseXmlFile(f)) {
+                sLoadedSource = path;
+                return;
+            }
+        }
+    }
+
+    private static boolean parseXmlFile(File file) {
+        try (InputStream is = new FileInputStream(file)) {
+            XmlPullParser parser = Xml.newPullParser();
+            parser.setInput(is, "UTF-8");
+            int event = parser.getEventType();
+            String currentArrayTag = null;
+            String currentArrayName = null;
+            List<Integer> intList = null;
+            List<String> strList = null;
+
+            while (event != XmlPullParser.END_DOCUMENT) {
+                if (event == XmlPullParser.START_TAG) {
+                    String tag = parser.getName();
+                    String name = parser.getAttributeValue(null, "name");
+                    if ("bool".equals(tag) && name != null) {
+                        String txt = safeNextText(parser);
+                        if (txt != null) {
+                            sBooleanMap.put(name, Boolean.parseBoolean(txt.trim()));
+                        }
+                    } else if ("integer".equals(tag) && name != null) {
+                        String txt = safeNextText(parser);
+                        if (txt != null) {
+                            try {
+                                sIntMap.put(name, Integer.parseInt(txt.trim()));
+                            } catch (NumberFormatException ignored) {
+                            }
+                        }
+                    } else if ("float".equals(tag) && name != null) {
+                        String txt = safeNextText(parser);
+                        if (txt != null) {
+                            try {
+                                sFloatMap.put(name, Float.parseFloat(txt.trim()));
+                            } catch (NumberFormatException ignored) {
+                            }
+                        }
+                    } else if ("string".equals(tag) && name != null) {
+                        String txt = safeNextText(parser);
+                        if (txt != null) {
+                            sStrMap.put(name, txt.trim());
+                        }
+                    } else if ("integer-array".equals(tag) && name != null) {
+                        currentArrayTag = tag;
+                        currentArrayName = name;
+                        intList = new ArrayList<>();
+                    } else if ("string-array".equals(tag) && name != null) {
+                        currentArrayTag = tag;
+                        currentArrayName = name;
+                        strList = new ArrayList<>();
+                    } else if ("item".equals(tag) && currentArrayTag != null) {
+                        String txt = safeNextText(parser);
+                        if (txt != null) {
+                            if ("integer-array".equals(currentArrayTag) && intList != null) {
+                                try {
+                                    intList.add(Integer.parseInt(txt.trim()));
+                                } catch (NumberFormatException ignored) {
+                                }
+                            } else if ("string-array".equals(currentArrayTag) && strList != null) {
+                                strList.add(txt.trim());
+                            }
+                        }
+                    }
+                } else if (event == XmlPullParser.END_TAG) {
+                    String tag = parser.getName();
+                    if ("integer-array".equals(tag) && currentArrayName != null && intList != null) {
+                        int[] arr = new int[intList.size()];
+                        for (int i = 0; i < intList.size(); i++) arr[i] = intList.get(i);
+                        sIntArrMap.put(currentArrayName, arr);
+                        currentArrayTag = null;
+                        currentArrayName = null;
+                        intList = null;
+                    } else if ("string-array".equals(tag) && currentArrayName != null && strList != null) {
+                        sStrArrMap.put(currentArrayName, strList.toArray(new String[0]));
+                        currentArrayTag = null;
+                        currentArrayName = null;
+                        strList = null;
+                    }
+                }
+                event = parser.next();
+            }
+            return true;
+        } catch (Throwable t) {
+            StarlightLogger.w("FEATURE_PARSER", "Failed parsing " + file.getAbsolutePath() + ": " + t.getMessage());
+            return false;
+        }
+    }
+
+    private static String safeNextText(XmlPullParser parser) {
+        try {
+            return parser.nextText();
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    public static String getLoadedSource() {
+        ensureLoaded();
+        return sLoadedSource;
+    }
+
+    public static boolean hasFeature(String name, int type) {
+        ensureLoaded();
+        if (name == null) return false;
+        switch (type) {
+            case TYPE_BOOLEAN:
+                return sBooleanMap.containsKey(name);
+            case TYPE_INTEGER:
+                return sIntMap.containsKey(name);
+            case TYPE_STRING:
+                return sStrMap.containsKey(name);
+            case TYPE_INTEGER_ARRAY:
+                return sIntArrMap.containsKey(name);
+            case TYPE_STRING_ARRAY:
+                return sStrArrMap.containsKey(name);
+            case TYPE_FLOAT:
+                return sFloatMap.containsKey(name);
+            default:
+                return sBooleanMap.containsKey(name)
+                        || sIntMap.containsKey(name)
+                        || sStrMap.containsKey(name)
+                        || sFloatMap.containsKey(name);
+        }
+    }
+
+    public static boolean getBoolean(String name, boolean defaultValue) {
+        ensureLoaded();
+        if (name == null) return defaultValue;
+        Boolean val = sBooleanMap.get(name);
+        return val != null ? val.booleanValue() : defaultValue;
+    }
+
+    public static int getInteger(String name, int defaultValue) {
+        ensureLoaded();
+        if (name == null) return defaultValue;
+        Integer val = sIntMap.get(name);
+        return val != null ? val.intValue() : defaultValue;
+    }
+
+    public static Float getFloat(String name, float defaultValue) {
+        ensureLoaded();
+        if (name == null) return Float.valueOf(defaultValue);
+        Float val = sFloatMap.get(name);
+        return val != null ? val : Float.valueOf(defaultValue);
+    }
+
+    public static String getString(String name) {
+        ensureLoaded();
+        if (name == null) return null;
+        return sStrMap.get(name);
+    }
+
+    public static int[] getIntArray(String name) {
+        ensureLoaded();
+        if (name == null) return null;
+        return sIntArrMap.get(name);
+    }
+
+    public static String[] getStringArray(String name) {
+        ensureLoaded();
+        if (name == null) return null;
+        return sStrArrMap.get(name);
+    }
+}

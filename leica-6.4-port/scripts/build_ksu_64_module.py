@@ -68,13 +68,19 @@ chcon -R u:object_r:system_file:s0 "$MODPATH/system" 2>/dev/null
 # Clear stale /data/app update stamp so service.sh refreshes it cleanly if fallback is needed
 rm -f "$MODPATH/.data_app_installed_sha256" 2>/dev/null
 
-if [ -d /data/app ] && ls /data/app/*com.android.camera* /data/app/*/*com.android.camera* >/dev/null 2>&1; then
-  ui_print "- Existing /data/app update of com.android.camera detected."
-  ui_print "- If signed with the same Starlight key, service.sh will keep it updated automatically."
-  ui_print "- If signed with a different key, run 'pm uninstall com.android.camera' once."
+# Fix §4 plain /data/app install bug: if com.android.camera was previously installed as a plain
+# non-privileged /data/app app (no FLAG_SYSTEM / FLAG_PRIVILEGED), uninstall it once so reboot
+# registers /system/priv-app/MiuiCamera/MiuiCamera.apk with SYSTEM_CAMERA & signature permissions!
+if command -v dumpsys >/dev/null 2>&1 && command -v pm >/dev/null 2>&1; then
+  PKG_FLAGS="$(dumpsys package com.android.camera 2>/dev/null | grep -E 'pkgFlags=|privateFlags=' | head -n 4)"
+  if [ -n "$PKG_FLAGS" ] && ! printf '%s\n' "$PKG_FLAGS" | grep -q 'PRIVILEGED'; then
+    ui_print "- Plain non-privileged /data/app com.android.camera detected (missing FLAG_PRIVILEGED)."
+    ui_print "- Removing plain /data/app copy so reboot registers priv-app with SYSTEM_CAMERA..."
+    pm uninstall com.android.camera >/dev/null 2>&1 || true
+  fi
 fi
 
-ui_print "- Clean single-layer KernelSU-Next mount + auto /data/app privileged fallback enabled"
+ui_print "- Clean single-layer KernelSU-Next mount + FLAG_PRIVILEGED guard enabled"
 ui_print "- Stock Oplus Camera (com.oplus.camera) untouched"
 ui_print "- Reboot to activate Starlight Leica Camera v6.4"
 """
@@ -252,81 +258,89 @@ if [ -f "$MOD_APK" ] && [ ! -f "$MODDIR/.no_data_app_fallback" ]; then
     REASON=""
 
     PM_PATH="$(pm path "$PKG" 2>/dev/null | sed -n '1p' | sed 's/^package://')"
-    echo "initial pm path=$PM_PATH" >> "$LOG" 2>/dev/null
+    PKG_DUMP="$(dumpsys package "$PKG" 2>/dev/null)"
+    IS_PRIVILEGED=0
+    printf '%s\n' "$PKG_DUMP" | grep -E 'pkgFlags=|privateFlags=' | grep -q 'PRIVILEGED' && IS_PRIVILEGED=1
+    echo "initial pm path=$PM_PATH privileged=$IS_PRIVILEGED" >> "$LOG" 2>/dev/null
 
-    if [ -f "$MODDIR/.use_data_app_fallback" ]; then
-        NEED_FALLBACK=1
-        REASON="explicit_flag"
-    fi
-
-    # Check if already on /data/app from a previous Starlight boot
-    case "$PM_PATH" in
-        /data/app/*)
-            NEED_FALLBACK=1
-            REASON="refresh_existing_data_app"
-            ;;
-        "")
-            NEED_FALLBACK=1
-            REASON="package_not_registered"
-            ;;
-    esac
-
-    # Check dexopt health (F4: [location is error])
-    if [ "$NEED_FALLBACK" -eq 0 ]; then
-        if dumpsys package "$PKG" 2>/dev/null | grep -A 5 'Dexopt state:' | grep -q 'location is error'; then
-            NEED_FALLBACK=1
-            REASON="dexopt_location_error_F4"
+    # Guard against creating a non-privileged plain /data/app install (missing SYSTEM_CAMERA):
+    # Only run /data/app update fallback AFTER system_server has registered the base priv-app
+    # with FLAG_SYSTEM | FLAG_PRIVILEGED!
+    if [ "$IS_PRIVILEGED" -eq 0 ]; then
+        echo "base package not yet FLAG_PRIVILEGED -> skipping /data/app fallback to preserve priv-app registration" >> "$LOG" 2>/dev/null
+        if [ ! -f "$SYS_APK" ]; then
+            touch "$MODDIR/.force_self_mount"
+            echo "armed .force_self_mount so next boot mounts /system/priv-app before zygote" >> "$LOG" 2>/dev/null
         fi
-    fi
+    else
+        if [ -f "$MODDIR/.use_data_app_fallback" ]; then
+            NEED_FALLBACK=1
+            REASON="explicit_flag"
+        fi
 
-    # Root-switched app-namespace probe via systemui real UID (H1/F12 check)
-    if [ "$NEED_FALLBACK" -eq 0 ] && [ -n "$BB" ] && [ -n "$PM_PATH" ]; then
-        SUI_PID="$(pidof com.android.systemui 2>/dev/null | tr ' ' '\n' | head -n 1)"
-        if [ -n "$SUI_PID" ] && [ -r "/proc/$SUI_PID/status" ]; then
-            SUI_UID="$(awk '/^Uid:/ {print $2}' "/proc/$SUI_PID/status" 2>/dev/null)"
-            if [ -n "$SUI_UID" ]; then
-                PROBE_OUT="$("$BB" nsenter -t "$SUI_PID" -m -r "/proc/$SUI_PID/root" "$BB" setuidgid "$SUI_UID" head -c 2 "$PM_PATH" 2>/dev/null)"
-                PROBE_RC=$?
-                echo "systemui(pid=$SUI_PID uid=$SUI_UID) root-switched probe rc=$PROBE_RC out=[$PROBE_OUT]" >> "$LOG" 2>/dev/null
-                if [ "$PROBE_RC" -ne 0 ] || [ "$PROBE_OUT" != "PK" ]; then
-                    NEED_FALLBACK=1
-                    REASON="app_namespace_enoent_H1_F12"
+        case "$PM_PATH" in
+            /data/app/*)
+                NEED_FALLBACK=1
+                REASON="refresh_existing_data_app"
+                ;;
+        esac
+
+        # Check dexopt health (F4: [location is error])
+        if [ "$NEED_FALLBACK" -eq 0 ]; then
+            if printf '%s\n' "$PKG_DUMP" | grep -A 5 'Dexopt state:' | grep -q 'location is error'; then
+                NEED_FALLBACK=1
+                REASON="dexopt_location_error_F4"
+            fi
+        fi
+
+        # Root-switched app-namespace probe via systemui real UID (H1/F12 check)
+        if [ "$NEED_FALLBACK" -eq 0 ] && [ -n "$BB" ] && [ -n "$PM_PATH" ]; then
+            SUI_PID="$(pidof com.android.systemui 2>/dev/null | tr ' ' '\n' | head -n 1)"
+            if [ -n "$SUI_PID" ] && [ -r "/proc/$SUI_PID/status" ]; then
+                SUI_UID="$(awk '/^Uid:/ {print $2}' "/proc/$SUI_PID/status" 2>/dev/null)"
+                if [ -n "$SUI_UID" ]; then
+                    PROBE_OUT="$("$BB" nsenter -t "$SUI_PID" -m -r "/proc/$SUI_PID/root" "$BB" setuidgid "$SUI_UID" head -c 2 "$PM_PATH" 2>/dev/null)"
+                    PROBE_RC=$?
+                    echo "systemui(pid=$SUI_PID uid=$SUI_UID) root-switched probe rc=$PROBE_RC out=[$PROBE_OUT]" >> "$LOG" 2>/dev/null
+                    if [ "$PROBE_RC" -ne 0 ] || [ "$PROBE_OUT" != "PK" ]; then
+                        NEED_FALLBACK=1
+                        REASON="app_namespace_enoent_H1_F12"
+                    fi
                 fi
             fi
         fi
-    fi
 
-    if [ "$NEED_FALLBACK" -eq 1 ]; then
-        STAMP_FILE="$MODDIR/.data_app_installed_sha256"
-        CUR_SHA="$(sha256sum "$MOD_APK" 2>/dev/null | awk '{print $1}')"
-        PREV_SHA="$(cat "$STAMP_FILE" 2>/dev/null)"
-        ALREADY_ON_DATA=0
-        case "$PM_PATH" in
-            /data/app/*) ALREADY_ON_DATA=1 ;;
-        esac
+        if [ "$NEED_FALLBACK" -eq 1 ]; then
+            STAMP_FILE="$MODDIR/.data_app_installed_sha256"
+            CUR_SHA="$(sha256sum "$MOD_APK" 2>/dev/null | awk '{print $1}')"
+            PREV_SHA="$(cat "$STAMP_FILE" 2>/dev/null)"
+            ALREADY_ON_DATA=0
+            case "$PM_PATH" in
+                /data/app/*) ALREADY_ON_DATA=1 ;;
+            esac
 
-        if [ "$ALREADY_ON_DATA" -eq 1 ] && [ -n "$CUR_SHA" ] && [ "$CUR_SHA" = "$PREV_SHA" ]; then
-            echo "data/app privileged update already current (sha=${CUR_SHA})" >> "$LOG" 2>/dev/null
-        else
-            echo "triggering privileged /data/app update fallback (reason=$REASON)" >> "$LOG" 2>/dev/null
-            TMP_APK="/data/local/tmp/starlight_leica64_update.apk"
-            cp -f "$MOD_APK" "$TMP_APK" 2>/dev/null
-            chmod 0644 "$TMP_APK" 2>/dev/null
-            chcon u:object_r:shell_data_file:s0 "$TMP_APK" 2>/dev/null
-            INST_OUT="$(pm install -r -g --install-reason 0 "$TMP_APK" 2>&1)"
-            INST_RC=$?
-            rm -f "$TMP_APK" 2>/dev/null
-            echo "pm install rc=$INST_RC out=[$INST_OUT]" >> "$LOG" 2>/dev/null
-            if [ "$INST_RC" -eq 0 ]; then
-                [ -n "$CUR_SHA" ] && echo "$CUR_SHA" > "$STAMP_FILE" 2>/dev/null
-                NEW_PATH="$(pm path "$PKG" 2>/dev/null | sed -n '1p' | sed 's/^package://')"
-                echo "active pm path after fallback=$NEW_PATH" >> "$LOG" 2>/dev/null
-                # Trigger clean dexopt compilation in background so F4 [location is error] clears
-                (cmd package compile -m speed-profile -f "$PKG" >/dev/null 2>&1) &
+            if [ "$ALREADY_ON_DATA" -eq 1 ] && [ -n "$CUR_SHA" ] && [ "$CUR_SHA" = "$PREV_SHA" ]; then
+                echo "data/app privileged update already current (sha=${CUR_SHA})" >> "$LOG" 2>/dev/null
+            else
+                echo "triggering privileged /data/app update fallback (reason=$REASON)" >> "$LOG" 2>/dev/null
+                TMP_APK="/data/local/tmp/starlight_leica64_update.apk"
+                cp -f "$MOD_APK" "$TMP_APK" 2>/dev/null
+                chmod 0644 "$TMP_APK" 2>/dev/null
+                chcon u:object_r:shell_data_file:s0 "$TMP_APK" 2>/dev/null
+                INST_OUT="$(pm install -r -g --install-reason 0 "$TMP_APK" 2>&1)"
+                INST_RC=$?
+                rm -f "$TMP_APK" 2>/dev/null
+                echo "pm install rc=$INST_RC out=[$INST_OUT]" >> "$LOG" 2>/dev/null
+                if [ "$INST_RC" -eq 0 ]; then
+                    [ -n "$CUR_SHA" ] && echo "$CUR_SHA" > "$STAMP_FILE" 2>/dev/null
+                    NEW_PATH="$(pm path "$PKG" 2>/dev/null | sed -n '1p' | sed 's/^package://')"
+                    echo "active pm path after fallback=$NEW_PATH (FLAG_PRIVILEGED preserved)" >> "$LOG" 2>/dev/null
+                    (cmd package compile -m speed-profile -f "$PKG" >/dev/null 2>&1) &
+                fi
             fi
+        else
+            echo "pure /system/priv-app mount verified healthy in app namespace!" >> "$LOG" 2>/dev/null
         fi
-    else
-        echo "pure /system/priv-app mount verified healthy in app namespace!" >> "$LOG" 2>/dev/null
     fi
 fi
 

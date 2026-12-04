@@ -596,6 +596,19 @@ final class StarlightSettings {
                         p.getBoolean(StarlightGlass.KEY_HIRES_GUARD, true),
                         checked -> p.edit().putBoolean(StarlightGlass.KEY_HIRES_GUARD, checked).apply());
 
+                addSubmenuToggleRow(ctx, list,
+                        "Experimental MIVI Modes (Moon / Clone / Vlog)",
+                        StarlightFeatureCompat.hasMiviVendorLibs()
+                                ? "MIUI MIVI libs detected — unlocked automatically"
+                                : "Guarded OFF on stock V14 HAL to prevent crashes (reopen camera to apply)",
+                        p.getBoolean(StarlightGlass.KEY_EXPERIMENTAL_MIVI_MODES, false),
+                        checked -> {
+                            p.edit().putBoolean(StarlightGlass.KEY_EXPERIMENTAL_MIVI_MODES, checked).apply();
+                            StarlightGlass.toast(ctx, checked
+                                    ? "Experimental MIVI modes unlocked (reopen camera)"
+                                    : "MIVI modes guarded (reopen camera)");
+                        });
+
                 addSubmenuActionRow(ctx, list,
                         "Sensor Profile (sweet / sweetin)",
                         deviceSummary(ctx),
@@ -604,8 +617,8 @@ final class StarlightSettings {
 
                 addSubmenuActionRow(ctx, list,
                         "ColorOS 17 Compatibility Diagnostics",
-                        "Inspect detected lenses (" + StarlightFeatureCompat.getCameraTotalNum()
-                                + "), HAL op-mode, LUT guard & log file",
+                        "Lenses: " + StarlightFeatureCompat.getCameraTotalNum()
+                                + " \u00b7 FeatureParser: " + miui.util.FeatureParser.getLoadedSource(),
                         false,
                         () -> showDiagnosticsDialog(ctx));
 

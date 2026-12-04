@@ -70,6 +70,7 @@ public final class StarlightGlass {
     public static final String KEY_VIDEO_FOV = "video_fov_align";
     public static final String KEY_HIRES_GUARD = "hires_non_zsl_guard";
     public static final String KEY_4K60_GUARD = "video_4k60_crash_guard";
+    public static final String KEY_EXPERIMENTAL_MIVI_MODES = "experimental_mivi_modes";
 
     // Camera-Only Live Stream & Assist Cam Server (controllable ONLY from Settings submenu)
     public static final String KEY_STREAM_TRANSPORT = "live_transport"; // lan | online | dual
