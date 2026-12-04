@@ -234,7 +234,8 @@ jobs:
           "$BUILD_TOOLS/zipalign" -c -p 4 "$OUT_APK"
           "$BUILD_TOOLS/apksigner" verify --verbose "$OUT_APK"
           "$BUILD_TOOLS/aapt2" dump badging "$OUT_APK" | sed -n '1,3p'
-          python3 -c "import zipfile; z=zipfile.ZipFile('$OUT_KSU'); assert z.testzip() is None; print('KSU ZIP verified:', len(z.namelist()), 'entries')"
+          python3 -c "import zipfile; z=zipfile.ZipFile('$OUT_KSU'); assert z.testzip() is None; names=set(z.namelist()); assert 'module.prop' in names and 'customize.sh' in names and 'system/priv-app/MiuiCamera/MiuiCamera.apk' in names; print('KSU ZIP verified:', len(names), 'entries')"
+          unzip -l "$OUT_KSU"
           ls -lh dist/
 
       - name: Upload build artifacts

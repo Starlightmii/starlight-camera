@@ -23,25 +23,30 @@ from pathlib import Path
 MODULE_ID = "starlight_leica64_coloros17"
 
 UPDATE_BINARY = """#!/sbin/sh
-umask 022
-ui_print() { echo "$1"; }
-require_new_magisk() {
-  ui_print "*******************************"
-  ui_print " Flash in KernelSU / APatch / Magisk Manager"
-  ui_print "*******************************"
-  exit 1
-}
-OUTFD=$2
-ZIPFILE=$3
-mount /data 2>/dev/null
-[ -f /data/adb/magisk/util_functions.sh ] || require_new_magisk
-. /data/adb/magisk/util_functions.sh
-[ $MAGISK_VER_CODE -lt 20400 ] && require_new_magisk
-install_module
 exit 0
 """
 
 UPDATER_SCRIPT = "#MAGISK\n"
+
+CUSTOMIZE_SH = """#!/system/bin/sh
+# Starlight Leica Camera v6.4 HyperOS — KernelSU / SukiSU Nova / APatch Installer
+ui_print "- Starlight Leica Camera 6.4 (ColorOS 17)"
+ui_print "- Installing MiuiCamera as priv-app"
+
+set_perm_recursive "$MODPATH/system" 0 0 0755 0644
+set_perm "$MODPATH/system/priv-app/MiuiCamera" 0 0 0755
+set_perm "$MODPATH/system/priv-app/MiuiCamera/MiuiCamera.apk" 0 0 0644
+set_perm "$MODPATH/post-fs-data.sh" 0 0 0755
+set_perm "$MODPATH/service.sh" 0 0 0755
+
+if [ -d /data/app ] && ls /data/app/*com.android.camera* /data/app/*/*com.android.camera* >/dev/null 2>&1; then
+  ui_print "! Warning: /data/app copy of com.android.camera detected."
+  ui_print "! Run 'pm uninstall com.android.camera' so it does not shadow /system/priv-app."
+fi
+
+ui_print "- Stock Oplus Camera (com.oplus.camera) untouched"
+ui_print "- Reboot to activate Starlight Leica Camera v6.4"
+"""
 
 PRIVAPP_PERMS_XML = """<?xml version="1.0" encoding="utf-8"?>
 <permissions>
@@ -188,12 +193,13 @@ def main():
     )
 
     with zipfile.ZipFile(out_zip, "w") as zf:
-        write_text_entry(zf, "META-INF/com/google/android/update-binary", UPDATE_BINARY, executable=True)
-        write_text_entry(zf, "META-INF/com/google/android/updater-script", UPDATER_SCRIPT)
         write_text_entry(zf, "module.prop", module_prop)
+        write_text_entry(zf, "customize.sh", CUSTOMIZE_SH, executable=True)
         write_text_entry(zf, "system.prop", SYSTEM_PROP)
         write_text_entry(zf, "post-fs-data.sh", POST_FS_DATA_SH, executable=True)
         write_text_entry(zf, "service.sh", SERVICE_SH, executable=True)
+        write_text_entry(zf, "META-INF/com/google/android/update-binary", UPDATE_BINARY, executable=True)
+        write_text_entry(zf, "META-INF/com/google/android/updater-script", UPDATER_SCRIPT)
         write_text_entry(
             zf,
             "system/etc/permissions/privapp-permissions-com.android.camera.xml",
@@ -210,9 +216,26 @@ def main():
         zi_apk.external_attr = (0o644 & 0xFFFF) << 16
         zf.writestr(zi_apk, apk_path.read_bytes())
 
+    with zipfile.ZipFile(out_zip, "r") as zchk:
+        names = set(zchk.namelist())
+        assert zchk.testzip() is None, "Corrupt ZIP generated!"
+        for req in (
+            "module.prop",
+            "customize.sh",
+            "system.prop",
+            "post-fs-data.sh",
+            "service.sh",
+            "META-INF/com/google/android/update-binary",
+            "META-INF/com/google/android/updater-script",
+            "system/etc/permissions/privapp-permissions-com.android.camera.xml",
+            "system/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml",
+            "system/priv-app/MiuiCamera/MiuiCamera.apk",
+        ):
+            assert req in names, f"Missing required KSU root entry: {req}"
+
     digest = write_sha256(out_zip)
     size_mb = out_zip.stat().st_size / (1024 * 1024)
-    print(f"[build_ksu_64_module] SUCCESS: {out_zip} ({size_mb:.1f} MB) sha256={digest}")
+    print(f"[build_ksu_64_module] SUCCESS: {out_zip} ({size_mb:.1f} MB, root module.prop + customize.sh verified) sha256={digest}")
 
 
 if __name__ == "__main__":

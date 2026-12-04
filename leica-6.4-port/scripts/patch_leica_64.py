@@ -15,7 +15,7 @@ audio, AI scene, and Pro Video HAL hooks:
   8. AI Scene detection hook -> StarlightObjectTagger.onMiuiAiScene
   9. MediaRecorder bitrate & FPS hooks -> StarlightHalGuard
   10. Android 17 MagicStringResources / ResourcesManager.getOrCreateActivityResourcesStructLocked
-      & custom Instrumentation.callActivityOnCreate crash guards (fixes launch crash on ColorOS 17)
+      guard in u8/e.smali (neutralizes fatal RuntimeException rethrow while keeping u8/c.smali stock)
 
 Credits: Starlight.
 """
@@ -237,54 +237,6 @@ def patch_a17_resources_manager_guard(text: str):
         new_body = "".join(out_lines)
         if min_loc > 0:
             new_body = bump_locals(new_body, min_loc)
-        return header + new_body + footer
-
-    return method_pat.sub(_repl_method, text), count
-
-
-def patch_a17_instrumentation_guard(text: str):
-    """10b. Guard helper calls inside custom Instrumentation.callActivityOnCreate against Android 17 hidden-API crashes."""
-    if ".super Landroid/app/Instrumentation;" not in text or "STARLIGHT_A17_INSTR_GUARD" in text:
-        return text, 0
-    if "callActivityOnCreate(" not in text:
-        return text, 0
-
-    method_pat = re.compile(
-        r"(^\.method\s+[^\n]*callActivityOnCreate\(Landroid/app/Activity;Landroid/os/Bundle;(?:Landroid/os/PersistableBundle;)?\)V[^\n]*\n)(.*?)(^\.end method)",
-        re.MULTILINE | re.DOTALL,
-    )
-    invoke_void_pat = re.compile(
-        r"^([ \t]*)(invoke-(?:static|virtual|direct|interface)(?:/range)?\s+\{[^}]+\},\s*(L[^;]+;->([^(\s]+)\([^)]*\)V))\s*$",
-        re.MULTILINE,
-    )
-    count = 0
-
-    def _repl_method(m):
-        nonlocal count
-        header, body, footer = m.group(1), m.group(2), m.group(3)
-        if " abstract " in header or " native " in header:
-            return m.group(0)
-
-        def _wrap_invoke(im):
-            nonlocal count
-            indent, full_invoke, target, method_name = im.group(1), im.group(2), im.group(3), im.group(4)
-            # Never swallow the actual Instrumentation.callActivityOnCreate delegation or framework calls
-            if method_name == "callActivityOnCreate":
-                return im.group(0)
-            if target.startswith(("Landroid/", "Ljava/", "Landroidx/", "Lcom/starlight/")):
-                return im.group(0)
-            count += 1
-            lbl = f"sl_a17_instr_{count}"
-            return (
-                f"{indent}# STARLIGHT_A17_INSTR_GUARD\n"
-                f"{indent}:try_start_{lbl}\n"
-                f"{indent}{full_invoke}\n"
-                f"{indent}:try_end_{lbl}\n"
-                f"{indent}.catch Ljava/lang/Throwable; {{:try_start_{lbl} .. :try_end_{lbl}}} :catch_{lbl}\n"
-                f"{indent}:catch_{lbl}"
-            )
-
-        new_body = invoke_void_pat.sub(_wrap_invoke, body)
         return header + new_body + footer
 
     return method_pat.sub(_repl_method, text), count
@@ -562,7 +514,6 @@ def main():
         "containsTarget_a17": 0,
         "vendorKeys_highSpeed_a17": 0,
         "a17_res_mgr_throw_guard": 0,
-        "a17_instrumentation_guard": 0,
         "candySdk_lut_guard": 0,
         "activity_base": 0,
         "base_module": 0,
@@ -603,9 +554,6 @@ def main():
 
         cur, c = patch_a17_resources_manager_guard(cur)
         stats["a17_res_mgr_throw_guard"] += c
-
-        cur, c = patch_a17_instrumentation_guard(cur)
-        stats["a17_instrumentation_guard"] += c
 
         cur, c = patch_candy_lut(cur)
         stats["candySdk_lut_guard"] += c
