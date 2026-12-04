@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 """
 Recovery-Flashable ZIP Builder (TWRP / OrangeFox / PitchBlack) for
-Starlight Leica Camera v6.4 HyperOS (ColorOS 17 · Android 17 · sweet / sweetin).
+Starlight Leica Camera v6.4 HyperOS (ColorOS 17 · Android 16/17 · sweet / sweetin).
 
-Installs MiuiCamera.apk, privapp permissions, hiddenapi whitelist, sweet/sweetin
-device_features XMLs, and optional staged MIUI vendor libs directly into the real
-system partition — zero KernelSU / SUSFS mount dependency!
+Automatically installs MiuiCamera.apk, privapp permissions, hiddenapi whitelist,
+sweet/sweetin device_features XMLs, and optional staged MIUI vendor libs directly into
+a writable /system OR /product partition — zero KernelSU / overlay / namespace mount dependency!
 Stock Oplus Camera (com.oplus.camera) is NEVER touched or disabled.
 
 Credits: Starlight.
 """
 
 import argparse
-import hashlib
 import sys
 import zipfile
 from pathlib import Path
@@ -32,7 +31,7 @@ UPDATER_SCRIPT = "# Starlight Leica Camera v6.4 Recovery Installer (TWRP / Orang
 def make_recovery_update_binary(version: str) -> str:
     return f"""#!/sbin/sh
 # Starlight Leica Camera {version} — Recovery Installer (TWRP / OrangeFox / PitchBlack)
-# Direct /system installation (zero KSU / SUSFS mount dependency; stock OplusCamera untouched)
+# Direct /system or /product installation (zero overlay/namespace dependency; stock OplusCamera untouched)
 
 OUTFD="$2"
 ZIPFILE="$3"
@@ -51,10 +50,29 @@ abort_install() {{
     exit 1
 }}
 
+probe_writable_target() {{
+    cand="$1"
+    [ -d "$cand/priv-app" ] && [ -d "$cand/etc" ] || return 1
+    mount -o rw,remount "$cand" 2>/dev/null
+    probe="$cand/.starlight_rw_test"
+    if echo ok > "$probe" 2>/dev/null && rm -f "$probe" 2>/dev/null; then
+        # Check free space (~215 MB needed for APK + XMLs; df -k returns KB)
+        free_kb="$(df -k "$cand" 2>/dev/null | tail -n 1 | awk '{{for(i=NF;i>=1;i--) if($i ~ /^[0-9]+%$/ && i>1) {{print $(i-1); exit}}}}')"
+        case "$free_kb" in
+            ''|*[!0-9]*) return 0 ;;
+        esac
+        if [ "$free_kb" -ge 215000 ]; then
+            return 0
+        fi
+        ui_print "- Skipping $cand (writable, but only $((free_kb / 1024)) MB free; need ~215 MB)"
+    fi
+    return 1
+}}
+
 ui_print "=========================================="
 ui_print " Starlight Leica Camera {version}"
 ui_print " ColorOS 17 / Android 17 (sweet/sweetin)"
-ui_print " Recovery Direct System Installer"
+ui_print " Recovery Direct System/Product Installer"
 ui_print "=========================================="
 
 TMPDIR="/tmp/starlight_leica64_rec"
@@ -64,78 +82,88 @@ mkdir -p "$TMPDIR" || abort_install "Failed to create $TMPDIR"
 ui_print "- Extracting payload..."
 unzip -o "$ZIPFILE" "payload/*" -d "$TMPDIR" >/dev/null 2>&1 || abort_install "Failed to unzip payload"
 
-# Locate and mount writable /system partition (supports SAR / A-B / traditional recovery)
-mount /system_root 2>/dev/null
-mount /system 2>/dev/null
-mount /mnt/system 2>/dev/null
+# Mount candidate dynamic / SAR / A-B partitions
+for mpt in /system_root /system /mnt/system /product /mnt/product; do
+    mount "$mpt" 2>/dev/null
+    mount -o rw,remount "$mpt" 2>/dev/null
+done
 
-SYSROOT=""
+# Auto-select first writable target with enough space: prefer /system, fall back to /product
+TARGET_ROOT=""
+TARGET_KIND=""
 for cand in /system_root/system /mnt/system/system /system/system /system; do
-    if [ -d "$cand/priv-app" ] && [ -d "$cand/etc" ]; then
-        SYSROOT="$cand"
+    if probe_writable_target "$cand"; then
+        TARGET_ROOT="$cand"
+        TARGET_KIND="system"
         break
     fi
 done
 
-if [ -z "$SYSROOT" ]; then
-    abort_install "Could not find /system/priv-app in recovery. Mount System in Recovery first."
+if [ -z "$TARGET_ROOT" ]; then
+    for cand in /product /mnt/product /system_root/product /mnt/system/product /system/product; do
+        if probe_writable_target "$cand"; then
+            TARGET_ROOT="$cand"
+            TARGET_KIND="product"
+            break
+        fi
+    done
 fi
 
-ui_print "- Detected system root: $SYSROOT"
-
-# Ensure RW mount
-mount -o rw,remount /system_root 2>/dev/null
-mount -o rw,remount /mnt/system 2>/dev/null
-mount -o rw,remount /system 2>/dev/null
-mount -o rw,remount "$SYSROOT" 2>/dev/null
-
-PROBE="$SYSROOT/.starlight_rw_test"
-if ! (echo ok > "$PROBE" 2>/dev/null && rm -f "$PROBE" 2>/dev/null); then
-    ui_print "! $SYSROOT is mounted READ-ONLY (EROFS or locked dynamic partition)."
-    ui_print "! Either convert /system to RW in recovery, OR flash"
-    ui_print "! Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip in KernelSU."
-    abort_install "Cannot write to read-only system partition"
+if [ -z "$TARGET_ROOT" ]; then
+    ui_print "! Both /system and /product are READ-ONLY (EROFS) or lack ~215 MB free space."
+    ui_print "! For EROFS ColorOS 17 ROMs, flash Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip"
+    ui_print "! in KernelSU-Next (includes automatic privileged /data/app ENOENT fallback)."
+    abort_install "No writable /system or /product partition available"
 fi
+
+ui_print "- Selected writable $TARGET_KIND root: $TARGET_ROOT"
+
+# Remove any conflicting copy in the alternate partition if writable so only one base priv-app exists
+for alt in /system_root/system /system /product /system_root/product; do
+    if [ "$alt" != "$TARGET_ROOT" ] && [ -d "$alt/priv-app/MiuiCamera" ]; then
+        rm -rf "$alt/priv-app/MiuiCamera" 2>/dev/null
+    fi
+done
 
 # Install MiuiCamera priv-app (stock com.oplus.camera is NEVER touched)
-ui_print "- Installing MiuiCamera.apk -> $SYSROOT/priv-app/MiuiCamera/"
-mkdir -p "$SYSROOT/priv-app/MiuiCamera" || abort_install "mkdir priv-app/MiuiCamera failed"
-rm -rf "$SYSROOT/priv-app/MiuiCamera/oat" 2>/dev/null
-cp -f "$TMPDIR/payload/system/priv-app/MiuiCamera/MiuiCamera.apk" "$SYSROOT/priv-app/MiuiCamera/MiuiCamera.apk" \\
-    || abort_install "Copy MiuiCamera.apk failed (check free space on /system)"
-chown 0:0 "$SYSROOT/priv-app/MiuiCamera" "$SYSROOT/priv-app/MiuiCamera/MiuiCamera.apk" 2>/dev/null
-chmod 0755 "$SYSROOT/priv-app/MiuiCamera"
-chmod 0644 "$SYSROOT/priv-app/MiuiCamera/MiuiCamera.apk"
-chcon u:object_r:system_file:s0 "$SYSROOT/priv-app/MiuiCamera" "$SYSROOT/priv-app/MiuiCamera/MiuiCamera.apk" 2>/dev/null
+ui_print "- Installing MiuiCamera.apk -> $TARGET_ROOT/priv-app/MiuiCamera/"
+mkdir -p "$TARGET_ROOT/priv-app/MiuiCamera" || abort_install "mkdir priv-app/MiuiCamera failed"
+rm -rf "$TARGET_ROOT/priv-app/MiuiCamera/oat" 2>/dev/null
+cp -f "$TMPDIR/payload/system/priv-app/MiuiCamera/MiuiCamera.apk" "$TARGET_ROOT/priv-app/MiuiCamera/MiuiCamera.apk" \\
+    || abort_install "Copy MiuiCamera.apk failed (check free space on $TARGET_ROOT)"
+chown 0:0 "$TARGET_ROOT/priv-app/MiuiCamera" "$TARGET_ROOT/priv-app/MiuiCamera/MiuiCamera.apk" 2>/dev/null
+chmod 0755 "$TARGET_ROOT/priv-app/MiuiCamera"
+chmod 0644 "$TARGET_ROOT/priv-app/MiuiCamera/MiuiCamera.apk"
+chcon u:object_r:system_file:s0 "$TARGET_ROOT/priv-app/MiuiCamera" "$TARGET_ROOT/priv-app/MiuiCamera/MiuiCamera.apk" 2>/dev/null
 
 # Install privapp permissions & hiddenapi whitelist
 ui_print "- Installing privapp-permissions & hiddenapi whitelist..."
-mkdir -p "$SYSROOT/etc/permissions" "$SYSROOT/etc/sysconfig"
+mkdir -p "$TARGET_ROOT/etc/permissions" "$TARGET_ROOT/etc/sysconfig"
 cp -f "$TMPDIR/payload/system/etc/permissions/privapp-permissions-com.android.camera.xml" \\
-    "$SYSROOT/etc/permissions/privapp-permissions-com.android.camera.xml" || abort_install "Copy privapp XML failed"
+    "$TARGET_ROOT/etc/permissions/privapp-permissions-com.android.camera.xml" || abort_install "Copy privapp XML failed"
 cp -f "$TMPDIR/payload/system/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml" \\
-    "$SYSROOT/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml" || abort_install "Copy hiddenapi XML failed"
-chown 0:0 "$SYSROOT/etc/permissions/privapp-permissions-com.android.camera.xml" \\
-    "$SYSROOT/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml" 2>/dev/null
-chmod 0644 "$SYSROOT/etc/permissions/privapp-permissions-com.android.camera.xml" \\
-    "$SYSROOT/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml"
-chcon u:object_r:system_file:s0 "$SYSROOT/etc/permissions/privapp-permissions-com.android.camera.xml" \\
-    "$SYSROOT/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml" 2>/dev/null
+    "$TARGET_ROOT/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml" || abort_install "Copy hiddenapi XML failed"
+chown 0:0 "$TARGET_ROOT/etc/permissions/privapp-permissions-com.android.camera.xml" \\
+    "$TARGET_ROOT/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml" 2>/dev/null
+chmod 0644 "$TARGET_ROOT/etc/permissions/privapp-permissions-com.android.camera.xml" \\
+    "$TARGET_ROOT/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml"
+chcon u:object_r:system_file:s0 "$TARGET_ROOT/etc/permissions/privapp-permissions-com.android.camera.xml" \\
+    "$TARGET_ROOT/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml" 2>/dev/null
 
 # Install ColorOS 17 sweet/sweetin device_features XMLs
 ui_print "- Installing sweet/sweetin device_features XMLs..."
-mkdir -p "$SYSROOT/etc/device_features"
+mkdir -p "$TARGET_ROOT/etc/device_features"
 for xml in "$TMPDIR/payload/system/etc/device_features/"*.xml; do
     [ -f "$xml" ] || continue
     base="${{xml##*/}}"
-    cp -f "$xml" "$SYSROOT/etc/device_features/$base" || abort_install "Copy $base failed"
-    chown 0:0 "$SYSROOT/etc/device_features/$base" 2>/dev/null
-    chmod 0644 "$SYSROOT/etc/device_features/$base"
-    chcon u:object_r:system_file:s0 "$SYSROOT/etc/device_features/$base" 2>/dev/null
+    cp -f "$xml" "$TARGET_ROOT/etc/device_features/$base" || abort_install "Copy $base failed"
+    chown 0:0 "$TARGET_ROOT/etc/device_features/$base" 2>/dev/null
+    chmod 0644 "$TARGET_ROOT/etc/device_features/$base"
+    chcon u:object_r:system_file:s0 "$TARGET_ROOT/etc/device_features/$base" 2>/dev/null
 done
-chown 0:0 "$SYSROOT/etc/device_features" 2>/dev/null
-chmod 0755 "$SYSROOT/etc/device_features"
-chcon u:object_r:system_file:s0 "$SYSROOT/etc/device_features" 2>/dev/null
+chown 0:0 "$TARGET_ROOT/etc/device_features" 2>/dev/null
+chmod 0755 "$TARGET_ROOT/etc/device_features"
+chcon u:object_r:system_file:s0 "$TARGET_ROOT/etc/device_features" 2>/dev/null
 
 # Optional: install staged 64-bit MIUI vendor libs if bundled and /vendor is writable
 if [ -d "$TMPDIR/payload/vendor/lib64" ] && ls "$TMPDIR/payload/vendor/lib64/"*.so >/dev/null 2>&1; then
@@ -160,8 +188,9 @@ if [ -d "$TMPDIR/payload/vendor/lib64" ] && ls "$TMPDIR/payload/vendor/lib64/"*.
     fi
 fi
 
-# Apply safe sweet/sweetin aux camera props into build.prop if not already present
-BUILD_PROP="$SYSROOT/build.prop"
+# Apply safe sweet/sweetin aux camera props into build.prop if writable
+BUILD_PROP="$TARGET_ROOT/build.prop"
+[ -f "$BUILD_PROP" ] || BUILD_PROP="$TARGET_ROOT/etc/build.prop"
 if [ -f "$BUILD_PROP" ] && [ -w "$BUILD_PROP" ]; then
     for prop_line in \\
         "vendor.camera.aux.packagelist=com.android.camera,com.oplus.camera" \\
@@ -176,14 +205,14 @@ if [ -f "$BUILD_PROP" ] && [ -w "$BUILD_PROP" ]; then
             echo "$prop_line" >> "$BUILD_PROP" 2>/dev/null
         fi
     done
-    ui_print "- Verified ColorOS 17 aux camera properties in build.prop"
+    ui_print "- Verified ColorOS 17 aux camera properties in $BUILD_PROP"
 fi
 
 rm -rf "$TMPDIR"
 sync
-mount -o ro,remount "$SYSROOT" 2>/dev/null
-mount -o ro,remount /system_root 2>/dev/null
-mount -o ro,remount /vendor 2>/dev/null
+for mpt in "$TARGET_ROOT" /system_root /system /product /vendor; do
+    mount -o ro,remount "$mpt" 2>/dev/null
+done
 
 ui_print "- Stock Oplus Camera (com.oplus.camera) untouched"
 ui_print "- Done! Reboot to system to use Starlight Leica Camera v6.4."
@@ -287,7 +316,7 @@ def main():
     size_mb = out_zip.stat().st_size / (1024 * 1024)
     print(
         f"[build_recovery_64_zip] SUCCESS: {out_zip} ({size_mb:.1f} MB, "
-        f"device_features=4, vendor_libs={len(vendor_libs)}) sha256={digest}"
+        f"system+product_fallback=true, device_features=4, vendor_libs={len(vendor_libs)}) sha256={digest}"
     )
 
 

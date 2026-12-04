@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """
-All-in-One KernelSU / SukiSU Nova / APatch / Magisk Priv-App Module Builder for
-Starlight Leica Camera v6.4 HyperOS (ColorOS 17 · Android 17 · sweet / sweetin).
+All-in-One KernelSU-Next / KernelSU / SukiSU Nova / APatch / Magisk Priv-App Module Builder
+for Starlight Leica Camera v6.4 HyperOS (ColorOS 17 · Android 16/17 · sweet / sweetin).
 
-Includes:
-  - Signed 4K-aligned /system/priv-app/MiuiCamera/MiuiCamera.apk
-  - privapp-permissions XML (+ Android 17 ACCESS_LOCAL_NETWORK for Camera-Only LAN Live)
-  - hiddenapi-package-whitelist XML for com.android.camera
-  - Xiaomi device_features XMLs for OP595DL1 / ossi / sweetin / sweet
-  - Optional staged MIUI 6.1 vendor image-processing libs (system/vendor/lib64/*.so)
-  - sepolicy.rule allowing priv_app/untrusted_app/system_app to read vendor_default_prop
-  - <92-byte safe sweet/sweetin CamX tuning system.prop (stock com.oplus.camera untouched!)
-  - 3-strike anti-bootloop guard + raw-KSU pre-zygote overlay self-mount fallback (no mountify!)
-  - Active-only SELinux-safe Adreno GPU stat mirror service.sh (zero idle drain)
+Key reliability fixes for ColorOS 17 + KernelSU-Next 3.0.0 (SELinux Enforcing = 1 untouched):
+  - Explicit u:object_r:system_file:s0 labeling on module system/ files (never adb_data_file)
+  - Clean single-layer KSU-Next mounting (no competing post-fs-data overlays that shadow
+    /system/etc/permissions or /system/etc/sysconfig)
+  - Dual placement of privapp-permissions & hiddenapi-package-whitelist XMLs in BOTH
+    /system/etc/... AND /system/product/etc/... so SystemConfig always grants SYSTEM_CAMERA
+  - Automatic privileged /data/app update fallback in service.sh: if app-range UIDs
+    (systemui / com.android.camera) hit ENOENT on /system/priv-app overlays or dexopt reports
+    [location is error], installs the identical signed APK via `pm install -r -g` on native
+    f2fs /data/app while preserving FLAG_SYSTEM | FLAG_PRIVILEGED | SYSTEM_CAMERA!
+  - Bundled read-only diagnostic script (starlight_diag_enoent.sh) for live H1/F10/F12 checks
+  - Stock Oplus Camera (com.oplus.camera) is NEVER touched or disabled!
 
 Credits: Starlight.
 """
@@ -45,9 +47,9 @@ allow system_app vendor_default_prop file { read open getattr map }
 """
 
 CUSTOMIZE_SH = """#!/system/bin/sh
-# Starlight Leica Camera v6.4 HyperOS — KernelSU / SukiSU Nova / APatch Installer
+# Starlight Leica Camera v6.4 HyperOS — KernelSU-Next / KernelSU / SukiSU / APatch Installer
 ui_print "- Starlight Leica Camera 6.4 (ColorOS 17)"
-ui_print "- Installing MiuiCamera as priv-app + sweetin device_features"
+ui_print "- Installing MiuiCamera priv-app + dual permissions XML + sweetin device_features"
 
 set_perm_recursive "$MODPATH/system" 0 0 0755 0644
 set_perm "$MODPATH/system/priv-app/MiuiCamera" 0 0 0755
@@ -57,13 +59,22 @@ set_perm "$MODPATH/system/priv-app/MiuiCamera/MiuiCamera.apk" 0 0 0644
 [ -f "$MODPATH/sepolicy.rule" ] && set_perm "$MODPATH/sepolicy.rule" 0 0 0644
 set_perm "$MODPATH/post-fs-data.sh" 0 0 0755
 set_perm "$MODPATH/service.sh" 0 0 0755
+[ -f "$MODPATH/starlight_diag_enoent.sh" ] && set_perm "$MODPATH/starlight_diag_enoent.sh" 0 0 0755
+
+# Label module files inside MODPATH (never modifies real /system or SELinux enforcing state)
+chcon -R u:object_r:system_file:s0 "$MODPATH/system" 2>/dev/null
+[ -d "$MODPATH/system/vendor/lib64" ] && chcon -R u:object_r:vendor_file:s0 "$MODPATH/system/vendor/lib64" 2>/dev/null
+
+# Clear stale /data/app update stamp so service.sh refreshes it cleanly if fallback is needed
+rm -f "$MODPATH/.data_app_installed_sha256" 2>/dev/null
 
 if [ -d /data/app ] && ls /data/app/*com.android.camera* /data/app/*/*com.android.camera* >/dev/null 2>&1; then
-  ui_print "! Warning: /data/app copy of com.android.camera detected."
-  ui_print "! Run 'pm uninstall com.android.camera' so it does not shadow /system/priv-app."
+  ui_print "- Existing /data/app update of com.android.camera detected."
+  ui_print "- If signed with the same Starlight key, service.sh will keep it updated automatically."
+  ui_print "- If signed with a different key, run 'pm uninstall com.android.camera' once."
 fi
 
-ui_print "- Plain KernelSU + Raw-KSU pre-zygote self-mount enabled (no mountify needed)"
+ui_print "- Clean single-layer KernelSU-Next mount + auto /data/app privileged fallback enabled"
 ui_print "- Stock Oplus Camera (com.oplus.camera) untouched"
 ui_print "- Reboot to activate Starlight Leica Camera v6.4"
 """
@@ -106,7 +117,8 @@ ro.miui.notch=1
 """
 
 POST_FS_DATA_SH = """#!/system/bin/sh
-# Starlight Leica v6.4 · 3-Strike Anti-Bootloop Safety Guard + Raw-KSU Self-Mount Fallback
+# Starlight Leica v6.4 · 3-Strike Anti-Bootloop Guard + Clean KSU-Next Labeling
+# Never weakens SELinux enforcing state and never creates duplicate stacked overlays on KSU-Next!
 MODDIR="${0%/*}"
 STRIKE_FILE="$MODDIR/.boot_strikes"
 COUNT=0
@@ -124,58 +136,75 @@ if [ "$COUNT" -ge 3 ]; then
     exit 0
 fi
 
-# Raw-KernelSU fallback: mount the module overlays before zygote starts so
-# every app process inherits them. On plain KernelSU the built-in mount has
-# already made these paths visible, so the checks below simply skip.
-# This keeps the camera module independent of mountify/metamodules.
 LOG=/data/local/tmp/starlight_leica_pfd.log
-echo "pfd start (count=$COUNT)" >> "$LOG" 2>/dev/null
+echo "pfd start (count=$COUNT)" > "$LOG" 2>/dev/null
 
-if [ -d "$MODDIR/system/priv-app" ] && [ ! -f /system/priv-app/MiuiCamera/MiuiCamera.apk ]; then
-    mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/priv-app:/system/priv-app" /system/priv-app >> "$LOG" 2>&1
-    echo "priv-app mount rc=$?" >> "$LOG" 2>/dev/null
-fi
-if [ -f "$MODDIR/system/etc/permissions/privapp-permissions-com.android.camera.xml" ] && [ ! -f /system/etc/permissions/privapp-permissions-com.android.camera.xml ]; then
-    mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/etc/permissions:/system/etc/permissions" /system/etc/permissions >> "$LOG" 2>&1
-    echo "etc/permissions mount rc=$?" >> "$LOG" 2>/dev/null
-fi
-if [ -f "$MODDIR/system/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml" ] && [ ! -f /system/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml ]; then
-    mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/etc/sysconfig:/system/etc/sysconfig" /system/etc/sysconfig >> "$LOG" 2>&1
-    echo "etc/sysconfig mount rc=$?" >> "$LOG" 2>/dev/null
+# Ensure module payload carries system_file context before KSU mounts it (never touches real /system)
+chcon -R u:object_r:system_file:s0 "$MODDIR/system" 2>/dev/null
+[ -d "$MODDIR/system/vendor/lib64" ] && chcon -R u:object_r:vendor_file:s0 "$MODDIR/system/vendor/lib64" 2>/dev/null
+
+# Always expose readable sweet/sweetin device_features XML fallback for StarlightFeatureCompat
+if [ -d "$MODDIR/system/etc/device_features" ]; then
+    mkdir -p /data/local/tmp/starlight_device_features 2>/dev/null
+    cp -f "$MODDIR/system/etc/device_features/"*.xml /data/local/tmp/starlight_device_features/ 2>/dev/null
+    chmod 0755 /data/local/tmp/starlight_device_features 2>/dev/null
+    chmod 0644 /data/local/tmp/starlight_device_features/*.xml 2>/dev/null
+    chcon -R u:object_r:app_data_file:s0 /data/local/tmp/starlight_device_features 2>/dev/null
 fi
 
-# ColorOS 17 device_features fallback: mount directly if mountpoint exists, otherwise
-# expose readable XML mirror under /data/local/tmp/starlight_device_features without risking /system/etc submounts.
-if [ -d "$MODDIR/system/etc/device_features" ] && [ ! -f /system/etc/device_features/sweetin.xml ]; then
-    if [ -d /system/etc/device_features ]; then
+# Clean single-layer mounting policy:
+# On KernelSU-Next / Magisk / APatch / metamodule setups, let the root manager mount $MODDIR/system
+# natively so we NEVER stack competing overlays over /system/priv-app or shadow /system/etc/*.
+# Only run manual pre-zygote overlay self-mount when explicitly flagged by service.sh (.force_self_mount)
+# on non-mounting raw-KSU/SukiSU builds, or if no root manager binary exists.
+DO_SELF_MOUNT=0
+if [ -f "$MODDIR/.force_self_mount" ]; then
+    DO_SELF_MOUNT=1
+elif [ ! -x /data/adb/ksud ] && [ ! -x /data/adb/magisk/magisk ] && [ ! -x /data/adb/apd ]; then
+    DO_SELF_MOUNT=1
+fi
+
+if [ "$DO_SELF_MOUNT" -eq 1 ]; then
+    echo "running raw-KSU pre-zygote self-mount fallback" >> "$LOG" 2>/dev/null
+    if [ -d "$MODDIR/system/priv-app" ] && [ ! -f /system/priv-app/MiuiCamera/MiuiCamera.apk ]; then
+        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/priv-app:/system/priv-app" /system/priv-app >> "$LOG" 2>&1
+        echo "priv-app mount rc=$?" >> "$LOG" 2>/dev/null
+    fi
+    if [ -f "$MODDIR/system/etc/permissions/privapp-permissions-com.android.camera.xml" ] && [ ! -f /system/etc/permissions/privapp-permissions-com.android.camera.xml ]; then
+        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/etc/permissions:/system/etc/permissions" /system/etc/permissions >> "$LOG" 2>&1
+        echo "etc/permissions mount rc=$?" >> "$LOG" 2>/dev/null
+    fi
+    if [ -f "$MODDIR/system/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml" ] && [ ! -f /system/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml ]; then
+        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/etc/sysconfig:/system/etc/sysconfig" /system/etc/sysconfig >> "$LOG" 2>&1
+        echo "etc/sysconfig mount rc=$?" >> "$LOG" 2>/dev/null
+    fi
+    if [ -d "$MODDIR/system/etc/device_features" ] && [ -d /system/etc/device_features ] && [ ! -f /system/etc/device_features/sweetin.xml ]; then
         mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/etc/device_features:/system/etc/device_features" /system/etc/device_features >> "$LOG" 2>&1
         echo "etc/device_features mount rc=$?" >> "$LOG" 2>/dev/null
-    else
-        mkdir -p /data/local/tmp/starlight_device_features 2>/dev/null
-        cp -f "$MODDIR/system/etc/device_features/"*.xml /data/local/tmp/starlight_device_features/ 2>/dev/null
-        chmod 0755 /data/local/tmp/starlight_device_features 2>/dev/null
-        chmod 0644 /data/local/tmp/starlight_device_features/*.xml 2>/dev/null
-        chcon -R u:object_r:app_data_file:s0 /data/local/tmp/starlight_device_features 2>/dev/null
-        echo "device_features mirrored to /data/local/tmp/starlight_device_features" >> "$LOG" 2>/dev/null
     fi
-fi
-
-# Optional staged MIUI vendor libs fallback (only if bundled in module)
-if [ -d "$MODDIR/system/vendor/lib64" ] && ls "$MODDIR/system/vendor/lib64/"*.so >/dev/null 2>&1; then
-    FIRST_SO="$(ls "$MODDIR/system/vendor/lib64/"*.so 2>/dev/null | head -n 1)"
-    FIRST_NAME="${FIRST_SO##*/}"
-    if [ -n "$FIRST_NAME" ] && [ ! -f "/vendor/lib64/$FIRST_NAME" ] && [ -d /vendor/lib64 ]; then
-        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/vendor/lib64:/vendor/lib64" /vendor/lib64 >> "$LOG" 2>&1
-        echo "vendor/lib64 mount rc=$?" >> "$LOG" 2>/dev/null
+    if [ -d "$MODDIR/system/vendor/lib64" ] && ls "$MODDIR/system/vendor/lib64/"*.so >/dev/null 2>&1; then
+        FIRST_SO="$(ls "$MODDIR/system/vendor/lib64/"*.so 2>/dev/null | head -n 1)"
+        FIRST_NAME="${FIRST_SO##*/}"
+        if [ -n "$FIRST_NAME" ] && [ ! -f "/vendor/lib64/$FIRST_NAME" ] && [ -d /vendor/lib64 ]; then
+            mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/vendor/lib64:/vendor/lib64" /vendor/lib64 >> "$LOG" 2>&1
+            echo "vendor/lib64 mount rc=$?" >> "$LOG" 2>/dev/null
+        fi
     fi
+else
+    echo "deferring cleanly to native KernelSU-Next/root-manager mount (single layer)" >> "$LOG" 2>/dev/null
 fi
 
 echo "pfd end" >> "$LOG" 2>/dev/null
 """
 
 SERVICE_SH = """#!/system/bin/sh
-# Starlight Leica v6.4 · Boot Verification + Active-Only SELinux-Safe Adreno GPU Mirror
+# Starlight Leica v6.4 · Boot Verification, Privileged /data/app ENOENT Fallback & Active-Only GPU Mirror
+# Strictly respects SELinux Enforcing=1 and never modifies /system!
 MODDIR="${0%/*}"
+LOG="/data/local/tmp/starlight_leica_service.log"
+PKG="com.android.camera"
+MOD_APK="$MODDIR/system/priv-app/MiuiCamera/MiuiCamera.apk"
+SYS_APK="/system/priv-app/MiuiCamera/MiuiCamera.apk"
 
 # Wait for clean boot completion before clearing anti-bootloop strike counter
 i=0
@@ -186,6 +215,132 @@ done
 if [ "$(getprop sys.boot_completed)" = "1" ]; then
     rm -f "$MODDIR/.boot_strikes"
 fi
+
+# Give PackageManager and SystemUI a moment to settle
+sleep 3
+echo "service start: $(date 2>/dev/null)" > "$LOG" 2>/dev/null
+
+# Detect whether KSU natively mounted the priv-app APK; if completely missing on a raw SukiSU setup,
+# arm .force_self_mount for next boot while still healing this boot via /data/app if possible.
+if [ -f "$MOD_APK" ] && [ ! -f "$SYS_APK" ]; then
+    echo "SYS_APK missing after boot -> arming .force_self_mount for next boot" >> "$LOG" 2>/dev/null
+    touch "$MODDIR/.force_self_mount"
+elif [ -f "$SYS_APK" ] && [ -f "$MODDIR/.force_self_mount" ]; then
+    echo "SYS_APK visible with .force_self_mount" >> "$LOG" 2>/dev/null
+fi
+
+# Locate busybox for root-switched app-namespace probe (H1/F12 check)
+BB=""
+for cand in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox /system/xbin/busybox /system/bin/busybox; do
+    if [ -x "$cand" ]; then
+        BB="$cand"
+        break
+    fi
+done
+if [ -z "$BB" ] && command -v busybox >/dev/null 2>&1; then
+    BB="$(command -v busybox)"
+fi
+
+# Automatic Privileged /data/app Update Fallback:
+# On ColorOS 17 + KernelSU-Next, system_server (UID 1000) scans /system/priv-app/MiuiCamera/MiuiCamera.apk
+# and grants FLAG_SYSTEM | FLAG_PRIVILEGED, but app-range UIDs (>=10000: com.android.camera & systemui)
+# can get ENOENT on overlay mounts or dexopt can fail with [location is error].
+# Installing the identical signed APK via `pm install -r -g` places runtime reads on native f2fs /data/app
+# while preserving FLAG_SYSTEM | FLAG_PRIVILEGED | SYSTEM_CAMERA!
+if [ -f "$MOD_APK" ] && [ ! -f "$MODDIR/.no_data_app_fallback" ]; then
+    NEED_FALLBACK=0
+    REASON=""
+
+    PM_PATH="$(pm path "$PKG" 2>/dev/null | sed -n '1p' | sed 's/^package://')"
+    echo "initial pm path=$PM_PATH" >> "$LOG" 2>/dev/null
+
+    if [ -f "$MODDIR/.use_data_app_fallback" ]; then
+        NEED_FALLBACK=1
+        REASON="explicit_flag"
+    fi
+
+    # Check if already on /data/app from a previous Starlight boot
+    case "$PM_PATH" in
+        /data/app/*)
+            NEED_FALLBACK=1
+            REASON="refresh_existing_data_app"
+            ;;
+        "")
+            NEED_FALLBACK=1
+            REASON="package_not_registered"
+            ;;
+    esac
+
+    # Check dexopt health (F4: [location is error])
+    if [ "$NEED_FALLBACK" -eq 0 ]; then
+        if dumpsys package "$PKG" 2>/dev/null | grep -A 5 'Dexopt state:' | grep -q 'location is error'; then
+            NEED_FALLBACK=1
+            REASON="dexopt_location_error_F4"
+        fi
+    fi
+
+    # Root-switched app-namespace probe via systemui real UID (H1/F12 check)
+    if [ "$NEED_FALLBACK" -eq 0 ] && [ -n "$BB" ] && [ -n "$PM_PATH" ]; then
+        SUI_PID="$(pidof com.android.systemui 2>/dev/null | tr ' ' '\n' | head -n 1)"
+        if [ -n "$SUI_PID" ] && [ -r "/proc/$SUI_PID/status" ]; then
+            SUI_UID="$(awk '/^Uid:/ {print $2}' "/proc/$SUI_PID/status" 2>/dev/null)"
+            if [ -n "$SUI_UID" ]; then
+                PROBE_OUT="$("$BB" nsenter -t "$SUI_PID" -m -r "/proc/$SUI_PID/root" "$BB" setuidgid "$SUI_UID" head -c 2 "$PM_PATH" 2>/dev/null)"
+                PROBE_RC=$?
+                echo "systemui(pid=$SUI_PID uid=$SUI_UID) root-switched probe rc=$PROBE_RC out=[$PROBE_OUT]" >> "$LOG" 2>/dev/null
+                if [ "$PROBE_RC" -ne 0 ] || [ "$PROBE_OUT" != "PK" ]; then
+                    NEED_FALLBACK=1
+                    REASON="app_namespace_enoent_H1_F12"
+                fi
+            fi
+        fi
+    fi
+
+    if [ "$NEED_FALLBACK" -eq 1 ]; then
+        STAMP_FILE="$MODDIR/.data_app_installed_sha256"
+        CUR_SHA="$(sha256sum "$MOD_APK" 2>/dev/null | awk '{print $1}')"
+        PREV_SHA="$(cat "$STAMP_FILE" 2>/dev/null)"
+        ALREADY_ON_DATA=0
+        case "$PM_PATH" in
+            /data/app/*) ALREADY_ON_DATA=1 ;;
+        esac
+
+        if [ "$ALREADY_ON_DATA" -eq 1 ] && [ -n "$CUR_SHA" ] && [ "$CUR_SHA" = "$PREV_SHA" ]; then
+            echo "data/app privileged update already current (sha=${CUR_SHA})" >> "$LOG" 2>/dev/null
+        else
+            echo "triggering privileged /data/app update fallback (reason=$REASON)" >> "$LOG" 2>/dev/null
+            TMP_APK="/data/local/tmp/starlight_leica64_update.apk"
+            cp -f "$MOD_APK" "$TMP_APK" 2>/dev/null
+            chmod 0644 "$TMP_APK" 2>/dev/null
+            chcon u:object_r:shell_data_file:s0 "$TMP_APK" 2>/dev/null
+            INST_OUT="$(pm install -r -g --install-reason 0 "$TMP_APK" 2>&1)"
+            INST_RC=$?
+            rm -f "$TMP_APK" 2>/dev/null
+            echo "pm install rc=$INST_RC out=[$INST_OUT]" >> "$LOG" 2>/dev/null
+            if [ "$INST_RC" -eq 0 ]; then
+                [ -n "$CUR_SHA" ] && echo "$CUR_SHA" > "$STAMP_FILE" 2>/dev/null
+                NEW_PATH="$(pm path "$PKG" 2>/dev/null | sed -n '1p' | sed 's/^package://')"
+                echo "active pm path after fallback=$NEW_PATH" >> "$LOG" 2>/dev/null
+                # Trigger clean dexopt compilation in background so F4 [location is error] clears
+                (cmd package compile -m speed-profile -f "$PKG" >/dev/null 2>&1) &
+            fi
+        fi
+    else
+        echo "pure /system/priv-app mount verified healthy in app namespace!" >> "$LOG" 2>/dev/null
+    fi
+fi
+
+# Ensure core runtime permissions are granted cleanly (non-fatal)
+for perm in \
+    android.permission.CAMERA \
+    android.permission.RECORD_AUDIO \
+    android.permission.ACCESS_FINE_LOCATION \
+    android.permission.ACCESS_COARSE_LOCATION \
+    android.permission.READ_MEDIA_IMAGES \
+    android.permission.READ_MEDIA_VIDEO \
+    android.permission.POST_NOTIFICATIONS; do
+    pm grant "$PKG" "$perm" >/dev/null 2>&1
+done
 
 # Active-only Adreno GPU load/clock mirror (zero polling when com.android.camera is closed)
 GPU_BUSY="/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage"
@@ -266,13 +421,18 @@ def validate_system_prop(prop_text: str):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Build Starlight Leica Camera v6.4 KernelSU Module ZIP")
+    ap = argparse.ArgumentParser(description="Build Starlight Leica Camera v6.4 KernelSU-Next Module ZIP")
     ap.add_argument("--apk", required=True, help="Signed 4K-aligned LeicaCamera-6.4-Starlight-signed.apk")
     ap.add_argument("--out-zip", required=True, help="Output KernelSU module ZIP path")
     ap.add_argument(
         "--device-features",
         default="leica-6.4-port/files/device_features/sweet_features.xml",
         help="Path to sweet/sweetin device_features XML",
+    )
+    ap.add_argument(
+        "--diag-script",
+        default="leica-6.4-port/scripts/diagnose_enoent.sh",
+        help="Path to read-only ColorOS 17 ENOENT diagnostic shell script",
     )
     ap.add_argument(
         "--vendor-libs-dir",
@@ -294,6 +454,9 @@ def main():
         sys.exit(1)
     features_xml = features_path.read_text(encoding="utf-8")
 
+    diag_path = Path(args.diag_script)
+    diag_script_text = diag_path.read_text(encoding="utf-8") if diag_path.is_file() else None
+
     validate_system_prop(SYSTEM_PROP)
 
     vendor_libs = []
@@ -310,10 +473,9 @@ def main():
         f"version={args.version}\n"
         f"versionCode={args.version_code}\n"
         f"author=Starlight\n"
-        f"description=Pure Stock-UI Xiaomi Leica Camera v6.4 HyperOS for ColorOS 17 / Android 17 (sweet/sweetin). "
-        f"No-mountify KSU module with pre-zygote self-mount, sweetin device_features, nested Settings submenus "
-        f"(Camera-Only Live Stream + Assist Cam, Auto Photo Upscaling, customizable CPU/GPU/RAM HUD, pro shutter sounds, "
-        f"GPU & System Acceleration, Beauty/LUT fixes, 4K60/1080p120/720p240).\n"
+        f"description=Pure Stock-UI Xiaomi Leica Camera v6.4 HyperOS for ColorOS 17 (sweet/sweetin). "
+        f"Clean single-layer KernelSU-Next mount, dual /system+/product privapp XMLs, SELinux Enforcing-safe "
+        f"labels, automatic privileged /data/app ENOENT fallback, bundled diagnostic script, and nested Starlight settings.\n"
     )
 
     with zipfile.ZipFile(out_zip, "w") as zf:
@@ -323,18 +485,24 @@ def main():
         write_text_entry(zf, "sepolicy.rule", SEPOLICY_RULE)
         write_text_entry(zf, "post-fs-data.sh", POST_FS_DATA_SH, executable=True)
         write_text_entry(zf, "service.sh", SERVICE_SH, executable=True)
+        if diag_script_text is not None:
+            write_text_entry(zf, "starlight_diag_enoent.sh", diag_script_text, executable=True)
         write_text_entry(zf, "META-INF/com/google/android/update-binary", UPDATE_BINARY, executable=True)
         write_text_entry(zf, "META-INF/com/google/android/updater-script", UPDATER_SCRIPT)
-        write_text_entry(
-            zf,
-            "system/etc/permissions/privapp-permissions-com.android.camera.xml",
-            PRIVAPP_PERMS_XML,
-        )
-        write_text_entry(
-            zf,
-            "system/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml",
-            HIDDENAPI_WHITELIST_XML,
-        )
+
+        # Dual placement (/system/etc + /system/product/etc) prevents F3 vanishing XMLs
+        for base in ("system/etc", "system/product/etc"):
+            write_text_entry(
+                zf,
+                f"{base}/permissions/privapp-permissions-com.android.camera.xml",
+                PRIVAPP_PERMS_XML,
+            )
+            write_text_entry(
+                zf,
+                f"{base}/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml",
+                HIDDENAPI_WHITELIST_XML,
+            )
+
         for fname in DEVICE_FEATURE_NAMES:
             write_text_entry(zf, f"system/etc/device_features/{fname}", features_xml)
 
@@ -378,6 +546,8 @@ def main():
             "META-INF/com/google/android/updater-script",
             "system/etc/permissions/privapp-permissions-com.android.camera.xml",
             "system/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml",
+            "system/product/etc/permissions/privapp-permissions-com.android.camera.xml",
+            "system/product/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml",
             "system/etc/device_features/OP595DL1.xml",
             "system/etc/device_features/ossi.xml",
             "system/etc/device_features/sweetin.xml",
@@ -385,12 +555,15 @@ def main():
             "system/priv-app/MiuiCamera/MiuiCamera.apk",
         ):
             assert req in names, f"Missing required KSU root entry: {req}"
+        if diag_script_text is not None:
+            assert "starlight_diag_enoent.sh" in names
 
     digest = write_sha256(out_zip)
     size_mb = out_zip.stat().st_size / (1024 * 1024)
     print(
         f"[build_ksu_64_module] SUCCESS: {out_zip} ({size_mb:.1f} MB, "
-        f"device_features=4, vendor_libs={len(vendor_libs)}, no-mountify verified) sha256={digest}"
+        f"dual_etc_xmls=2, device_features=4, vendor_libs={len(vendor_libs)}, "
+        f"diag_bundled={diag_script_text is not None}) sha256={digest}"
     )
 
 

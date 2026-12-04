@@ -238,6 +238,7 @@ jobs:
             --apk "$OUT_APK" \
             --out-zip "$OUT_KSU" \
             --device-features "$DEVICE_FEATURES_XML" \
+            --diag-script leica-6.4-port/scripts/diagnose_enoent.sh \
             --vendor-libs-dir "$VENDOR_LIBS_DIR" \
             --version "$MOD_VER" \
             --version-code "$MOD_VER_CODE"
@@ -249,10 +250,13 @@ jobs:
             --vendor-libs-dir "$VENDOR_LIBS_DIR" \
             --version "$MOD_VER"
 
+          cp -f leica-6.4-port/scripts/diagnose_enoent.sh dist/starlight_diag_enoent.sh
+          chmod 0755 dist/starlight_diag_enoent.sh
+
           "$BUILD_TOOLS/zipalign" -c -p 4 "$OUT_APK"
           "$BUILD_TOOLS/apksigner" verify --verbose "$OUT_APK"
           "$BUILD_TOOLS/aapt2" dump badging "$OUT_APK" | sed -n '1,3p'
-          python3 -c "import zipfile; z=zipfile.ZipFile('$OUT_KSU'); assert z.testzip() is None; names=set(z.namelist()); assert 'module.prop' in names and 'sepolicy.rule' in names and 'system/etc/device_features/sweetin.xml' in names and 'system/priv-app/MiuiCamera/MiuiCamera.apk' in names; print('KSU ZIP verified:', len(names), 'entries')"
+          python3 -c "import zipfile; z=zipfile.ZipFile('$OUT_KSU'); assert z.testzip() is None; names=set(z.namelist()); assert 'module.prop' in names and 'sepolicy.rule' in names and 'starlight_diag_enoent.sh' in names and 'system/product/etc/permissions/privapp-permissions-com.android.camera.xml' in names and 'system/etc/device_features/sweetin.xml' in names and 'system/priv-app/MiuiCamera/MiuiCamera.apk' in names; print('KSU ZIP verified:', len(names), 'entries')"
           python3 -c "import zipfile; z=zipfile.ZipFile('$OUT_RECOVERY'); assert z.testzip() is None; names=set(z.namelist()); assert 'META-INF/com/google/android/update-binary' in names and 'payload/system/etc/device_features/sweetin.xml' in names and 'payload/system/priv-app/MiuiCamera/MiuiCamera.apk' in names; print('Recovery ZIP verified:', len(names), 'entries')"
           unzip -l "$OUT_KSU"
           unzip -l "$OUT_RECOVERY"
@@ -282,7 +286,15 @@ jobs:
           archive: false
           retention-days: 30
 
-      - name: Publish GitHub Release (KSU ZIP + Recovery ZIP + Signed APK)
+      - name: Upload read-only ENOENT diagnostic script (unwrapped)
+        uses: actions/upload-artifact@v7
+        with:
+          name: starlight_diag_enoent.sh
+          path: dist/starlight_diag_enoent.sh
+          archive: false
+          retention-days: 30
+
+      - name: Publish GitHub Release (KSU ZIP + Recovery ZIP + Signed APK + Diag Script)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -291,19 +303,20 @@ jobs:
           SHORT_SHA="${GITHUB_SHA::7}"
 
           printf '%s\n' \
-            "## Starlight Leica Camera v6.4 HyperOS — Pure Stock UI Edition (ColorOS 17 / Android 17 · sweet / sweetin)" \
+            "## Starlight Leica Camera v6.4 HyperOS — Pure Stock UI Edition (ColorOS 17 / Android 16-17 · sweet / sweetin)" \
             "" \
             "**Build:** Run #${GITHUB_RUN_NUMBER} (\`${SHORT_SHA}\`) · **Credits:** Starlight" \
             "" \
             "100% pure stock Xiaomi Leica Camera v6.4 viewfinder, themes, and app icon — every Starlight feature is organized into clean nested submenus inside **Core Camera Settings** (General & Video tabs)." \
             "" \
             "### Downloads" \
-            "- **\`Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip\`** *(KernelSU / SukiSU / APatch)* — No-mountify KSU module with pre-zygote overlay self-mount fallback, ColorOS 17 \`sweet\`/\`sweetin\` \`device_features\` XMLs, \`sepolicy.rule\`, Android 17 \`ACCESS_LOCAL_NETWORK\`, safe aux camera props (stock \`com.oplus.camera\` untouched), 3-strike anti-bootloop guard, and active-only Adreno GPU stat mirror." \
-            "- **\`Starlight-LeicaCamera-6.4-ColorOS17-Recovery.zip\`** *(TWRP / OrangeFox / PitchBlack)* — Direct \`/system\` flashable ZIP with zero KSU/SUSFS mount dependency (ideal for SUSFS mount-hiding setups or non-KSU users)." \
+            "- **\`Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip\`** *(KernelSU-Next / KernelSU / SukiSU / APatch)* — Clean single-layer KSU-Next module (fixes stacked overlays & vanishing \`etc/permissions\`/\`etc/sysconfig\` XMLs via dual \`/system/etc\` + \`/product/etc\` placement and \`system_file\` SELinux labels), plus **automatic privileged \`/data/app\` ENOENT fallback** when ColorOS 17 app namespaces hide \`/system/priv-app\` overlays (keeps SELinux strictly Enforcing=1 and \`FLAG_PRIVILEGED\` / \`SYSTEM_CAMERA\` intact, stock \`com.oplus.camera\` untouched)." \
+            "- **\`Starlight-LeicaCamera-6.4-ColorOS17-Recovery.zip\`** *(TWRP / OrangeFox / PitchBlack)* — Direct \`/system\` or \`/product\` auto-selecting flashable ZIP with zero overlay/namespace dependency." \
             "- **\`LeicaCamera-6.4-Starlight-signed.apk\`** — Standalone 4K-aligned signed APK (\`com.android.camera\`, Leica v6.4)." \
+            "- **\`starlight_diag_enoent.sh\`** — 100% read-only on-device diagnostic script (also bundled inside the KSU module) testing H1 root-switched \`nsenter -r\`, F10 crash correlation, F12 \`systemui\` UID, and F3/F4 without touching SELinux enforcing." \
             "" \
             "### Key Changes & Settings Submenus" \
-            "- **ColorOS 17 Mode & Aux Lens Restoration:** Bundled \`device_features\` (\`OP595DL1\`/\`ossi\`/\`sweetin\`/\`sweet\`), MIUI framework shims (\`DeviceLevelUtils\`, \`ComputilityLevelUtils\`, \`CameraOptManager\`, \`HapticFeedbackUtil\`), \`persist.vendor.cameraid.totalnum\` SELinux/CameraManager fallback, SmartFOV zoom anchor fallback, and \`SessionConfiguration\` \`0x9002 -> 0x9005\` crash guard." \
+            "- **ColorOS 17 ENOENT & Mode Restoration:** Single-layer KernelSU-Next mounting, automatic privileged \`/data/app\` update fallback + \`cmd package compile\` dexopt fix, bundled \`device_features\` (\`OP595DL1\`/\`ossi\`/\`sweetin\`/\`sweet\`), MIUI framework shims, \`persist.vendor.cameraid.totalnum\` fallback, SmartFOV zoom anchor fallback, and \`SessionConfiguration\` \`0x9002 -> 0x9005\` crash guard." \
             "- **Nested General Settings Submenus:** **Live Stream & Assist Cam** (camera-only watch server + browser remote control, started only from Settings), **Photo Upscaling** (auto post-capture only, waits for stock finish, saves upscaled copy by default with optional Replace Original toggle), **System Status Overlay (HUD)** (master toggle + per-metric CPU/GPU/RAM/Temp/Battery/FPS toggles), **Shutter & UI Sounds** (9 pro acoustic packs, Stock Leica 6.4 default), and **Performance, GPU & HAL Engine** (GPU Accel, System Thread Accel, Beauty unlock, LUT crash fix)." \
             "- **Video Settings Max FPS:** **4K Max FPS** (30/60), **1080p Max FPS** (60/90/120 High-Speed), **720p Max FPS** (60/120/240 High-Speed), Wide FOV Alignment, Bitrate Boost, and 4K60/Slow-Mo/Movie 24fps stabilization." \
             > /tmp/release_notes.md
@@ -319,6 +332,7 @@ jobs:
               dist/Starlight-LeicaCamera-6.4-ColorOS17-Recovery.zip.sha256 \
               dist/LeicaCamera-6.4-Starlight-signed.apk \
               dist/LeicaCamera-6.4-Starlight-signed.apk.sha256 \
+              dist/starlight_diag_enoent.sh \
               --clobber
           else
             gh release create "$TAG" \
@@ -328,6 +342,7 @@ jobs:
               dist/Starlight-LeicaCamera-6.4-ColorOS17-Recovery.zip.sha256 \
               dist/LeicaCamera-6.4-Starlight-signed.apk \
               dist/LeicaCamera-6.4-Starlight-signed.apk.sha256 \
+              dist/starlight_diag_enoent.sh \
               --title "Starlight Leica Camera v6.4 (ColorOS 17)" \
               --notes-file /tmp/release_notes.md
           fi
