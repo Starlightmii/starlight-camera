@@ -135,10 +135,30 @@ public final class SessionConfiguration {
 import java.util.Collections;
 import java.util.List;
 public class CameraCharacteristics {
+    public static final class NativeKey<T> {
+        private final String mName;
+        private final Class<T> mType;
+        public NativeKey(String name, Class<T> type) { this.mName = name; this.mType = type; }
+        public String getName() { return mName; }
+        public Class<T> getType() { return mType; }
+    }
     public static final class Key<T> {
         private final String name;
-        public Key(String name, Class<T> type) { this.name = name; }
+        private final NativeKey<T> mKey;
+        private final boolean blockReflection;
+        public Key(String name, Class<T> type) {
+            this(name, type, false);
+        }
+        public Key(String name, Class<T> type, boolean blockReflection) {
+            this.name = name;
+            this.mKey = blockReflection ? null : new NativeKey<>(name, type);
+            this.blockReflection = blockReflection;
+        }
         public String getName() { return name; }
+        public NativeKey<T> getNativeKey() {
+            if (blockReflection) throw new SecurityException("Blocked on Android 17");
+            return mKey;
+        }
     }
     public static final Key<Object> CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES = new Key<>("ae_fps", Object.class);
     public static final Key<Object> SCALER_STREAM_CONFIGURATION_MAP = new Key<>("stream_map", Object.class);
@@ -149,6 +169,16 @@ public class CameraCharacteristics {
     public <T> T get(Key<T> key) { return null; }
     public List<Key<?>> getKeys() { return Collections.emptyList(); }
     public List<CaptureRequest.Key<?>> getAvailableCaptureRequestKeys() { return Collections.emptyList(); }
+    public List<CaptureResult.Key<?>> getAvailableCaptureResultKeys() { return Collections.emptyList(); }
+}
+""",
+    "android/hardware/camera2/CaptureResult.java": """package android.hardware.camera2;
+public class CaptureResult {
+    public static final class Key<T> {
+        private final String name;
+        public Key(String name, Class<T> type) { this.name = name; }
+        public String getName() { return name; }
+    }
 }
 """,
     "android/view/Surface.java": """package android.view;
@@ -225,6 +255,7 @@ import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraConstrainedHighSpeedCaptureSession;
 import android.hardware.camera2.CaptureRequest;
+import android.hardware.camera2.CaptureResult;
 import android.hardware.camera2.params.OutputConfiguration;
 import android.hardware.camera2.params.SessionConfiguration;
 import android.os.Handler;
@@ -331,20 +362,105 @@ public class StarlightLeica64UnitTest {
         check("resolveStandaloneMacroCameraId(-1) == 3", StarlightFeatureCompat.resolveStandaloneMacroCameraId(-1) == 3);
         check("resolveMainBackCameraId(-1) == 0", StarlightFeatureCompat.resolveMainBackCameraId(-1) == 0);
 
-        // 4. Docs / Vlog / VendorTag bridges & telemetry
+        // 4. Docs / Vlog / Type-Safe VendorTag bridges & r12 CameraSetup ClassCastException regression suite
         check("MediaEditor available bypass", StarlightFeatureCompat.isMediaEditorAvailable());
         check("Vlog dynamic feature installed bypass", StarlightFeatureCompat.isDynamicFeatureInstalled("com.xiaomi.camera.vlog"));
         check("Skip dynamic feature download", StarlightFeatureCompat.shouldSkipDynamicFeatureDownload());
+
         CameraCharacteristics mockCc = new CameraCharacteristics();
-        CameraCharacteristics.Key<Object> aiKey = new CameraCharacteristics.Key<>("xiaomi.ai.asd.available", Object.class);
+        CameraCharacteristics.Key<Byte> aiKey = new CameraCharacteristics.Key<>("xiaomi.ai.asd.available", Byte.class);
         Object aiFallback = StarlightFeatureCompat.getVendorTagSafe(mockCc, aiKey);
-        check("VendorTagSafe supplies AI fallback", aiFallback != null);
-        CameraCharacteristics.Key<Object> uwKey = new CameraCharacteristics.Key<>("com.xiaomi.camera.ultraWide.supported", Object.class);
-        check("VendorTagSafe supplies UW fallback", StarlightFeatureCompat.getVendorTagSafe(mockCc, uwKey) != null);
+        check("VendorTagSafe supplies Byte AI fallback", aiFallback instanceof Byte && ((Byte) aiFallback).byteValue() == 1);
+        CameraCharacteristics.Key<Boolean> uwBoolKey = new CameraCharacteristics.Key<>("com.xiaomi.camera.ultraWide.supported", Boolean.class);
+        Object uwFallback = StarlightFeatureCompat.getVendorTagSafe(mockCc, uwBoolKey);
+        check("VendorTagSafe coerces UW fallback to Boolean", uwFallback instanceof Boolean && ((Boolean) uwFallback).booleanValue());
+
+        // Exact r12 crash regression: h0.k.I queries ASD / aperture modes as byte[] (MUST NEVER return int[]!)
+        CameraCharacteristics.Key<byte[]> asdByteArrKey = new CameraCharacteristics.Key<>("xiaomi.ai.asd.availableSceneMode", byte[].class);
+        byte[] asdBytes = (byte[]) StarlightFeatureCompat.getVendorTagSafe(mockCc, asdByteArrKey);
+        check("ASD scene modes Key<byte[]> returns byte[] (no int[]->byte[] crash)",
+                asdBytes != null && asdBytes.length >= 10 && asdBytes[0] == 1);
+
+        CameraCharacteristics.Key<int[]> asdIntArrKey = new CameraCharacteristics.Key<>("xiaomi.ai.asd.availableSceneMode", int[].class);
+        int[] asdInts = (int[]) StarlightFeatureCompat.getVendorTagSafe(mockCc, asdIntArrKey);
+        check("ASD scene modes Key<int[]> returns int[]",
+                asdInts != null && asdInts.length >= 10 && asdInts[0] == 1);
+
+        CameraCharacteristics.Key<byte[]> apByteArrKey = new CameraCharacteristics.Key<>("com.xiaomi.lens.info.availableApertureModes", byte[].class);
+        byte[] apBytes = (byte[]) StarlightFeatureCompat.getVendorTagSafe(mockCc, apByteArrKey);
+        check("ApertureModes Key<byte[]> returns byte[]", apBytes != null && apBytes.length == 1 && apBytes[0] == 0);
+
+        CameraCharacteristics.Key<float[]> apFloatKey = new CameraCharacteristics.Key<>("com.xiaomi.lens.info.availableApertures", float[].class);
+        float[] apFloats = (float[]) StarlightFeatureCompat.getVendorTagSafe(mockCc, apFloatKey);
+        check("AvailableApertures Key<float[]> returns float[]", apFloats != null && apFloats.length >= 1 && apFloats[0] > 1.0f);
+
+        // Fail-closed safety when Android 17 blocks reflection on Key OR key type is Object/unknown
+        CameraCharacteristics.Key<Object> opaqueKey = new CameraCharacteristics.Key<>("xiaomi.ai.asd.availableSceneMode", Object.class, true);
+        check("Opaque/blocked Key fails closed to null on generic getVendorTagSafe",
+                StarlightFeatureCompat.getVendorTagSafe(mockCc, opaqueKey) == null);
+        // Layer 1 static smali check-cast bridge STILL succeeds safely even when reflection is blocked!
+        byte[] layer1Bytes = (byte[]) StarlightFeatureCompat.getVendorTagAsByteArray(mockCc, opaqueKey);
+        check("Layer 1 getVendorTagAsByteArray succeeds even when reflection is blocked",
+                layer1Bytes != null && layer1Bytes.length >= 10);
+
+        // Real HAL wire-format mismatch protection: V14 HAL returns int[] where HyperOS 6.4 expects byte[]
+        CameraCharacteristics mismatchedHalCc = new CameraCharacteristics() {
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T get(Key<T> key) {
+                if (key != null && "com.xiaomi.lens.info.availableApertureModes".equals(key.getName())) {
+                    return (T) (Object) new int[]{0, 1, 2};
+                }
+                return null;
+            }
+        };
+        byte[] coercedHal = (byte[]) StarlightFeatureCompat.getVendorTagAsByteArray(mismatchedHalCc, apByteArrKey);
+        check("Mismatched HAL int[] coerced cleanly to byte[] by getVendorTagAsByteArray",
+                coercedHal != null && coercedHal.length == 3 && coercedHal[2] == 2
+                        && StarlightFeatureCompat.getVendorTagTypeCoercions() >= 1);
+
+        // Xiaomi VendorTag wrapper introspection via getVendorTagFallback
+        Object mockVendorTag = new Object() {
+            @SuppressWarnings("unused")
+            public String getName() { return "com.xiaomi.camera.supportedfeatures.beauty"; }
+            @SuppressWarnings("unused")
+            public Class<?> getType() { return Integer.class; }
+        };
+        Object vtInt = StarlightFeatureCompat.getVendorTagFallback(mockCc, mockVendorTag, null);
+        check("Xiaomi VendorTag wrapper introspects Integer type cleanly",
+                vtInt instanceof Integer && ((Integer) vtInt).intValue() == 1);
+
+        Object throwingHashTag = new Object() {
+            @Override
+            public int hashCode() { throw new RuntimeException("bad hashCode"); }
+            @SuppressWarnings("unused")
+            public String getName() { return "com.xiaomi.camera.supportedfeatures.superNight"; }
+            @SuppressWarnings("unused")
+            public Class<?> getType() { return Boolean.class; }
+        };
+        Object vtSafe = StarlightFeatureCompat.getVendorTagFallback(mockCc, throwingHashTag, null);
+        check("VendorTag with throwing hashCode() never crashes and resolves Boolean cleanly",
+                vtSafe instanceof Boolean && ((Boolean) vtSafe).booleanValue());
+
+        // CameraSetup audit: CaptureResult.Key enumeration & non-Integer Range<Float> safety
+        CameraCharacteristics keyListCc = new CameraCharacteristics() {
+            @Override
+            public List<CaptureResult.Key<?>> getAvailableCaptureResultKeys() {
+                return Arrays.<CaptureResult.Key<?>>asList(new CaptureResult.Key<>("xiaomi.asd.result", byte[].class));
+            }
+        };
+        ArrayList<?> resKeys = StarlightHalGuard.getAllVendorKeysSafeArrayList(keyListCc, CaptureResult.Key.class);
+        check("getAllVendorKeysSafeArrayList supports CaptureResult.Key with type filtering",
+                resKeys != null && resKeys.size() == 1 && resKeys.get(0) instanceof CaptureResult.Key);
+
+        Range<Float> floatZoomRange = new Range<>(0.6f, 10.0f);
+        check("adjustFpsRangeObj leaves Range<Float> untouched without ClassCastException",
+                StarlightHalGuard.adjustFpsRangeObj(floatZoomRange) == floatZoomRange);
+
         check("Telemetry tracks Docs/Vlog/VendorTag hits",
                 StarlightFeatureCompat.getDocsBypassHits() >= 1
                         && StarlightFeatureCompat.getVlogBypassHits() >= 2
-                        && StarlightFeatureCompat.getVendorTagFallbackHits() >= 2);
+                        && StarlightFeatureCompat.getVendorTagFallbackHits() >= 4);
 
         // 5. StarlightHalGuard op-mode sanitization, 108MP CaptureRequest key guard & High-Speed surface selector
         check("SAT 0x9002 blocked -> 0x9005", StarlightHalGuard.sanitizeOpMode(163, 0x9002, 2) == 0x9005);

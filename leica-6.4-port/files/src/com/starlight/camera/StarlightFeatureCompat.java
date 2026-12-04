@@ -8,10 +8,14 @@ import android.hardware.camera2.params.StreamConfigurationMap;
 import android.util.Range;
 import android.util.Size;
 import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * ColorOS 17 / Android 17 Compatibility, Multi-Lens Sensor Bridge & Feature Restoration Layer
@@ -387,14 +391,58 @@ public final class StarlightFeatureCompat {
         return origVal;
     }
 
+    private static final Object UNKNOWN_TYPE_SENTINEL = new Object();
+    private static final ConcurrentHashMap<Object, Object> sKeyTypeCache = new ConcurrentHashMap<>();
+    private static final int[] DEFAULT_ASD_SCENE_MODES = {
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 35
+    };
+
     /**
-     * Safe fallback for missing Xiaomi vendor metadata tags (VTNF) on MIUI V14 vendor HAL.
-     * Never overrides a real value returned by the vendor HAL.
+     * Legacy 3-arg entrypoint kept fail-closed: without a proven expected runtime type,
+     * never synthesize an untyped object that could trigger a ClassCastException in caller bytecode.
      */
     public static Object fallbackVendorTagValue(CameraCharacteristics cc, String tagName, Object origValue) {
-        if (origValue != null || tagName == null) {
-            return origValue;
+        return origValue;
+    }
+
+    /**
+     * Type-safe, fail-closed fallback for missing Xiaomi vendor metadata tags (VTNF) on MIUI V14 HAL.
+     * NEVER returns any object unless `expectedType` is positively known (not null / not Object.class)
+     * and `expectedType.isInstance(result)` holds true.
+     */
+    public static Object fallbackVendorTagValue(
+            CameraCharacteristics cc,
+            String tagName,
+            Object origValue,
+            Class<?> expectedType) {
+        Class<?> targetType = normalizeExpectedType(expectedType);
+        if (origValue != null) {
+            if (targetType == null || targetType.isInstance(origValue)) {
+                return origValue;
+            }
+            Object coercedReal = coerceToExpectedType(origValue, targetType);
+            if (coercedReal != null && targetType.isInstance(coercedReal)) {
+                sVendorTagTypeCoercions.incrementAndGet();
+                return coercedReal;
+            }
+            return null;
         }
+        if (tagName == null || targetType == null) {
+            return null;
+        }
+        Object semantic = computeSemanticFallback(cc, tagName, targetType);
+        if (semantic == null) {
+            return null;
+        }
+        Object coerced = coerceToExpectedType(semantic, targetType);
+        if (coerced != null && targetType.isInstance(coerced)) {
+            return coerced;
+        }
+        return null;
+    }
+
+    private static Object computeSemanticFallback(
+            CameraCharacteristics cc, String tagName, Class<?> targetType) {
         if ("com.xiaomi.lens.info.availableApertures".equals(tagName)) {
             if (cc != null) {
                 try {
@@ -413,13 +461,13 @@ public final class StarlightFeatureCompat {
         }
         if ("com.xiaomi.ai.asd.availableSceneMode".equals(tagName)
                 || "xiaomi.ai.asd.availableSceneMode".equals(tagName)) {
-            // Standard MIUI ASD scene IDs (portrait, food, night, doc, sky, macro, sunset, plant, etc.)
-            return new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 35};
+            // Standard MIUI ASD scene IDs — coerced to byte[] or int[] depending on Key<T> / check-cast!
+            return DEFAULT_ASD_SCENE_MODES;
         }
         if ("com.xiaomi.streetshoot.enabled".equals(tagName)
                 || "com.xiaomi.liveshot.enabled".equals(tagName)
                 || "com.xiaomi.satFastzoom.isZoomSpeedUp".equals(tagName)) {
-            return Byte.valueOf((byte) 0);
+            return Integer.valueOf(0);
         }
         if ("com.xiaomi.ext.control.liteGallery.status".equals(tagName)) {
             return Integer.valueOf(0);
@@ -437,19 +485,231 @@ public final class StarlightFeatureCompat {
                 || "com.xiaomi.camera.supportedfeatures.macro".equals(tagName)
                 || "com.xiaomi.camera.macro.supported".equals(tagName)
                 || "com.xiaomi.camera.supportedfeatures.AIEnhancedVideo".equals(tagName)) {
-            return Byte.valueOf((byte) 1);
+            return Integer.valueOf(1);
         }
-        // Broad Xiaomi vendor-tag capability fallback (never enables SAT/streetshoot/liveshot)
-        String lower = tagName.toLowerCase(Locale.US);
-        if ((lower.startsWith("com.xiaomi.") || lower.startsWith("xiaomi."))
-                && !lower.contains("sat")
-                && !lower.contains("streetshoot")
-                && !lower.contains("liveshot")
-                && !lower.contains("mivi")) {
-            if ((lower.contains("ai.asd") || lower.contains("ultrawide") || lower.contains("macro")
-                    || lower.contains("beauty") || lower.contains("supernight"))
-                    && (lower.contains("available") || lower.contains("supported") || lower.contains("enable"))) {
-                return Byte.valueOf((byte) 1);
+        // Scoped scalar-only capability fallback (never enables SAT/streetshoot/liveshot/mivi,
+        // and never synthesizes arrays for unknown tag layouts).
+        if (targetType == Byte.class || targetType == Integer.class || targetType == Boolean.class) {
+            String lower = tagName.toLowerCase(Locale.US);
+            if ((lower.startsWith("com.xiaomi.") || lower.startsWith("xiaomi."))
+                    && !lower.contains("sat")
+                    && !lower.contains("streetshoot")
+                    && !lower.contains("liveshot")
+                    && !lower.contains("mivi")) {
+                if ((lower.contains("ai.asd") || lower.contains("ultrawide") || lower.contains("macro")
+                        || lower.contains("beauty") || lower.contains("supernight"))
+                        && (lower.contains("available") || lower.contains("supported") || lower.contains("enable"))) {
+                    return Integer.valueOf(1);
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Class<?> normalizeExpectedType(Class<?> cls) {
+        if (cls == null || cls == Object.class) return null;
+        if (cls == byte.class) return Byte.class;
+        if (cls == int.class) return Integer.class;
+        if (cls == boolean.class) return Boolean.class;
+        if (cls == float.class) return Float.class;
+        if (cls == long.class) return Long.class;
+        if (cls == double.class) return Double.class;
+        if (cls == short.class) return Short.class;
+        return cls;
+    }
+
+    static Object coerceToExpectedType(Object raw, Class<?> expectedType) {
+        if (raw == null || expectedType == null) return null;
+        Class<?> target = normalizeExpectedType(expectedType);
+        if (target == null) return null;
+        if (target.isInstance(raw)) return raw;
+
+        if (target == byte[].class) {
+            if (raw instanceof int[]) {
+                int[] src = (int[]) raw;
+                byte[] dst = new byte[src.length];
+                for (int i = 0; i < src.length; i++) dst[i] = (byte) src[i];
+                return dst;
+            }
+            if (raw instanceof Number) {
+                return new byte[]{((Number) raw).byteValue()};
+            }
+            if (raw instanceof Boolean) {
+                return new byte[]{(byte) (((Boolean) raw).booleanValue() ? 1 : 0)};
+            }
+            return null;
+        }
+        if (target == int[].class) {
+            if (raw instanceof byte[]) {
+                byte[] src = (byte[]) raw;
+                int[] dst = new int[src.length];
+                for (int i = 0; i < src.length; i++) dst[i] = src[i];
+                return dst;
+            }
+            if (raw instanceof Number) {
+                return new int[]{((Number) raw).intValue()};
+            }
+            if (raw instanceof Boolean) {
+                return new int[]{((Boolean) raw).booleanValue() ? 1 : 0};
+            }
+            return null;
+        }
+        if (target == float[].class) {
+            if (raw instanceof Number) {
+                return new float[]{((Number) raw).floatValue()};
+            }
+            if (raw instanceof int[]) {
+                int[] src = (int[]) raw;
+                float[] dst = new float[src.length];
+                for (int i = 0; i < src.length; i++) dst[i] = (float) src[i];
+                return dst;
+            }
+            if (raw instanceof byte[]) {
+                byte[] src = (byte[]) raw;
+                float[] dst = new float[src.length];
+                for (int i = 0; i < src.length; i++) dst[i] = (float) src[i];
+                return dst;
+            }
+            return null;
+        }
+        if (target == Byte.class) {
+            if (raw instanceof Number) return Byte.valueOf(((Number) raw).byteValue());
+            if (raw instanceof Boolean) return Byte.valueOf((byte) (((Boolean) raw).booleanValue() ? 1 : 0));
+            if (raw instanceof byte[] && ((byte[]) raw).length > 0) return Byte.valueOf(((byte[]) raw)[0]);
+            if (raw instanceof int[] && ((int[]) raw).length > 0) return Byte.valueOf((byte) ((int[]) raw)[0]);
+            return null;
+        }
+        if (target == Integer.class) {
+            if (raw instanceof Number) return Integer.valueOf(((Number) raw).intValue());
+            if (raw instanceof Boolean) return Integer.valueOf(((Boolean) raw).booleanValue() ? 1 : 0);
+            if (raw instanceof int[] && ((int[]) raw).length > 0) return Integer.valueOf(((int[]) raw)[0]);
+            if (raw instanceof byte[] && ((byte[]) raw).length > 0) return Integer.valueOf(((byte[]) raw)[0]);
+            return null;
+        }
+        if (target == Boolean.class) {
+            if (raw instanceof Number) return Boolean.valueOf(((Number) raw).intValue() != 0);
+            if (raw instanceof byte[] && ((byte[]) raw).length > 0) return Boolean.valueOf(((byte[]) raw)[0] != 0);
+            if (raw instanceof int[] && ((int[]) raw).length > 0) return Boolean.valueOf(((int[]) raw)[0] != 0);
+            return null;
+        }
+        if (target == Float.class) {
+            if (raw instanceof Number) return Float.valueOf(((Number) raw).floatValue());
+            if (raw instanceof float[] && ((float[]) raw).length > 0) return Float.valueOf(((float[]) raw)[0]);
+            return null;
+        }
+        return null;
+    }
+
+    /**
+     * Extracts the runtime expected value class (Class&lt;T&gt;) from a CameraCharacteristics.Key&lt;T&gt;,
+     * CameraMetadataNative.Key&lt;T&gt;, or Xiaomi VendorTag wrapper, cached per key instance.
+     * Returns null (fail-closed) whenever reflection is unavailable or blocked.
+     */
+    public static Class<?> resolveExpectedKeyType(Object keyObj) {
+        if (keyObj == null) return null;
+        try {
+            Object cached = sKeyTypeCache.get(keyObj);
+            if (cached != null) {
+                return cached == UNKNOWN_TYPE_SENTINEL ? null : (Class<?>) cached;
+            }
+        } catch (Throwable ignored) {
+        }
+        Class<?> resolved = normalizeExpectedType(introspectKeyType(keyObj, 0));
+        try {
+            if (sKeyTypeCache.size() < 2048) {
+                sKeyTypeCache.put(keyObj, resolved != null ? resolved : UNKNOWN_TYPE_SENTINEL);
+            }
+        } catch (Throwable ignored) {
+        }
+        return resolved;
+    }
+
+    private static Class<?> introspectKeyType(Object obj, int depth) {
+        if (obj == null || depth > 3) return null;
+        Class<?> cls = obj.getClass();
+
+        // 1. Direct getType() method (CameraMetadataNative.Key or Xiaomi VendorTag)
+        try {
+            Method m = cls.getMethod("getType");
+            Object res = m.invoke(obj);
+            if (res instanceof Class) {
+                Class<?> norm = normalizeExpectedType((Class<?>) res);
+                if (norm != null) return norm;
+            }
+        } catch (Throwable ignored) {
+        }
+
+        // 2. CameraCharacteristics.Key.getNativeKey() -> CameraMetadataNative.Key.getType()
+        try {
+            Method getNative = cls.getDeclaredMethod("getNativeKey");
+            getNative.setAccessible(true);
+            Object nativeKey = getNative.invoke(obj);
+            if (nativeKey != null && nativeKey != obj) {
+                Class<?> nested = introspectKeyType(nativeKey, depth + 1);
+                if (nested != null) return nested;
+            }
+        } catch (Throwable ignored) {
+        }
+
+        // 3. CameraMetadataNative.Key.getTypeReference().getRawType()
+        try {
+            Method getRef = cls.getDeclaredMethod("getTypeReference");
+            getRef.setAccessible(true);
+            Object typeRef = getRef.invoke(obj);
+            if (typeRef != null) {
+                Method getRaw = typeRef.getClass().getMethod("getRawType");
+                Object raw = getRaw.invoke(typeRef);
+                if (raw instanceof Class) {
+                    Class<?> norm = normalizeExpectedType((Class<?>) raw);
+                    if (norm != null) return norm;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        // 4. Xiaomi VendorTag.getKey() wrapper
+        try {
+            Method getKey = cls.getMethod("getKey");
+            Object innerKey = getKey.invoke(obj);
+            if (innerKey != null && innerKey != obj) {
+                Class<?> nested = introspectKeyType(innerKey, depth + 1);
+                if (nested != null) return nested;
+            }
+        } catch (Throwable ignored) {
+        }
+
+        // 5. Direct field inspection (mType, mKey, mTypeReference, or Class<?> field on app-owned VendorTag)
+        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
+            Field[] fields;
+            try {
+                fields = cur.getDeclaredFields();
+            } catch (Throwable ignored) {
+                continue;
+            }
+            for (Field f : fields) {
+                String fname = f.getName();
+                Class<?> ftype = f.getType();
+                if (ftype == Class.class || "mType".equals(fname) || "type".equals(fname)) {
+                    try {
+                        f.setAccessible(true);
+                        Object v = f.get(obj);
+                        if (v instanceof Class) {
+                            Class<?> norm = normalizeExpectedType((Class<?>) v);
+                            if (norm != null) return norm;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                } else if ("mKey".equals(fname) || CameraCharacteristics.Key.class.isAssignableFrom(ftype)) {
+                    try {
+                        f.setAccessible(true);
+                        Object v = f.get(obj);
+                        if (v != null && v != obj) {
+                            Class<?> nested = introspectKeyType(v, depth + 1);
+                            if (nested != null) return nested;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
             }
         }
         return null;
@@ -527,9 +787,10 @@ public final class StarlightFeatureCompat {
 
     // ======================== Documents, Offline Dynamic-Feature & VendorTag Bridges ========================
 
-    private static final java.util.concurrent.atomic.AtomicInteger sVendorTagFallbackHits = new java.util.concurrent.atomic.AtomicInteger(0);
-    private static final java.util.concurrent.atomic.AtomicInteger sDocsBypassHits = new java.util.concurrent.atomic.AtomicInteger(0);
-    private static final java.util.concurrent.atomic.AtomicInteger sVlogBypassHits = new java.util.concurrent.atomic.AtomicInteger(0);
+    private static final AtomicInteger sVendorTagFallbackHits = new AtomicInteger(0);
+    private static final AtomicInteger sVendorTagTypeCoercions = new AtomicInteger(0);
+    private static final AtomicInteger sDocsBypassHits = new AtomicInteger(0);
+    private static final AtomicInteger sVlogBypassHits = new AtomicInteger(0);
 
     /**
      * Bypasses Xiaomi's com.miui.mediaeditor ("Install Gallery Editor") dependency check in
@@ -559,12 +820,65 @@ public final class StarlightFeatureCompat {
         return true;
     }
 
+    // --- Layer 1: Zero-register-overhead typed smali bridge entrypoints (exact 2-arg descriptor) ---
+
+    public static Object getVendorTagAsByteArray(CameraCharacteristics cc, CameraCharacteristics.Key<?> key) {
+        return getVendorTagSafe(cc, key, byte[].class);
+    }
+
+    public static Object getVendorTagAsIntArray(CameraCharacteristics cc, CameraCharacteristics.Key<?> key) {
+        return getVendorTagSafe(cc, key, int[].class);
+    }
+
+    public static Object getVendorTagAsFloatArray(CameraCharacteristics cc, CameraCharacteristics.Key<?> key) {
+        return getVendorTagSafe(cc, key, float[].class);
+    }
+
+    public static Object getVendorTagAsByte(CameraCharacteristics cc, CameraCharacteristics.Key<?> key) {
+        return getVendorTagSafe(cc, key, Byte.class);
+    }
+
+    public static Object getVendorTagAsInteger(CameraCharacteristics cc, CameraCharacteristics.Key<?> key) {
+        return getVendorTagSafe(cc, key, Integer.class);
+    }
+
+    public static Object getVendorTagAsBoolean(CameraCharacteristics cc, CameraCharacteristics.Key<?> key) {
+        return getVendorTagSafe(cc, key, Boolean.class);
+    }
+
+    public static Object getVendorTagAsFloat(CameraCharacteristics cc, CameraCharacteristics.Key<?> key) {
+        return getVendorTagSafe(cc, key, Float.class);
+    }
+
+    public static Object getVendorTagAsString(CameraCharacteristics cc, CameraCharacteristics.Key<?> key) {
+        return getVendorTagSafe(cc, key, String.class);
+    }
+
     /**
-     * Hook target for CameraCharacteristics.get(Key) or VendorTagHelper.getValueSafely:
-     * returns the real hardware value when present, or supplies sweet/sweetin ColorOS 17
-     * fallback values for missing Xiaomi V14 vendor tags (AI, Beauty, UW, Macro, Aperture).
+     * Generic hook target for CameraCharacteristics.get(Key) inside VendorTagHelper when no
+     * immediate Dalvik check-cast exists at the call site. Uses Layer 2 runtime Key type
+     * introspection and Layer 3 fail-closed coercion — returns null whenever type is unproven.
      */
     public static Object getVendorTagSafe(CameraCharacteristics cc, CameraCharacteristics.Key<?> key) {
+        return getVendorTagSafe(cc, key, null);
+    }
+
+    /**
+     * Core three-layer fail-closed vendor-tag reader:
+     *  1. Reads real HAL value first and validates/coerces against `expectedType` if known
+     *     (prevents ClassCastException even when MIUI V14 HAL wire type differs from Leica 6.4).
+     *  2. If HAL returns null, resolves expected type (explicit -> Layer 2 Key introspection).
+     *  3. Synthesizes & coerces fallback ONLY when `expectedType` is proven and `isInstance` holds.
+     */
+    public static Object getVendorTagSafe(
+            CameraCharacteristics cc,
+            CameraCharacteristics.Key<?> key,
+            Class<?> explicitExpectedType) {
+        Class<?> targetType = normalizeExpectedType(explicitExpectedType);
+        if (targetType == null && key != null) {
+            targetType = resolveExpectedKeyType(key);
+        }
+
         Object val = null;
         if (cc != null && key != null) {
             try {
@@ -573,10 +887,25 @@ public final class StarlightFeatureCompat {
             }
         }
         if (val != null) {
-            return val;
+            if (targetType == null || targetType.isInstance(val)) {
+                return val;
+            }
+            Object coercedReal = coerceToExpectedType(val, targetType);
+            sVendorTagTypeCoercions.incrementAndGet();
+            if (coercedReal != null && targetType.isInstance(coercedReal)) {
+                return coercedReal;
+            }
+            StarlightLogger.w("COMPAT", "VendorTag type mismatch guarded: tag="
+                    + (key != null ? key.getName() : "null")
+                    + " halType=" + val.getClass().getName()
+                    + " expected=" + targetType.getName() + " -> returning null");
+            return null;
         }
-        String tagName = key != null ? key.getName() : null;
-        Object fb = fallbackVendorTagValue(cc, tagName, null);
+        if (key == null || targetType == null) {
+            return null;
+        }
+        String tagName = key.getName();
+        Object fb = fallbackVendorTagValue(cc, tagName, null, targetType);
         if (fb != null) {
             sVendorTagFallbackHits.incrementAndGet();
         }
@@ -588,14 +917,20 @@ public final class StarlightFeatureCompat {
      * may be a CameraCharacteristics.Key, String, or Xiaomi VendorTag wrapper.
      */
     public static Object getVendorTagFallback(CameraCharacteristics cc, Object keyObj, Object rawValue) {
+        Class<?> targetType = resolveExpectedKeyType(keyObj);
         if (rawValue != null) {
-            return rawValue;
+            if (targetType == null || targetType.isInstance(rawValue)) {
+                return rawValue;
+            }
+            Object coerced = coerceToExpectedType(rawValue, targetType);
+            sVendorTagTypeCoercions.incrementAndGet();
+            return (coerced != null && targetType.isInstance(coerced)) ? coerced : null;
         }
         String tagName = extractVendorTagName(keyObj);
-        if (tagName == null || tagName.isEmpty()) {
+        if (tagName == null || tagName.isEmpty() || targetType == null) {
             return null;
         }
-        Object fb = fallbackVendorTagValue(cc, tagName, null);
+        Object fb = fallbackVendorTagValue(cc, tagName, null, targetType);
         if (fb != null) {
             sVendorTagFallbackHits.incrementAndGet();
         }
@@ -620,6 +955,10 @@ public final class StarlightFeatureCompat {
         return sVendorTagFallbackHits.get();
     }
 
+    public static int getVendorTagTypeCoercions() {
+        return sVendorTagTypeCoercions.get();
+    }
+
     public static int getDocsBypassHits() {
         return sDocsBypassHits.get();
     }
@@ -630,6 +969,7 @@ public final class StarlightFeatureCompat {
 
     public static String getBypassTelemetrySummary() {
         return "vendorTagFallbacks=" + sVendorTagFallbackHits.get()
+                + " vendorTagCoercions=" + sVendorTagTypeCoercions.get()
                 + " docsBypass=" + sDocsBypassHits.get()
                 + " vlogBypass=" + sVlogBypassHits.get();
     }

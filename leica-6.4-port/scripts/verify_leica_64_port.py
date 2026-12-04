@@ -439,6 +439,47 @@ R8_OBFUSCATED_FIXTURES = {
     return-object v0
 .end method
 """,
+    "smali/h0/k.smali": """.class public Lh0/k;
+.super Ljava/lang/Object;
+.method public I(Landroid/hardware/camera2/CameraCharacteristics;Landroid/hardware/camera2/CameraCharacteristics$Key;Landroid/hardware/camera2/CameraCharacteristics$Key;Landroid/hardware/camera2/CameraCharacteristics$Key;Landroid/hardware/camera2/CameraCharacteristics$Key;)[B
+    .locals 4
+    const-string v0, "xiaomi.ai.asd.availableSceneMode"
+    invoke-virtual {p1, p2}, Landroid/hardware/camera2/CameraCharacteristics;->get(Landroid/hardware/camera2/CameraCharacteristics$Key;)Ljava/lang/Object;
+    move-result-object v0
+    .line 93
+    if-eqz v0, :cond_null
+    check-cast v0, [B
+    :cond_null
+    invoke-virtual {p1, p3}, Landroid/hardware/camera2/CameraCharacteristics;->get(Landroid/hardware/camera2/CameraCharacteristics$Key;)Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, [I
+    invoke-virtual {p1, p4}, Landroid/hardware/camera2/CameraCharacteristics;->get(Landroid/hardware/camera2/CameraCharacteristics$Key;)Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, Ljava/lang/Boolean;
+    invoke-virtual {p1, p5}, Landroid/hardware/camera2/CameraCharacteristics;->get(Landroid/hardware/camera2/CameraCharacteristics$Key;)Ljava/lang/Object;
+    move-result-object v3
+    check-cast v3, Landroid/graphics/Rect;
+    return-object v0
+.end method
+""",
+    "smali/m2/CandyHighReg.smali": """.class public Lm2/CandyHighReg;
+.super Ljava/lang/Object;
+.method public apply(JLandroid/graphics/Bitmap;I)V
+    .locals 16
+    invoke-static/range {p1 .. p4}, Lcom/miui/filtersdk/CandySDK;->setLutBitmap(JLandroid/graphics/Bitmap;I)V
+    return-void
+.end method
+""",
+    "smali/w7/r.smali": """.class public Lw7/r;
+.super Ljava/lang/Object;
+.method public static dev(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    .locals 16
+    const-string v0, "ro.product.device"
+    invoke-static/range {p0 .. p1}, Landroid/os/SystemProperties;->get(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
+""",
     "smali/f4/m.smali": """.class public Lf4/m;
 .super Ljava/lang/Object;
 .method public b()Z
@@ -584,6 +625,21 @@ def test_r8_obfuscated_suite():
 
         vt_txt = (root / "smali/b6/k.smali").read_text(encoding="utf-8")
         assert "StarlightFeatureCompat;->getVendorTagSafe(" in vt_txt, "R8 VendorTagHelper bridge missed!"
+
+        h0k_txt = (root / "smali/h0/k.smali").read_text(encoding="utf-8")
+        assert "StarlightFeatureCompat;->getVendorTagAsByteArray(" in h0k_txt, "h0/k.smali [B typed bridge missed across if-eqz!"
+        assert "StarlightFeatureCompat;->getVendorTagAsIntArray(" in h0k_txt, "h0/k.smali [I typed bridge missed!"
+        assert "StarlightFeatureCompat;->getVendorTagAsBoolean(" in h0k_txt, "h0/k.smali Boolean typed bridge missed!"
+        assert "CameraCharacteristics;->get(Landroid/hardware/camera2/CameraCharacteristics$Key;)Ljava/lang/Object;" in h0k_txt, \
+            "h0/k.smali standard Rect CameraCharacteristics.get() should NOT be intercepted!"
+
+        candy_hi = (root / "smali/m2/CandyHighReg.smali").read_text(encoding="utf-8")
+        assert "invoke-static/range {p3 .. p3}, Lcom/starlight/camera/StarlightFilterEngine;->prepareNativeLut(" in candy_hi, \
+            "High-register pN CandySDK call MUST use invoke-static/range to avoid 4-bit Dalvik overflow!"
+
+        w7r_txt = (root / "smali/w7/r.smali").read_text(encoding="utf-8")
+        assert "invoke-static/range {p0 .. p1}, Lcom/starlight/camera/StarlightFeatureCompat;->getW7SystemProp(" in w7r_txt, \
+            "w7/r.smali invoke-static/range SystemProperties.get hook missed!"
 
         bty_txt = (root / "smali/f4/m.smali").read_text(encoding="utf-8")
         assert "StarlightFilterEngine;->isBeautyUnlockEnabled()Z" in bty_txt, "R8 Beauty content-anchor unlock missed!"

@@ -8,6 +8,7 @@ import android.hardware.camera2.CameraConstrainedHighSpeedCaptureSession;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureRequest;
+import android.hardware.camera2.CaptureResult;
 import android.hardware.camera2.params.OutputConfiguration;
 import android.hardware.camera2.params.SessionConfiguration;
 import android.hardware.camera2.params.StreamConfigurationMap;
@@ -336,11 +337,8 @@ public final class StarlightHalGuard {
             if (nativeMeta != null) {
                 Method getAll = nativeMeta.getClass().getMethod("getAllVendorKeys", Class.class);
                 Object res = getAll.invoke(nativeMeta, keyClass);
-                if (res instanceof ArrayList) {
-                    return (ArrayList<?>) res;
-                }
                 if (res instanceof List) {
-                    return new ArrayList<>((List<?>) res);
+                    return filterKeysByClass((List<?>) res, keyClass);
                 }
             }
         } catch (Throwable t) {
@@ -348,15 +346,26 @@ public final class StarlightHalGuard {
         }
         try {
             if (CaptureRequest.Key.class.equals(keyClass)) {
-                List<CaptureRequest.Key<?>> keys = cc.getAvailableCaptureRequestKeys();
-                if (keys != null) return new ArrayList<>(keys);
+                return filterKeysByClass(cc.getAvailableCaptureRequestKeys(), keyClass);
+            } else if (CaptureResult.Key.class.equals(keyClass)) {
+                return filterKeysByClass(cc.getAvailableCaptureResultKeys(), keyClass);
             } else if (CameraCharacteristics.Key.class.equals(keyClass)) {
-                List<CameraCharacteristics.Key<?>> keys = cc.getKeys();
-                if (keys != null) return new ArrayList<>(keys);
+                return filterKeysByClass(cc.getKeys(), keyClass);
             }
         } catch (Throwable ignored) {
         }
         return new ArrayList<>();
+    }
+
+    private static ArrayList<Object> filterKeysByClass(List<?> rawKeys, Class<?> keyClass) {
+        ArrayList<Object> out = new ArrayList<>();
+        if (rawKeys == null || keyClass == null) return out;
+        for (Object item : rawKeys) {
+            if (item != null && keyClass.isInstance(item)) {
+                out.add(item);
+            }
+        }
+        return out;
     }
 
     public static void onVideoFpsSelected(String fpsText) {
@@ -738,7 +747,10 @@ public final class StarlightHalGuard {
     @SuppressWarnings("unchecked")
     public static Object adjustFpsRangeObj(Object requested) {
         if (requested instanceof Range) {
-            return adjustFpsRange((Range<Integer>) requested);
+            Range<?> raw = (Range<?>) requested;
+            if (raw.getLower() instanceof Integer && raw.getUpper() instanceof Integer) {
+                return adjustFpsRange((Range<Integer>) raw);
+            }
         }
         return requested;
     }

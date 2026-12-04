@@ -809,23 +809,25 @@ def patch_w7_feature_gates(text: str, norm_path: str, matched_classes: list = No
         or '"ro.build.product"' in text
     ):
         sp2_pat = re.compile(
-            r"^([ \t]*)invoke-static\s+\{([^}]+)\},\s*Landroid/os/SystemProperties;->get\(Ljava/lang/String;Ljava/lang/String;\)Ljava/lang/String;",
+            r"^([ \t]*)invoke-static(/range)?\s+\{([^}]+)\},\s*Landroid/os/SystemProperties;->get\(Ljava/lang/String;Ljava/lang/String;\)Ljava/lang/String;",
             re.MULTILINE,
         )
         sp1_pat = re.compile(
-            r"^([ \t]*)invoke-static\s+\{([^}]+)\},\s*Landroid/os/SystemProperties;->get\(Ljava/lang/String;\)Ljava/lang/String;",
+            r"^([ \t]*)invoke-static(/range)?\s+\{([^}]+)\},\s*Landroid/os/SystemProperties;->get\(Ljava/lang/String;\)Ljava/lang/String;",
             re.MULTILINE,
         )
 
         def _repl_w7_sp2(m):
             nonlocal total
             total += 1
-            return f"{m.group(1)}# STARLIGHT_W7_SYSPROP\n{m.group(1)}invoke-static {{{m.group(2)}}}, {SL_COMPAT}->getW7SystemProp(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
+            rng = m.group(2) or ""
+            return f"{m.group(1)}# STARLIGHT_W7_SYSPROP\n{m.group(1)}invoke-static{rng} {{{m.group(3)}}}, {SL_COMPAT}->getW7SystemProp(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
 
         def _repl_w7_sp1(m):
             nonlocal total
             total += 1
-            return f"{m.group(1)}# STARLIGHT_W7_SYSPROP\n{m.group(1)}invoke-static {{{m.group(2)}}}, {SL_COMPAT}->getW7SystemProp(Ljava/lang/String;)Ljava/lang/String;"
+            rng = m.group(2) or ""
+            return f"{m.group(1)}# STARLIGHT_W7_SYSPROP\n{m.group(1)}invoke-static{rng} {{{m.group(3)}}}, {SL_COMPAT}->getW7SystemProp(Ljava/lang/String;)Ljava/lang/String;"
 
         text = sp2_pat.sub(_repl_w7_sp2, text)
         text = sp1_pat.sub(_repl_w7_sp1, text)
@@ -1030,10 +1032,11 @@ def patch_candy_lut(text: str):
                 return m.group(0)
             bmp_reg = regs[-2]
             size_reg = regs[-1]
-            # Check if bmp_reg & size_reg are low regs (<16) for 2-arg invoke-static; fallback to 1-arg range
+            # Only emit 2-arg non-range invoke-static when BOTH registers are local v0..v15
+            # (parameter registers pN have index locals+N and can overflow 4-bit encoding!).
             try:
-                bmp_num = int(bmp_reg[1:])
-                size_num = int(size_reg[1:])
+                bmp_num = int(bmp_reg[1:]) if bmp_reg.startswith("v") else 99
+                size_num = int(size_reg[1:]) if size_reg.startswith("v") else 99
             except ValueError:
                 bmp_num, size_num = 99, 99
             if bmp_num < 16 and size_num < 16:
@@ -1277,13 +1280,32 @@ def patch_media_recorder_pro_video(text: str):
     return text, total
 
 
+VENDOR_TAG_CAST_TO_HELPER = {
+    "[B": "getVendorTagAsByteArray",
+    "[I": "getVendorTagAsIntArray",
+    "[F": "getVendorTagAsFloatArray",
+    "Ljava/lang/Byte;": "getVendorTagAsByte",
+    "Ljava/lang/Integer;": "getVendorTagAsInteger",
+    "Ljava/lang/Boolean;": "getVendorTagAsBoolean",
+    "Ljava/lang/Float;": "getVendorTagAsFloat",
+    "Ljava/lang/String;": "getVendorTagAsString",
+}
+
+
 def patch_vendor_tag_fallback_bridge(text: str, file_name: str):
     """
-    13a. VendorTagHelper / Missing V14 Vendor-Tag Fallback Bridge:
+    13a. Type-Safe VendorTagHelper / Missing V14 Vendor-Tag Fallback Bridge:
     Redirects CameraCharacteristics.get(CameraCharacteristics$Key) inside VendorTagHelper
-    (and R8-obfuscated vendor-tag reader classes) through StarlightFeatureCompat.getVendorTagSafe()
-    so missing Xiaomi V14 HAL vendor tags (AI Scene, Beauty, Ultra-Wide, Macro, Aperture)
-    receive safe sweet/sweetin ColorOS 17 fallback values instead of null.
+    (and R8-obfuscated vendor-tag reader classes like h0/k.smali) through StarlightFeatureCompat:
+      - Layer 1: When immediately followed by `move-result-object vR` + `check-cast vR, <DESC>`
+        for a primitive/array/String vendor type ([B, [I, [F, Byte, Integer, Boolean, Float, String),
+        routes to the exact zero-extra-register typed bridge (e.g. `getVendorTagAsByteArray`),
+        guaranteeing zero ClassCastException even if Android 17 blocks Key reflection or MIUI V14
+        HAL wire format differs from HyperOS 6.4.
+      - Complex non-vendor standard types (e.g. StreamConfigurationMap, Rect, Range[]) cast
+        immediately after `get(Key)` are left untouched as raw `CameraCharacteristics.get()`.
+      - Generic wrappers with no immediate `check-cast` (e.g. VendorTagHelper.getValueSafely)
+        route to `getVendorTagSafe()` (Layer 2 Key/VendorTag introspection + Layer 3 fail-closed).
     """
     cc_get_sig = "Landroid/hardware/camera2/CameraCharacteristics;->get(Landroid/hardware/camera2/CameraCharacteristics$Key;)Ljava/lang/Object;"
     if cc_get_sig not in text or "STARLIGHT_VENDOR_TAG_BRIDGE" in text:
@@ -1304,15 +1326,37 @@ def patch_vendor_tag_fallback_bridge(text: str, file_name: str):
     pat_get = re.compile(
         r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CameraCharacteristics;->get\(Landroid/hardware/camera2/CameraCharacteristics\$Key;\)Ljava/lang/Object;"
     )
+    move_res_re = re.compile(
+        r"^\s*(?:(?:\.line\s+\d+|\.local\b[^\n]*|#[^\n]*)\s+)*move-result-object\s+([vp]\d+)\b"
+    )
+    cast_re = re.compile(
+        r"^\s*(?:(?:\.line\s+\d+|\.local\b[^\n]*|#[^\n]*|if-(?:eq|ne)z\s+[vp]\d+,\s*:\S+)\s+)*check-cast\s+([vp]\d+),\s*(\S+)"
+    )
     count = 0
 
     def _repl_get(m):
         nonlocal count
+        tail = text[m.end() : m.end() + 420]
+        helper = "getVendorTagSafe"
+        mv = move_res_re.match(tail)
+        if mv:
+            res_reg = mv.group(1)
+            after_mv = tail[mv.end() :]
+            cm = cast_re.match(after_mv)
+            if cm and cm.group(1) == res_reg:
+                cast_desc = cm.group(2)
+                if cast_desc in VENDOR_TAG_CAST_TO_HELPER:
+                    helper = VENDOR_TAG_CAST_TO_HELPER[cast_desc]
+                else:
+                    # Immediate cast to a complex standard Camera2 object (Rect, Size,
+                    # StreamConfigurationMap, Range[], etc.): never synthesize or intercept!
+                    return m.group(0)
+
         count += 1
         rng = m.group(1) or ""
         return (
             f"# STARLIGHT_VENDOR_TAG_BRIDGE\n"
-            f"    invoke-static{rng} {m.group(2)}, {SL_COMPAT}->getVendorTagSafe(Landroid/hardware/camera2/CameraCharacteristics;Landroid/hardware/camera2/CameraCharacteristics$Key;)Ljava/lang/Object;"
+            f"    invoke-static{rng} {m.group(2)}, {SL_COMPAT}->{helper}(Landroid/hardware/camera2/CameraCharacteristics;Landroid/hardware/camera2/CameraCharacteristics$Key;)Ljava/lang/Object;"
         )
 
     return pat_get.sub(_repl_get, text), count
