@@ -29,6 +29,7 @@ import argparse
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -107,6 +108,24 @@ def smali_dir_to_dex_name(dir_name: str) -> str:
         raise ValueError(f"Not a valid smali directory name: {dir_name}")
     idx = m.group(1)
     return "classes.dex" if not idx else f"classes{idx}.dex"
+
+
+def read_dex_table_counts(base_apk: Path, dex_name: str):
+    """Return (type_ids, proto_ids, field_ids, method_ids) from the original DEX header, or None."""
+    try:
+        with zipfile.ZipFile(base_apk, "r") as zf:
+            if dex_name not in zf.namelist():
+                return None
+            hdr = zf.read(dex_name)[:112]
+            if len(hdr) >= 96 and hdr[:4] == b"dex\n":
+                type_ids = struct.unpack_from("<I", hdr, 64)[0]
+                proto_ids = struct.unpack_from("<I", hdr, 72)[0]
+                field_ids = struct.unpack_from("<I", hdr, 80)[0]
+                method_ids = struct.unpack_from("<I", hdr, 88)[0]
+                return (type_ids, proto_ids, field_ids, method_ids)
+    except Exception:
+        pass
+    return None
 
 
 def detect_dex_api(base_apk: Path, dex_name: str) -> int:
@@ -330,6 +349,33 @@ def main():
         queue = deque(decode_dir / name for name in mod_dirs)
         split_counts = {}
 
+        # Proactive 65K check: if an original modified DEX already sits near the 65,535 reference ceiling,
+        # rebalance BEFORE the first Smali invocation so assembly succeeds cleanly on pass 1 (zero stderr/annotations).
+        initial_dirs = list(queue)
+        queue.clear()
+        for smali_dir in initial_dirs:
+            dex_name = smali_dir_to_dex_name(smali_dir.name)
+            counts = read_dex_table_counts(base_apk, dex_name)
+            if counts is not None:
+                type_ids, proto_ids, field_ids, method_ids = counts
+                peak = max(type_ids, proto_ids, field_ids, method_ids)
+                if peak >= 64000:
+                    overflow_name = f"smali_classes{next_dex_idx}"
+                    next_dex_idx += 1
+                    overflow_dir = decode_dir / overflow_name
+                    moved = split_smali_folder(smali_dir, overflow_dir, fraction=0.25)
+                    if moved > 0:
+                        split_counts[smali_dir.name] = 1
+                        print(
+                            f"[assemble_leica_64_dex] Proactive 65K rebalance for {dex_name} "
+                            f"(orig methods={method_ids}, fields={field_ids}, types={type_ids}): "
+                            f"moved {moved} files -> {overflow_name}"
+                        )
+                        queue.append(smali_dir)
+                        queue.append(overflow_dir)
+                        continue
+            queue.append(smali_dir)
+
         while queue:
             smali_dir = queue.popleft()
             dex_name = smali_dir_to_dex_name(smali_dir.name)
@@ -345,7 +391,6 @@ def main():
                 continue
 
             err_text = ((res.stdout or "") + "\n" + (res.stderr or "")).strip()
-            print(f"[assemble_leica_64_dex] Assembly failed for {smali_dir.name}:\n{err_text}", file=sys.stderr)
             if out_dex.exists():
                 out_dex.unlink()
 
@@ -357,13 +402,14 @@ def main():
                     size_mb = out_dex.stat().st_size / (1024 * 1024)
                     print(f"[assemble_leica_64_dex] OK (api 35): {dex_name} ({size_mb:.2f} MB)")
                     continue
+                err_text = ((res2.stdout or "") + "\n" + (res2.stderr or "")).strip()
                 if out_dex.exists():
                     out_dex.unlink()
 
             # Automatic 65K overflow rebalancing: split ~28% of classes into next contiguous smali_classes{N}
             attempts = split_counts.get(smali_dir.name, 0)
             if attempts >= 6 or file_count < 4:
-                print(f"ERROR: Could not assemble {smali_dir.name} after {attempts} split attempts.", file=sys.stderr)
+                print(f"ERROR: Could not assemble {smali_dir.name} after {attempts} split attempts:\n{err_text}", file=sys.stderr)
                 sys.exit(1)
 
             overflow_name = f"smali_classes{next_dex_idx}"
@@ -371,13 +417,13 @@ def main():
             overflow_dir = decode_dir / overflow_name
             moved = split_smali_folder(smali_dir, overflow_dir, fraction=0.28)
             if moved <= 0:
-                print(f"ERROR: Unable to split {smali_dir.name} further.", file=sys.stderr)
+                print(f"ERROR: Unable to split {smali_dir.name} further:\n{err_text}", file=sys.stderr)
                 sys.exit(1)
 
             split_counts[smali_dir.name] = attempts + 1
             print(
-                f"[assemble_leica_64_dex] Rebalanced 65K overflow: moved {moved} smali files "
-                f"from {smali_dir.name} -> {overflow_name}; retrying both..."
+                f"[assemble_leica_64_dex] Rebalanced 65K overflow (retry {attempts + 1}/6): "
+                f"moved {moved} smali files from {smali_dir.name} -> {overflow_name}"
             )
             queue.appendleft(overflow_dir)
             queue.appendleft(smali_dir)

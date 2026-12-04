@@ -34,13 +34,13 @@ jobs:
 
     steps:
       - name: Checkout repository (with Git LFS & history)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           lfs: true
           fetch-depth: 0
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -238,15 +238,20 @@ jobs:
           unzip -l "$OUT_KSU"
           ls -lh dist/
 
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+      - name: Upload direct flashable KernelSU ZIP artifact (unwrapped)
+        uses: actions/upload-artifact@v7
         with:
-          name: starlight-leica-6.4-release
-          path: |
-            dist/LeicaCamera-6.4-Starlight-signed.apk
-            dist/LeicaCamera-6.4-Starlight-signed.apk.sha256
-            dist/Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip
-            dist/Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip.sha256
+          name: Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip
+          path: dist/Starlight-LeicaCamera-6.4-ColorOS17-KSU.zip
+          archive: false
+          retention-days: 30
+
+      - name: Upload standalone signed APK artifact (unwrapped)
+        uses: actions/upload-artifact@v7
+        with:
+          name: LeicaCamera-6.4-Starlight-signed.apk
+          path: dist/LeicaCamera-6.4-Starlight-signed.apk
+          archive: false
           retention-days: 30
 
       - name: Publish GitHub Release (All-in-One KSU ZIP + Signed APK)
