@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.database.ContentObserver;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
 import android.provider.MediaStore;
 import android.util.Log;
 import android.util.TypedValue;
@@ -21,12 +22,11 @@ import java.lang.reflect.Field;
 /**
  * Pure Stock-UI Starlight Runtime Orchestrator for Xiaomi Leica Camera v6.4 HyperOS (ColorOS 17).
  *
- * - Leaves Xiaomi Leica Camera v6.4's viewfinder, top bar, submenu, shutter, and icon 100% untouched.
- * - Integrates all Starlight features cleanly into Core Camera Settings (General & Video tabs).
- * - Optional overlays (Stats HUD & AR Props/Stickers) stay completely OFF and unmounted until
- *   explicitly enabled from Core Camera Settings.
- * - Handles background MediaStore observers (AI Auto-Naming, AR photo compositing, Auto StarUpscale)
- *   and BaseModule tracking for Camera-Only LAN Remote Assist API.
+ * - Leaves Xiaomi Leica Camera v6.4's viewfinder, top bar, submenu, shutter, themes, and icon 100% untouched.
+ * - Integrates all Starlight features cleanly into nested submenus inside Core Camera Settings.
+ * - Optional System Status Overlay (HUD) stays OFF until explicitly enabled from Settings.
+ * - Photo-only post-capture upscaling waits for stock capture processing to complete before running.
+ * - Tracks BaseModule for Camera-Only LAN Live Stream & Assist Cam browser remote control.
  *
  * Credits: Starlight.
  */
@@ -34,9 +34,8 @@ public final class StarlightGlass {
     private static final String TAG = "StarlightLeica64";
     public static final String PREFS = "starlight_leica64_prefs";
 
-    // Unified Starlight Preferences
+    // Photo Upscaling (Post-Capture Auto Only — no video upscaling, no manual recent-pic upscale)
     public static final String KEY_AUTO = "auto_upscale";
-    public static final String KEY_AUTO_VIDEO = "auto_upscale_video";
     public static final String KEY_SCALE = "upscale_scale";
     public static final String KEY_SHARPEN = "upscale_sharpen";
     public static final String KEY_POTATO = "potato_mode";
@@ -46,22 +45,25 @@ public final class StarlightGlass {
     public static final String KEY_DELETE_ORIG = "delete_original";
     public static final String KEY_COLOR_PROFILE = "starlight_color_profile";
     public static final String KEY_LEICA_STYLE = "starlight_leica_style";
-    public static final String KEY_SMART_NAMING = "smart_object_naming";
 
+    // System Status Overlay (HUD) — Master + Granular Per-Metric Switches
     public static final String KEY_STATS_HUD = "system_stats_hud";
-    public static final String KEY_HUD_TEMP = "hud_show_temp";
+    public static final String KEY_HUD_CPU_TEMP = "hud_show_cpu_temp";
+    public static final String KEY_HUD_BAT_TEMP = "hud_show_bat_temp";
+    public static final String KEY_HUD_CPU_PCT = "hud_show_cpu_pct";
     public static final String KEY_HUD_GPU = "hud_show_gpu";
     public static final String KEY_HUD_RAM = "hud_show_ram";
     public static final String KEY_HUD_BAT = "hud_show_bat";
+    public static final String KEY_HUD_FPS = "hud_show_fps";
 
-    public static final String KEY_AR_ENABLED = "ar_overlay_enabled";
-    public static final String KEY_AR_PROP = "ar_active_prop";
-
+    // Shutter & UI Audio
     public static final String KEY_SOUND_PACK = "anime_sound_pack";
     public static final String KEY_UI_SOUNDS = "anime_ui_sounds";
 
+    // Pro Video Max FPS (720p / 1080p / 4K) & HAL Guards
     public static final String KEY_UNLOCK_4K60 = "unlock_4k60";
     public static final String KEY_MAX_1080P_FPS = "max_1080p_fps";
+    public static final String KEY_MAX_720P_FPS = "max_720p_fps";
     public static final String KEY_VIDEO_120_HIGHSPEED = "video_120_highspeed_auto";
     public static final String KEY_VIDEO_BITRATE_TIER = "video_bitrate_tier";
     public static final String KEY_DEVICE_PROFILE = "device_profile";
@@ -69,6 +71,7 @@ public final class StarlightGlass {
     public static final String KEY_HIRES_GUARD = "hires_non_zsl_guard";
     public static final String KEY_4K60_GUARD = "video_4k60_crash_guard";
 
+    // Camera-Only Live Stream & Assist Cam Server (controllable ONLY from Settings submenu)
     public static final String KEY_STREAM_TRANSPORT = "live_transport"; // lan | online | dual
     public static final String KEY_PORT = "live_port";
     public static final String KEY_AUTH = "live_auth";
@@ -78,8 +81,6 @@ public final class StarlightGlass {
     public static final String KEY_ONLINE_KEY = "live_online_key";
     public static final String KEY_STREAM_QUALITY = "live_quality";
     public static final String KEY_STREAM_FPS = "live_fps";
-    public static final String KEY_STREAM_BITRATE = "live_bitrate";
-    public static final String KEY_STREAM_MIC = "live_mic_enabled";
     public static final String KEY_REMOTE_API = "live_remote_api";
 
     // Xiaomi Leica Camera Mode IDs
@@ -104,10 +105,8 @@ public final class StarlightGlass {
     private static Context sAppContext;
     private static Handler sMain;
     private static ContentObserver sPhotoObserver;
-    private static ContentObserver sVideoObserver;
     private static boolean sObserversRegistered;
     private static Runnable sAutoPhotoRunnable;
-    private static Runnable sAutoVideoRunnable;
     private static volatile int sCurrentModeId = MODE_CAPTURE;
 
     private StarlightGlass() {
@@ -119,6 +118,10 @@ public final class StarlightGlass {
 
     static Activity currentActivity() {
         return sActivity == null ? null : sActivity.get();
+    }
+
+    static Context appContext() {
+        return sAppContext;
     }
 
     public static int getCurrentModeId() {
@@ -149,12 +152,37 @@ public final class StarlightGlass {
     }
 
     public static boolean isHighFpsUnlocked() {
-        return getTarget1080pMaxFps(sAppContext) >= 120;
+        return getTarget1080pMaxFps(sAppContext) > 60 || getTarget720pMaxFps(sAppContext) > 60;
     }
 
     static int getTarget1080pMaxFps(Context ctx) {
         if (ctx == null) return 120;
         return prefs(ctx).getInt(KEY_MAX_1080P_FPS, 120);
+    }
+
+    static int getTarget720pMaxFps(Context ctx) {
+        if (ctx == null) return 240;
+        return prefs(ctx).getInt(KEY_MAX_720P_FPS, 240);
+    }
+
+    static boolean isGpuAccelEnabled(Context ctx) {
+        return ctx == null || prefs(ctx).getBoolean(KEY_HW_ACCEL, true);
+    }
+
+    static boolean isSysAccelEnabled(Context ctx) {
+        return ctx == null || prefs(ctx).getBoolean(KEY_SYS_ACCEL, true);
+    }
+
+    static void applySystemAccelerationPolicy(Context ctx) {
+        if (ctx == null) return;
+        try {
+            if (isSysAccelEnabled(ctx)) {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
+            } else {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     static View findViewByNameHint(View root, String[] hints) {
@@ -214,16 +242,18 @@ public final class StarlightGlass {
             sAppContext = activity.getApplicationContext();
             sMain = new Handler(Looper.getMainLooper());
             StarlightLogger.init(sAppContext);
+            StarlightFeatureCompat.init(sAppContext);
             StarlightFilterEngine.init(sAppContext);
             StarlightHalGuard.init(sAppContext);
             StarlightSounds.init(sAppContext);
-            StarlightObjectTagger.init(sAppContext);
+            applySystemAccelerationPolicy(sAppContext);
             registerMediaObservers(sAppContext);
-            StarlightLogger.i("LIFECYCLE", "Leica64.install (pure stock UI mode) sound="
-                    + StarlightSounds.activePack(sAppContext)
+            StarlightLogger.i("LIFECYCLE", "Leica64.install (pure stock UI) cams="
+                    + StarlightFeatureCompat.getCameraTotalNum()
+                    + " sound=" + StarlightSounds.activePack(sAppContext)
                     + " hud=" + prefs(sAppContext).getBoolean(KEY_STATS_HUD, false)
-                    + " ar=" + StarlightArOverlay.isEnabled(sAppContext)
-                    + " gpuLutFallback=" + StarlightFilterEngine.isGpuFallbackActive(sAppContext));
+                    + " gpuAccel=" + isGpuAccelEnabled(sAppContext)
+                    + " sysAccel=" + isSysAccelEnabled(sAppContext));
             if (activity.getWindow() != null && activity.getWindow().getDecorView() != null) {
                 activity.getWindow().getDecorView().post(() -> {
                     try {
@@ -255,10 +285,11 @@ public final class StarlightGlass {
             sAppContext = activity.getApplicationContext();
             if (sMain == null) sMain = new Handler(Looper.getMainLooper());
             StarlightLogger.init(sAppContext);
+            StarlightFeatureCompat.init(sAppContext);
             StarlightFilterEngine.init(sAppContext);
             StarlightHalGuard.init(sAppContext);
             StarlightSounds.init(sAppContext);
-            StarlightObjectTagger.init(sAppContext);
+            applySystemAccelerationPolicy(sAppContext);
             sMain.post(() -> {
                 try {
                     syncOptionalOverlays(activity);
@@ -286,7 +317,6 @@ public final class StarlightGlass {
             unregisterMediaObservers(sAppContext);
             StarlightStatsHud.destroy();
             StarlightProgressUi.destroy();
-            StarlightArOverlay.destroy();
             StarlightControl.setActiveModule(null);
             sActivity = null;
         } catch (Throwable ignored) {
@@ -375,8 +405,8 @@ public final class StarlightGlass {
     }
 
     /**
-     * Lazy-mounts ONLY overlays explicitly toggled ON in Core Camera Settings.
-     * When both HUD and AR are OFF (default), zero extra views are added to the camera hierarchy.
+     * Lazy-mounts ONLY the optional System Status Overlay (HUD) when explicitly toggled ON in Settings.
+     * When OFF (default), zero extra views are added to the camera hierarchy.
      */
     static void syncOptionalOverlays(Activity activity) {
         if (activity == null || activity.isFinishing()) return;
@@ -384,7 +414,6 @@ public final class StarlightGlass {
         if (raw instanceof FrameLayout) {
             FrameLayout host = (FrameLayout) raw;
             StarlightStatsHud.ensureAttached(activity, host, getStatusBarTop(activity));
-            StarlightArOverlay.ensureAttached(activity, host);
         }
         StarlightStatsHud.refresh(activity);
     }
@@ -406,12 +435,12 @@ public final class StarlightGlass {
         Context ctx = sAppContext;
         if (ctx != null) {
             StarlightStatsHud.refresh(ctx);
-            StarlightArOverlay.syncFromPrefs(ctx);
+            applySystemAccelerationPolicy(ctx);
         }
     }
 
     public static void refreshLiveHud() {
-        StarlightSettings.refreshLiveStatusPref();
+        StarlightSettings.refreshAllSummaries();
     }
 
     public static void progress(final boolean running, final int percent) {
@@ -434,47 +463,17 @@ public final class StarlightGlass {
                 public void onChange(boolean selfChange) {
                     if (sAppContext == null) return;
                     final Context app = sAppContext;
-                    final boolean doAutoSr = prefs(app).getBoolean(KEY_AUTO, false);
-                    final boolean doSmartName = StarlightObjectTagger.isEnabled(app);
-                    final boolean doArBake = StarlightArOverlay.hasActiveElements();
-                    if (!doAutoSr && !doSmartName && !doArBake) return;
+                    if (!prefs(app).getBoolean(KEY_AUTO, false)) return;
                     if (sMain != null) {
                         if (sAutoPhotoRunnable != null) sMain.removeCallbacks(sAutoPhotoRunnable);
-                        sAutoPhotoRunnable = () -> {
-                            if (doSmartName || doArBake) {
-                                StarlightObjectTagger.tagLatestPhotoAsync(app);
-                            }
-                            if (doAutoSr) {
-                                sMain.postDelayed(() -> StarlightUpscale.autoPhoto(app),
-                                        (doSmartName || doArBake) ? 750L : 0L);
-                            }
-                        };
-                        sMain.postDelayed(sAutoPhotoRunnable, 1900L);
-                    }
-                }
-            };
-            sVideoObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
-                @Override
-                public void onChange(boolean selfChange) {
-                    if (sAppContext == null) return;
-                    final Context app = sAppContext;
-                    final boolean doAutoVideo = prefs(app).getBoolean(KEY_AUTO_VIDEO, false);
-                    final boolean doSmartName = StarlightObjectTagger.isEnabled(app);
-                    if (!doAutoVideo && !doSmartName) return;
-                    if (sMain != null) {
-                        if (sAutoVideoRunnable != null) sMain.removeCallbacks(sAutoVideoRunnable);
-                        sAutoVideoRunnable = () -> {
-                            if (doSmartName) StarlightObjectTagger.tagLatestVideoAsync(app);
-                            if (doAutoVideo) sMain.postDelayed(() -> StarlightUpscale.autoVideo(app), 700L);
-                        };
-                        sMain.postDelayed(sAutoVideoRunnable, 2400L);
+                        // Wait so Xiaomi's stock multi-frame processing & MediaStore write finish first
+                        sAutoPhotoRunnable = () -> StarlightUpscale.autoPhoto(app);
+                        sMain.postDelayed(sAutoPhotoRunnable, 1600L);
                     }
                 }
             };
             context.getContentResolver().registerContentObserver(
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, sPhotoObserver);
-            context.getContentResolver().registerContentObserver(
-                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, sVideoObserver);
             sObserversRegistered = true;
         } catch (Throwable t) {
             Log.w(TAG, "registerMediaObservers: " + t.getMessage());
@@ -484,8 +483,9 @@ public final class StarlightGlass {
     private static void unregisterMediaObservers(Context context) {
         if (context == null || !sObserversRegistered) return;
         try {
-            if (sPhotoObserver != null) context.getContentResolver().unregisterContentObserver(sPhotoObserver);
-            if (sVideoObserver != null) context.getContentResolver().unregisterContentObserver(sVideoObserver);
+            if (sPhotoObserver != null) {
+                context.getContentResolver().unregisterContentObserver(sPhotoObserver);
+            }
         } catch (Throwable ignored) {
         }
         sObserversRegistered = false;

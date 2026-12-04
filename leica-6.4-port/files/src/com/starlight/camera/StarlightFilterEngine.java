@@ -84,6 +84,10 @@ public final class StarlightFilterEngine {
         return ctx == null || StarlightGlass.prefs(ctx).getBoolean(KEY_BEAUTY_UNLOCK, true);
     }
 
+    public static Bitmap prepareNativeLut(Bitmap raw) {
+        return prepareNativeLut(raw, 0);
+    }
+
     public static Bitmap prepareNativeLut(Bitmap raw, int lutSize) {
         Context ctx = sAppCtx;
         if (raw == null || raw.isRecycled()) {

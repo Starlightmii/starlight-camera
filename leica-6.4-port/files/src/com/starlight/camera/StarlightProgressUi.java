@@ -225,7 +225,7 @@ final class StarlightProgressUi {
                     CHANNEL_ID,
                     "Starlight Upscaling Progress",
                     NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription("Live progress while Starlight GPU upscales photos and videos");
+            ch.setDescription("Live progress while Starlight upscales captured photos");
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }

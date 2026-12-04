@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Xiaomi Redmi Note 10 Pro / Pro Max (sweet / sweetin · sm6150 / sm7150)
+  Device Features Configuration for Starlight Leica Camera v6.4 on ColorOS 17.
+  Installed under /system/etc/device_features/{OP595DL1,ossi,sweetin,sweet}.xml
+  so MIUI FeatureParser & FeatureLoader initialize full shooting modes and aux lenses.
+  Credits: Starlight.
+-->
+<features>
+    <!-- Platform & SoC Identification -->
+    <bool name="is_xiaomi_device">true</bool>
+    <string name="vendor">qcom</string>
+    <string name="hardware">qcom</string>
+    <bool name="support_miui_camera">true</bool>
+    <bool name="support_android_flashlight">true</bool>
+    <bool name="support_screen_optimize">true</bool>
+
+    <!-- Core Shooting Modes & Pro Features -->
+    <bool name="support_camera_manual_function">true</bool>
+    <bool name="support_camera_peaking_mf">true</bool>
+    <bool name="support_camera_gradienter">true</bool>
+    <bool name="support_camera_tilt_shift">true</bool>
+    <bool name="support_camera_magic_mirror">true</bool>
+    <bool name="support_camera_quick_snap">true</bool>
+    <bool name="support_camera_groupshot">true</bool>
+    <bool name="support_camera_torch_capture">true</bool>
+    <bool name="support_camera_age_detection">true</bool>
+    <bool name="support_camera_record_location">true</bool>
+    <bool name="support_camera_burst_shoot">true</bool>
+    <bool name="support_camera_square_mode">true</bool>
+    <bool name="support_camera_night">true</bool>
+    <bool name="support_camera_portrait">true</bool>
+    <bool name="support_camera_panorama">true</bool>
+    <bool name="support_camera_document_mode">true</bool>
+    <bool name="support_camera_long_exposure">true</bool>
+    <bool name="support_camera_super_moon">true</bool>
+    <bool name="support_camera_clone">true</bool>
+    <bool name="support_camera_dual_video">true</bool>
+    <bool name="support_camera_vlog">true</bool>
+    <bool name="support_ultra_pixel_photography">true</bool>
+    <bool name="support_super_resolution">true</bool>
+    <bool name="support_front_bokeh">true</bool>
+    <bool name="support_front_hht_enhance">true</bool>
+    <bool name="support_hdr">true</bool>
+    <bool name="support_hht">true</bool>
+    <bool name="support_chroma_flash">true</bool>
+    <bool name="support_object_track">true</bool>
+    <bool name="camera_supported_asd">true</bool>
+
+    <!-- Multi-Lens & Aux Camera Capabilities (sweet/sweetin: 0=wide, 1=front, 2=depth, 3=macro, 4/5=UW) -->
+    <bool name="support_camera_ultra_wide">true</bool>
+    <bool name="support_camera_macro_mode">true</bool>
+    <bool name="is_support_optical_zoom">true</bool>
+    <bool name="is_support_sat_zoom">false</bool>
+    <bool name="support_camera_aux_sensor">true</bool>
+    <integer name="camera_aux_count">5</integer>
+
+    <!-- Beauty & Filter Pipeline -->
+    <bool name="support_camera_skin_beauty">true</bool>
+    <bool name="support_camera_shader_effect">true</bool>
+    <bool name="support_camera_press_snapshot_mode">true</bool>
+    <bool name="support_camera_boost_brightness">true</bool>
+    <bool name="support_camera_dynamic_light_spot">true</bool>
+
+    <!-- High-FPS & Pro Video Capabilities (4K60, 1080p120, 720p240) -->
+    <bool name="support_camera_4k_quality">true</bool>
+    <bool name="support_camera_video_60fps">true</bool>
+    <bool name="support_camera_video_120fps">true</bool>
+    <bool name="support_camera_hfr">true</bool>
+    <bool name="support_camera_slow_motion">true</bool>
+    <bool name="support_camera_pro_video">true</bool>
+    <bool name="support_camera_movie_solid">true</bool>
+    <bool name="support_camera_audio_focus">true</bool>
+
+    <!-- Tuning Parameters -->
+    <integer name="camera_burst_shoot_count">100</integer>
+    <integer name="camera_exposure_compensation_steps_num">12</integer>
+    <float name="camera_exposure_compensation_step">0.333333</float>
+    <integer name="support_camera_video_max_fps">240</integer>
+</features>

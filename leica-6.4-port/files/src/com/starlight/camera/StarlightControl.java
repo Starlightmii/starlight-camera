@@ -102,35 +102,17 @@ public final class StarlightControl {
             StarlightGlass.status("Leica " + ("authentic".equals(sLastLeica) ? "Authentic" : "Vibrant"));
             return "{\"ok\":true,\"action\":\"leica\",\"style\":\"" + sLastLeica + "\"}";
         }
-        if (path.startsWith("/control/sr")) {
-            String action = parseStringParam(path, "action", "toggle");
-            SharedPreferences p = StarlightGlass.prefs(activity);
-            if ("upscale".equalsIgnoreCase(action)) {
-                int scale = p.getInt(StarlightGlass.KEY_SCALE, 2);
-                StarlightUpscale.latestPhoto(activity, scale);
-                return "{\"ok\":true,\"action\":\"sr_upscale\",\"scale\":" + scale + "}";
-            } else {
-                boolean next = !p.getBoolean(StarlightGlass.KEY_AUTO, false);
-                p.edit().putBoolean(StarlightGlass.KEY_AUTO, next).apply();
-                StarlightGlass.refreshToolbarVisuals();
-                StarlightGlass.status(next ? "StarUpscale ON" : "StarUpscale OFF");
-                return "{\"ok\":true,\"action\":\"sr_toggle\",\"enabled\":" + next + "}";
-            }
-        }
         return "{\"ok\":false,\"error\":\"unknown control\"}";
     }
 
     private static String buildStatusJson(Activity activity) {
         SharedPreferences p = StarlightGlass.prefs(activity);
-        boolean srAuto = p.getBoolean(StarlightGlass.KEY_AUTO, false);
-        boolean srVideo = p.getBoolean(StarlightGlass.KEY_AUTO_VIDEO, false);
-        int scale = p.getInt(StarlightGlass.KEY_SCALE, 2);
         String transport = p.getString(StarlightGlass.KEY_STREAM_TRANSPORT, "lan");
         return String.format(
                 Locale.US,
                 "{\"ok\":true,\"base\":\"Leica6.4\",\"credits\":\"Starlight\",\"mode\":\"%s\",\"zoom\":%.2f,\"flash\":\"%s\","
                         + "\"ev\":%d,\"leica\":\"%s\",\"front\":%b,\"recording\":%b,"
-                        + "\"srAuto\":%b,\"srVideo\":%b,\"scale\":%d,\"cameraOnlyStream\":true,"
+                        + "\"cameraOnlyStream\":true,"
                         + "\"live\":%b,\"transport\":\"%s\",\"clients\":%d,\"rtmpActive\":%b}",
                 escapeJson(StarlightGlass.currentModeName()),
                 sLastZoom,
@@ -139,9 +121,6 @@ public final class StarlightControl {
                 escapeJson(sLastLeica),
                 sFrontFacing,
                 sRecording,
-                srAuto,
-                srVideo,
-                scale,
                 StarlightLiveService.isRunning(),
                 escapeJson(transport),
                 StarlightLiveService.getClientCount(),

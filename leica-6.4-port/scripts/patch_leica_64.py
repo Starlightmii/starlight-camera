@@ -2,20 +2,21 @@
 """
 Pure Stock-UI, Signature-Driven Smali Patcher for Xiaomi Leica Camera v6.4 HyperOS (ColorOS 17 / Android 17).
 
-Zero UI or icon modifications — leaves Leica v6.4's viewfinder, top bar, submenu, shutter,
-and launcher icon 100% untouched. Applies ONLY non-visual Android 17 stability, Core Settings,
-audio, AI scene, and Pro Video HAL hooks:
+Zero UI or icon modifications — leaves Leica v6.4's viewfinder, top bar, submenu, shutter, themes,
+and launcher icon 100% untouched. Applies ONLY non-visual Android 17 stability, ColorOS 17 feature
+restoration, Core Settings submenu hub, pro audio, and high-FPS Pro Video HAL hooks:
   1. Android 17 CaptureRequest.containsTarget(Surface) -> StarlightHalGuard.containsTarget
   2. Android 17 Slow-Mo createHighSpeedRequestList & CameraCharacteristics.getAllVendorKeys guards
   3. Android 17 CandySDK.setLutBitmap ARGB_8888 sanitizer + SIGSEGV crash-sentinel bypass
   4. ActivityBase lifecycle hooks (onCreate / onResume / onPause / onDestroy / onActivityResult)
   5. BaseModule active-module & mode-change hook -> StarlightGlass.onModuleActive
-  6. Core Camera Settings injection (General & Video preference fragments)
-  7. MiuiCameraSound 11-pack DSP sound interceptor (Stock default) -> StarlightSounds.interceptMiuiSound
-  8. AI Scene detection hook -> StarlightObjectTagger.onMiuiAiScene
-  9. MediaRecorder bitrate & FPS hooks -> StarlightHalGuard
-  10. Android 17 MagicStringResources / ResourcesManager.getOrCreateActivityResourcesStructLocked
-      guard in u8/e.smali (neutralizes fatal RuntimeException rethrow while keeping u8/c.smali stock)
+  6. Core Camera Settings nested submenu injection (General & Video preference fragments)
+  7. MiuiCameraSound pro acoustic sound interceptor (Stock default) -> StarlightSounds.interceptMiuiSound
+  8. MediaRecorder bitrate, FPS & video-size hooks -> StarlightHalGuard (720p/1080p/4K max FPS)
+  9. Android 17 MagicStringResources / ResourcesManager.getOrCreateActivityResourcesStructLocked
+     guard in u8/e.smali (neutralizes fatal RuntimeException rethrow while keeping u8/c.smali 100% stock!)
+ 10. ColorOS 17 FeatureLoader / SmartFOV / persist.vendor.cameraid.totalnum / 0x9002 SAT guard ->
+     StarlightFeatureCompat & StarlightHalGuard.createCaptureSessionSafe
 
 Credits: Starlight.
 """
@@ -30,7 +31,7 @@ SL_GLASS = "Lcom/starlight/camera/StarlightGlass;"
 SL_HAL = "Lcom/starlight/camera/StarlightHalGuard;"
 SL_FILTER = "Lcom/starlight/camera/StarlightFilterEngine;"
 SL_SOUNDS = "Lcom/starlight/camera/StarlightSounds;"
-SL_TAGGER = "Lcom/starlight/camera/StarlightObjectTagger;"
+SL_COMPAT = "Lcom/starlight/camera/StarlightFeatureCompat;"
 
 
 def iter_smali_files(smali_root: Path):
@@ -152,7 +153,7 @@ def patch_contains_target(text: str):
 
 
 def patch_vendor_keys_and_highspeed(text: str):
-    """2. Android 17 getAllVendorKeys & createHighSpeedRequestList guards."""
+    """2. Android 17 getAllVendorKeys, createHighSpeedRequestList & SessionConfiguration SAT guards."""
     total = 0
 
     if "CameraCharacteristics;->getAllVendorKeys(Ljava/lang/Class;)Ljava/util/List;" in text:
@@ -181,11 +182,24 @@ def patch_vendor_keys_and_highspeed(text: str):
 
         text = pat_hs.sub(_repl_hs, text)
 
+    if "CameraDevice;->createCaptureSession(Landroid/hardware/camera2/params/SessionConfiguration;)V" in text:
+        pat_cs = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CameraDevice;->createCaptureSession\(Landroid/hardware/camera2/params/SessionConfiguration;\)V"
+        )
+
+        def _repl_cs(m):
+            nonlocal total
+            total += 1
+            rng = m.group(1) or ""
+            return f"invoke-static{rng} {m.group(2)}, {SL_HAL}->createCaptureSessionSafe(Landroid/hardware/camera2/CameraDevice;Landroid/hardware/camera2/params/SessionConfiguration;)V"
+
+        text = pat_cs.sub(_repl_cs, text)
+
     return text, total
 
 
 def patch_a17_resources_manager_guard(text: str):
-    """10a. Neutralize fatal RuntimeException rethrow in MagicStringResources ResourcesManager hook."""
+    """9. Neutralize fatal RuntimeException rethrow in MagicStringResources ResourcesManager hook (u8/e.smali)."""
     if '"getOrCreateActivityResourcesStructLocked"' not in text or "STARLIGHT_A17_RESMGR_GUARD" in text:
         return text, 0
 
@@ -200,7 +214,6 @@ def patch_a17_resources_manager_guard(text: str):
         header, body, footer = m.group(1), m.group(2), m.group(3)
         if '"getOrCreateActivityResourcesStructLocked"' not in body:
             return m.group(0)
-        # Determine return type from method signature
         sig_m = re.search(r"\)(\S+)\s*$", header.strip())
         if not sig_m:
             return m.group(0)
@@ -223,7 +236,6 @@ def patch_a17_resources_manager_guard(text: str):
         out_lines = []
         for idx, line in enumerate(lines):
             if re.match(r"^[ \t]*throw\s+[vp]\d+\b", line):
-                # Check recent preceding lines for RuntimeException constructor (safe outside monitor-exit)
                 window = "".join(lines[max(0, idx - 16) : idx])
                 if "Ljava/lang/RuntimeException;-><init>" in window:
                     out_lines.append(safe_ret + "\n")
@@ -240,6 +252,114 @@ def patch_a17_resources_manager_guard(text: str):
         return header + new_body + footer
 
     return method_pat.sub(_repl_method, text), count
+
+
+def patch_coloros_feature_compat(text: str):
+    """
+    10. ColorOS 17 sweet/sweetin feature & aux-lens restoration (100% ART verifier safe):
+      - Redirects Build.DEVICE reads inside Xiaomi's FeatureLoader/FeatureParser classes to
+        StarlightFeatureCompat.getXiaomiDeviceName() ("sweetin"/"sweet") so Build In Entries loads.
+      - Redirects SystemProperties reads in methods referencing "persist.vendor.cameraid.totalnum"
+        to StarlightFeatureCompat.getSystemPropInt/String (CameraManager fallback).
+      - Supplies valid >=7-element SmartFOV zoom params in getOptimizedZoomRatioParamsForSmartFOV
+        when MIUI V14 HAL omits the 6.4 vendor tag.
+    """
+    total = 0
+
+    # 10a. FeatureLoader / FeatureParser Build.DEVICE -> sweetin/sweet (scoped strictly to MIUI feature classes)
+    if (
+        "STARLIGHT_FEATURE_DEVICE_COMPAT" not in text
+        and "Landroid/os/Build;->DEVICE:Ljava/lang/String;" in text
+        and (
+            "MCAM_FeatureLoader" in text
+            or "Build In Entries is NOT ready" in text
+            or "device_features" in text
+            or '"sweetin"' in text
+        )
+    ):
+        pat_dev = re.compile(
+            r"^([ \t]*)sget-object\s+([vp]\d+),\s*Landroid/os/Build;->DEVICE:Ljava/lang/String;",
+            re.MULTILINE,
+        )
+
+        def _repl_dev(m):
+            nonlocal total
+            total += 1
+            indent, reg = m.group(1), m.group(2)
+            return (
+                f"{indent}# STARLIGHT_FEATURE_DEVICE_COMPAT\n"
+                f"{indent}invoke-static {{}}, {SL_COMPAT}->getXiaomiDeviceName()Ljava/lang/String;\n"
+                f"{indent}move-result-object {reg}"
+            )
+
+        text = pat_dev.sub(_repl_dev, text)
+
+    # 10b. persist.vendor.cameraid.totalnum fallback via CameraManager.getCameraIdList()
+    if '"persist.vendor.cameraid.totalnum"' in text and "STARLIGHT_CAMERA_TOTALNUM_COMPAT" not in text:
+        method_pat = re.compile(
+            r"(^\.method\s+[^\n]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_totalnum_method(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            if '"persist.vendor.cameraid.totalnum"' not in body:
+                return m.group(0)
+            orig_body = body
+            body = re.sub(
+                r"invoke-static(/range)?\s+(\{[^}]+\}),\s*Landroid/os/SystemProperties;->getInt\(Ljava/lang/String;I\)I",
+                lambda mm: f"    # STARLIGHT_CAMERA_TOTALNUM_COMPAT\n    invoke-static{mm.group(1) or ''} {mm.group(2)}, {SL_COMPAT}->getSystemPropInt(Ljava/lang/String;I)I",
+                body,
+            )
+            body = re.sub(
+                r"invoke-static(/range)?\s+(\{[^}]+\}),\s*Landroid/os/SystemProperties;->get\(Ljava/lang/String;Ljava/lang/String;\)Ljava/lang/String;",
+                lambda mm: f"    # STARLIGHT_CAMERA_TOTALNUM_COMPAT\n    invoke-static{mm.group(1) or ''} {mm.group(2)}, {SL_COMPAT}->getSystemPropString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+                body,
+            )
+            body = re.sub(
+                r"invoke-static(/range)?\s+(\{[^}]+\}),\s*Landroid/os/SystemProperties;->get\(Ljava/lang/String;\)Ljava/lang/String;",
+                lambda mm: f"    # STARLIGHT_CAMERA_TOTALNUM_COMPAT\n    invoke-static{mm.group(1) or ''} {mm.group(2)}, {SL_COMPAT}->getSystemPropString(Ljava/lang/String;)Ljava/lang/String;",
+                body,
+            )
+            if body != orig_body:
+                total += 1
+            return header + body + footer
+
+        text = method_pat.sub(_repl_totalnum_method, text)
+
+    # 10c. getOptimizedZoomRatioParamsForSmartFOV fallback (guarantees >=7-element [F so aux zoom switcher stays active)
+    if "getOptimizedZoomRatioParamsForSmartFOV" in text and "STARLIGHT_SMARTFOV_FALLBACK" not in text:
+        method_pat = re.compile(
+            r"(^\.method\s+[^\n]*\)\[F\s*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_smartfov(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            if "getOptimizedZoomRatioParamsForSmartFOV" not in header and "getOptimizedZoomRatioParamsForSmartFOV" not in body:
+                return m.group(0)
+            changed = False
+
+            def _ret_repl(rm):
+                nonlocal changed, total
+                changed = True
+                total += 1
+                indent, reg = rm.group(1), rm.group(2)
+                return (
+                    f"{indent}# STARLIGHT_SMARTFOV_FALLBACK\n"
+                    f"{indent}invoke-static/range {{{reg} .. {reg}}}, {SL_COMPAT}->fallbackSmartFovZoomParams([F)[F\n"
+                    f"{indent}move-result-object {reg}\n"
+                    f"{indent}return-object {reg}"
+                )
+
+            new_body = re.sub(r"^([ \t]*)return-object\s+([vp]\d+)\b", _ret_repl, body, flags=re.MULTILINE)
+            return header + new_body + footer if changed else m.group(0)
+
+        text = method_pat.sub(_repl_smartfov, text)
+
+    return text, total
 
 
 def patch_candy_lut(text: str):
@@ -265,7 +385,7 @@ def patch_candy_lut(text: str):
         lbl = f":sl_lut_skip_{count}"
         return (
             f"{indent}# STARLIGHT_LUT_GUARD\n"
-            f"{indent}invoke-static {{{bmp_reg}}}, {SL_FILTER}->prepareNativeLut(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;\n"
+            f"{indent}invoke-static/range {{{bmp_reg} .. {bmp_reg}}}, {SL_FILTER}->prepareNativeLut(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;\n"
             f"{indent}move-result-object {bmp_reg}\n"
             f"{indent}if-eqz {bmp_reg}, {lbl}\n"
             f"{indent}{full_invoke}\n"
@@ -392,7 +512,7 @@ def patch_base_module(text: str):
 
 
 def patch_settings_fragment(text: str, is_video: bool):
-    """6. Inject Starlight General or Video settings into Leica core preference fragments."""
+    """6. Inject Starlight General nested submenu hub or Video Max-FPS settings."""
     marker = "STARLIGHT_VIDEO_SETTINGS" if is_video else "STARLIGHT_MAIN_SETTINGS"
     if marker in text:
         return text, 0
@@ -400,7 +520,6 @@ def patch_settings_fragment(text: str, is_video: bool):
         snippet = f"    invoke-static/range {{p0 .. p0}}, {SL_GLASS}->injectVideoSettings(Ljava/lang/Object;)V"
     else:
         snippet = f"    invoke-static/range {{p0 .. p0}}, {SL_GLASS}->injectMainSettings(Ljava/lang/Object;)V"
-    min_loc = 0
 
     total = 0
     for sig in (
@@ -417,7 +536,6 @@ def patch_settings_fragment(text: str, is_video: bool):
         m = pat.search(text)
         if m and " abstract " not in m.group(1):
             header, body, footer = m.group(1), m.group(2), m.group(3)
-            body = bump_locals(body, min_loc)
             rv = list(re.finditer(r"^[ \t]*return-void\b", body, re.MULTILINE))
             if rv:
                 pos = rv[-1].start()
@@ -448,26 +566,22 @@ def patch_camera_sound(text: str):
     return text, total
 
 
-def patch_ai_scene(text: str):
-    """8. Hook AI Scene callbacks -> StarlightObjectTagger.onMiuiAiScene(I)."""
-    if "onAiSceneChanged(I)V" not in text and "notifyAiSceneChanged(I)V" not in text:
-        return text, 0
-    total = 0
-    for sig in (r"onAiSceneChanged\(I\)V", r"notifyAiSceneChanged\(I\)V"):
-        text, c = inject_at_method_entry(
-            text,
-            sig,
-            f"    invoke-static/range {{p1 .. p1}}, {SL_TAGGER}->onMiuiAiScene(I)V",
-            0,
-            "STARLIGHT_AI_SCENE_HOOK",
-        )
-        total += c
-    return text, total
-
-
 def patch_media_recorder_pro_video(text: str):
-    """9. Redirect MediaRecorder bitrate & frame-rate setters through StarlightHalGuard."""
+    """8. Redirect MediaRecorder bitrate, FPS & video size setters through StarlightHalGuard."""
     total = 0
+    if "Landroid/media/MediaRecorder;->setVideoSize(II)V" in text:
+        pat_sz = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/media/MediaRecorder;->setVideoSize\(II\)V"
+        )
+
+        def _repl_sz(m):
+            nonlocal total
+            total += 1
+            rng = m.group(1) or ""
+            return f"invoke-static{rng} {m.group(2)}, {SL_HAL}->applyVideoSize(Landroid/media/MediaRecorder;II)V"
+
+        text = pat_sz.sub(_repl_sz, text)
+
     if "Landroid/media/MediaRecorder;->setVideoEncodingBitRate(I)V" in text:
         pat_br = re.compile(
             r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/media/MediaRecorder;->setVideoEncodingBitRate\(I\)V"
@@ -508,19 +622,19 @@ def main():
         sys.exit(2)
 
     smali_files = list(iter_smali_files(decode_dir))
-    print(f"[patch_leica_64] Scanning {len(smali_files)} smali files (Pure Stock UI mode)...")
+    print(f"[patch_leica_64] Scanning {len(smali_files)} smali files (Pure Stock UI + ColorOS 17 Compat)...")
 
     stats = {
         "containsTarget_a17": 0,
-        "vendorKeys_highSpeed_a17": 0,
+        "vendorKeys_highSpeed_sat": 0,
         "a17_res_mgr_throw_guard": 0,
+        "coloros_feature_compat": 0,
         "candySdk_lut_guard": 0,
         "activity_base": 0,
         "base_module": 0,
         "settings_general": 0,
         "settings_video": 0,
         "miui_camera_sound": 0,
-        "ai_scene_tagger": 0,
         "media_recorder_pro_video": 0,
     }
     modified_files = 0
@@ -550,16 +664,16 @@ def main():
         stats["containsTarget_a17"] += c
 
         cur, c = patch_vendor_keys_and_highspeed(cur)
-        stats["vendorKeys_highSpeed_a17"] += c
+        stats["vendorKeys_highSpeed_sat"] += c
 
         cur, c = patch_a17_resources_manager_guard(cur)
         stats["a17_res_mgr_throw_guard"] += c
 
+        cur, c = patch_coloros_feature_compat(cur)
+        stats["coloros_feature_compat"] += c
+
         cur, c = patch_candy_lut(cur)
         stats["candySdk_lut_guard"] += c
-
-        cur, c = patch_ai_scene(cur)
-        stats["ai_scene_tagger"] += c
 
         cur, c = patch_media_recorder_pro_video(cur)
         stats["media_recorder_pro_video"] += c

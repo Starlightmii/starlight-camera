@@ -32,15 +32,16 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Starlight Averaged Multi-Core CPU Temp, Battery Temp & Adreno GPU Telemetry HUD
- * for Xiaomi Leica Camera v6.4 HyperOS (ColorOS 17 · sweet/sweetin).
+ * Starlight Customizable System Status Overlay (HUD) for Xiaomi Leica Camera v6.4 (ColorOS 17).
  *
- * Key Upgrade over v6.1:
- *  - Scans ALL CPU / SoC / tsens thermal zones, trims outliers (15°C..85°C), and averages
- *    active CPU clusters (eliminating misleading 54°C single-core hotspot spikes!).
- *  - Shows Battery / Skin °C, CPU Load %, SELinux-safe KernelSU Adreno GPU % & MHz,
- *    free RAM, Battery % with charging indicator, and Choreographer FPS.
- *  - Each metric group can be toggled cleanly in Starlight Settings.
+ * Every individual metric can be toggled on/off independently from Settings -> System Status Overlay:
+ *  - Averaged Multi-Core CPU Temp (trims single-core thermal spikes)
+ *  - Battery / Skin Temp
+ *  - CPU Load %
+ *  - Adreno GPU Load % & MHz (reads SELinux-safe KernelSU mirror or kgsl sysfs)
+ *  - Free RAM (GB)
+ *  - Battery % & Charging indicator
+ *  - Live UI / Preview FPS (Choreographer)
  *
  * Credits: Starlight.
  */
@@ -140,20 +141,6 @@ final class StarlightStatsHud {
         }
     }
 
-    static void refreshTheme(Context context) {
-        final Context ctx = context != null ? context : sAppCtx;
-        if (ctx == null) {
-            return;
-        }
-        MAIN.post(() -> {
-            TextView tv = sHudView;
-            if (tv != null) {
-                tv.setBackground(StarlightTheme.makePillBg(ctx, StarlightGlass.dp(ctx, 14), false));
-                StarlightTheme.applyFont(tv, ctx, true, true);
-            }
-        });
-    }
-
     static void ensureAttached(Activity activity, FrameLayout host, int topMarginPx) {
         if (activity == null || host == null) return;
         boolean enabled = StarlightGlass.prefs(activity).getBoolean(StarlightGlass.KEY_STATS_HUD, false);
@@ -221,9 +208,7 @@ final class StarlightStatsHud {
     }
 
     private static void startChoreographer() {
-        if (sChoreographerActive) {
-            return;
-        }
+        if (sChoreographerActive) return;
         sChoreographerActive = true;
         sFrameCount.set(0);
         sLastFpsSampleNs = 0L;
@@ -242,9 +227,7 @@ final class StarlightStatsHud {
     }
 
     private static synchronized void startSampler() {
-        if (sTask != null && !sTask.isCancelled()) {
-            return;
-        }
+        if (sTask != null && !sTask.isCancelled()) return;
         if (sExec == null || sExec.isShutdown()) {
             sExec = Executors.newSingleThreadScheduledExecutor();
         }
@@ -260,25 +243,27 @@ final class StarlightStatsHud {
 
     private static void sampleAndRender() {
         Context ctx = sAppCtx;
-        if (ctx == null || !sVisible) {
-            return;
-        }
+        if (ctx == null || !sVisible) return;
         try {
             SharedPreferences p = StarlightGlass.prefs(ctx);
-            boolean showTemp = p.getBoolean(StarlightGlass.KEY_HUD_TEMP, true);
+            boolean showCpuTemp = p.getBoolean(StarlightGlass.KEY_HUD_CPU_TEMP, true);
+            boolean showBatTemp = p.getBoolean(StarlightGlass.KEY_HUD_BAT_TEMP, true);
+            boolean showCpuPct = p.getBoolean(StarlightGlass.KEY_HUD_CPU_PCT, true);
             boolean showGpu = p.getBoolean(StarlightGlass.KEY_HUD_GPU, true);
-            boolean showCpuRam = p.getBoolean(StarlightGlass.KEY_HUD_RAM, true);
+            boolean showRam = p.getBoolean(StarlightGlass.KEY_HUD_RAM, true);
             boolean showBat = p.getBoolean(StarlightGlass.KEY_HUD_BAT, true);
+            boolean showFps = p.getBoolean(StarlightGlass.KEY_HUD_FPS, false);
 
-            BatterySnapshot bat = readBattery(ctx);
-            float avgCpuC = readAveragedCpuThermalC(bat.tempC);
-            int cpuPct = readCpuUsagePct();
-            String gpuStats = readGpuStats();
-            String ram = readRamSummary(ctx);
+            BatterySnapshot bat = (showCpuTemp || showBatTemp || showBat) ? readBattery(ctx) : new BatterySnapshot(100, false, 33f);
+            float avgCpuC = showCpuTemp ? readAveragedCpuThermalC(bat.tempC) : 33f;
+            int cpuPct = showCpuPct ? readCpuUsagePct() : -1;
+            String gpuStats = showGpu ? readGpuStats() : null;
+            String ram = showRam ? readRamSummary(ctx) : null;
 
             StarlightTheme.Palette pal = StarlightTheme.palette(ctx);
             int dotColor = StarlightLiveService.isRunning() ? 0xFFFF453A : StarlightTheme.highlightColor(ctx);
             int tempColor = avgCpuC >= 49.0f ? 0xFFFF6B6B : (avgCpuC >= 42.0f ? 0xFFF59E0B : pal.textPrimary);
+            int batTempColor = bat.tempC >= 43.0f ? 0xFFFF6B6B : (bat.tempC >= 39.0f ? 0xFFF59E0B : pal.textPrimary);
             int batColor = bat.charging ? 0xFF34D399
                     : (bat.level <= 10 ? 0xFFFF6B6B : (bat.level <= 20 ? 0xFFF59E0B : pal.textPrimary));
 
@@ -286,24 +271,28 @@ final class StarlightStatsHud {
             appendColored(ssb, "\u25cf ", dotColor);
             boolean needSep = false;
 
-            if (showTemp) {
-                String tStr = String.format(Locale.US, "CPU %.1f\u00b0C", avgCpuC);
-                if (bat.tempC > 10f && bat.tempC < 75f) {
-                    tStr += String.format(Locale.US, " / BAT %.1f\u00b0C", bat.tempC);
-                }
-                appendColored(ssb, tStr, tempColor);
+            if (showCpuTemp) {
+                appendColored(ssb, String.format(Locale.US, "CPU %.1f\u00b0C", avgCpuC), tempColor);
                 needSep = true;
             }
-            if (showGpu) {
+            if (showBatTemp && bat.tempC > 10f && bat.tempC < 75f) {
+                if (needSep) appendColored(ssb, " \u00b7 ", pal.textSecondary);
+                appendColored(ssb, String.format(Locale.US, "BAT %.1f\u00b0C", bat.tempC), batTempColor);
+                needSep = true;
+            }
+            if (showCpuPct) {
+                if (needSep) appendColored(ssb, " \u00b7 ", pal.textSecondary);
+                String cpuLabel = cpuPct >= 0 ? ("CPU " + cpuPct + "%") : "CPU --";
+                appendColored(ssb, cpuLabel, pal.textPrimary);
+                needSep = true;
+            }
+            if (showGpu && gpuStats != null) {
                 if (needSep) appendColored(ssb, " \u00b7 ", pal.textSecondary);
                 appendColored(ssb, gpuStats, pal.textPrimary);
                 needSep = true;
             }
-            if (showCpuRam) {
+            if (showRam && ram != null) {
                 if (needSep) appendColored(ssb, " \u00b7 ", pal.textSecondary);
-                if (cpuPct >= 0) {
-                    appendColored(ssb, "CPU " + cpuPct + "% ", pal.textSecondary);
-                }
                 appendColored(ssb, ram, pal.textPrimary);
                 needSep = true;
             }
@@ -311,6 +300,15 @@ final class StarlightStatsHud {
                 if (needSep) appendColored(ssb, " \u00b7 ", pal.textSecondary);
                 String batLabel = (bat.charging ? "\u26a1" : "") + bat.level + "%";
                 appendColored(ssb, batLabel, batColor);
+                needSep = true;
+            }
+            if (showFps) {
+                if (needSep) appendColored(ssb, " \u00b7 ", pal.textSecondary);
+                appendColored(ssb, sMeasuredUiFps + "FPS", pal.tempCool);
+                needSep = true;
+            }
+            if (!needSep) {
+                appendColored(ssb, "HUD Active (pick items in Settings)", pal.textSecondary);
             }
 
             MAIN.post(() -> {
@@ -363,10 +361,6 @@ final class StarlightStatsHud {
         return new BatterySnapshot(100, false, 33.0f);
     }
 
-    /**
-     * Reads ALL readable CPU/SoC/tsens thermal zones, drops outliers, trims the highest single-core
-     * spike when >= 4 sensors respond, and returns the smoothed multi-core average temperature.
-     */
     private static float readAveragedCpuThermalC(float batteryFallbackC) {
         if (!sThermalPathsScanned) {
             scanCpuThermalZones();
@@ -390,36 +384,26 @@ final class StarlightStatsHud {
                 sum += samples.get(i);
                 count++;
             }
-            if (count > 0) {
-                return sum / count;
-            }
+            if (count > 0) return sum / count;
         }
         return (batteryFallbackC > 10f && batteryFallbackC < 80f) ? batteryFallbackC : 34.0f;
     }
 
     private static synchronized void scanCpuThermalZones() {
-        if (sThermalPathsScanned) {
-            return;
-        }
+        if (sThermalPathsScanned) return;
         sThermalPathsScanned = true;
         sCpuThermalPaths.clear();
         try {
             File dir = new File("/sys/class/thermal");
             File[] zones = dir.listFiles();
-            if (zones == null) {
-                return;
-            }
+            if (zones == null) return;
             List<String> fallbackZones = new ArrayList<>();
             for (File z : zones) {
-                if (!z.getName().startsWith("thermal_zone")) {
-                    continue;
-                }
+                if (!z.getName().startsWith("thermal_zone")) continue;
                 String type = readSmallText(new File(z, "type"));
                 String tempPath = new File(z, "temp").getAbsolutePath();
                 float val = readThermalFile(tempPath);
-                if (val < 15f || val > 85f) {
-                    continue;
-                }
+                if (val < 15f || val > 85f) continue;
                 String lower = type == null ? "" : type.toLowerCase(Locale.US);
                 if (lower.contains("cpu") || lower.contains("cluster") || lower.contains("tsens")
                         || lower.contains("soc") || lower.contains("skin")) {
@@ -437,9 +421,7 @@ final class StarlightStatsHud {
 
     private static int readCpuUsagePct() {
         String line = readSmallText(new File("/proc/stat"));
-        if (line == null || !line.startsWith("cpu ")) {
-            return sLastCpuPct;
-        }
+        if (line == null || !line.startsWith("cpu ")) return sLastCpuPct;
         try {
             String[] toks = line.trim().split("\\s+");
             if (toks.length >= 5) {
@@ -477,20 +459,27 @@ final class StarlightStatsHud {
                     String raw = readSmallText(ksuStat);
                     if (raw != null && !raw.isEmpty()) {
                         try {
-                            for (String tok : raw.trim().split("\\s+")) {
+                            String[] toks = raw.trim().split("\\s+");
+                            for (String tok : toks) {
                                 if (tok.startsWith("busy=")) {
                                     int v = Integer.parseInt(tok.substring(5));
                                     if (v >= 0) busyPct = Math.min(100, v);
                                 } else if (tok.startsWith("freq=")) {
-                                    int v = Integer.parseInt(tok.substring(5));
-                                    if (v > 0) freqMhz = v;
+                                    long v = Long.parseLong(tok.substring(5));
+                                    freqMhz = v > 1_000_000L ? (int) (v / 1_000_000L) : (int) v;
                                 }
+                            }
+                            // Also accept legacy plain "<busy> <clkHz>" format
+                            if (busyPct < 0 && freqMhz <= 0 && toks.length >= 2) {
+                                int b = Integer.parseInt(toks[0]);
+                                long clk = Long.parseLong(toks[1]);
+                                if (b >= 0) busyPct = Math.min(100, b);
+                                if (clk > 1_000_000L) freqMhz = (int) (clk / 1_000_000L);
+                                else if (clk > 50L) freqMhz = (int) clk;
                             }
                         } catch (Throwable ignored) {
                         }
-                        if (busyPct >= 0 || freqMhz > 0) {
-                            break;
-                        }
+                        if (busyPct >= 0 || freqMhz > 0) break;
                     }
                 }
             }
@@ -513,9 +502,7 @@ final class StarlightStatsHud {
                     if (parts.length >= 2) {
                         long b = Long.parseLong(parts[0]);
                         long tot = Long.parseLong(parts[1]);
-                        if (tot > 0) {
-                            busyPct = (int) Math.max(0, Math.min(100, (b * 100L) / tot));
-                        }
+                        if (tot > 0) busyPct = (int) Math.max(0, Math.min(100, (b * 100L) / tot));
                     }
                 } catch (Throwable ignored) {
                 }
@@ -532,30 +519,19 @@ final class StarlightStatsHud {
                 if (fRaw != null) {
                     try {
                         long hz = Long.parseLong(fRaw.trim());
-                        if (hz > 1_000_000L) {
-                            freqMhz = (int) (hz / 1_000_000L);
-                        } else if (hz > 100L) {
-                            freqMhz = (int) hz;
-                        }
-                        if (freqMhz > 0) {
-                            break;
-                        }
+                        if (hz > 1_000_000L) freqMhz = (int) (hz / 1_000_000L);
+                        else if (hz > 100L) freqMhz = (int) hz;
+                        if (freqMhz > 0) break;
                     } catch (Throwable ignored) {
                     }
                 }
             }
         }
 
-        if (busyPct >= 0 && freqMhz > 0) {
-            return String.format(Locale.US, "GPU %d%% %dMHz", busyPct, freqMhz);
-        }
-        if (busyPct >= 0) {
-            return String.format(Locale.US, "GPU %d%%", busyPct);
-        }
-        if (freqMhz > 0) {
-            return String.format(Locale.US, "GPU %dMHz", freqMhz);
-        }
-        return String.format(Locale.US, "%dFPS", sMeasuredUiFps);
+        if (busyPct >= 0 && freqMhz > 0) return String.format(Locale.US, "GPU %d%% %dMHz", busyPct, freqMhz);
+        if (busyPct >= 0) return String.format(Locale.US, "GPU %d%%", busyPct);
+        if (freqMhz > 0) return String.format(Locale.US, "GPU %dMHz", freqMhz);
+        return "GPU --";
     }
 
     private static String readRamSummary(Context ctx) {
@@ -574,17 +550,11 @@ final class StarlightStatsHud {
 
     private static float readThermalFile(String path) {
         String raw = readSmallText(new File(path));
-        if (raw == null || raw.isEmpty()) {
-            return -1f;
-        }
+        if (raw == null || raw.isEmpty()) return -1f;
         try {
             float v = Float.parseFloat(raw.trim());
-            if (v > 1000f) {
-                return v / 1000.0f;
-            }
-            if (v > 120f) {
-                return v / 10.0f;
-            }
+            if (v > 1000f) return v / 1000.0f;
+            if (v > 120f) return v / 10.0f;
             return v;
         } catch (Throwable ignored) {
             return -1f;
@@ -592,9 +562,7 @@ final class StarlightStatsHud {
     }
 
     private static String readSmallText(File file) {
-        if (!file.exists() || !file.canRead()) {
-            return null;
-        }
+        if (!file.exists() || !file.canRead()) return null;
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
             return br.readLine();
         } catch (Throwable ignored) {

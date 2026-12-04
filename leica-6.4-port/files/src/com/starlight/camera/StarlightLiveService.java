@@ -614,7 +614,6 @@ public final class StarlightLiveService {
                 + "<button onclick=\"cmd('switch')\">Flip</button>"
                 + "<button onclick=\"cmd('flash')\">Flash</button>"
                 + "<button onclick=\"cmd('leica')\">Leica</button>"
-                + "<button onclick=\"cmd('sr?action=toggle')\">✦ SR</button>"
                 + "</div>"
                 + "<div class='glass row'>"
                 + "<button onclick=\"setZoom(0.6)\">0.6×</button>"
@@ -632,7 +631,7 @@ public final class StarlightLiveService {
                 + "function setZoom(z){cmd('zoom?value='+z)}"
                 + "function stepEv(d){ev=Math.max(-6,Math.min(6,ev+d));cmd('ev?value='+ev)}"
                 + "async function refresh(){try{const j=await(await fetch('/control/status')).json();"
-                + "document.getElementById('st').textContent=j.mode+' · '+j.zoom+'x · Leica '+j.leica+' · SR '+(j.srAuto?'ON':'OFF')+' · '+j.clients+' viewer(s)';}catch(e){}}"
+                + "document.getElementById('st').textContent=j.mode+' · '+j.zoom+'x · Leica '+j.leica+' · '+j.clients+' viewer(s)';}catch(e){}}"
                 + "setInterval(refresh,2000);refresh();</script></body></html>";
         byte[] body = html.getBytes(StandardCharsets.UTF_8);
         out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: "

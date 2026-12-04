@@ -21,29 +21,33 @@ import android.widget.TextView;
 import java.io.File;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
- * Core Camera Settings Integration for Starlight Leica Camera v6.4 HyperOS (ColorOS 17 · sweet/sweetin).
+ * Clean Nested Submenu Settings Architecture for Starlight Leica Camera v6.4 (ColorOS 17).
  *
- * Pure Stock UI Architecture:
- * - Zero changes to Xiaomi Leica Camera v6.4's viewfinder, top bar, submenu, shutter, or launcher icon.
- * - Integrates ALL Starlight features cleanly into Core Camera Settings (General & Video tabs):
- *     1. Telemetry HUD (OFF by default, per-metric toggles) & 11-Pack SFX (Stock default)
- *     2. Filters LUT Guard, Beauty Unlock, Smart AI Auto-Naming & AR Props/Stickers (OFF by default)
- *     3. StarUpscale Photo & Video SR (direct Run Now actions + Auto & tuning controls)
- *     4. Camera-Only LAN Live Stream (direct Start/Stop & Copy URL actions + transport/security)
- *     5. sweet / sweetin HAL High-Res Fix & Diagnostics
- *     6. Pro Video tab: 4K60, 1080p120 High-Speed Session, Wide FOV & Bitrate Boost
+ * Pure Stock UI Design:
+ * - Zero changes to Xiaomi Leica Camera v6.4's viewfinder, theme, shutter, or launcher icon.
+ * - General Settings displays 5 crisp submenu rows (never a cluttered flat list of 25+ toggles):
+ *     1. Live Stream & Assist Cam  (Camera-only start/stop, watch URL, Assist Cam remote API)
+ *     2. Photo Upscaling           (Auto post-capture photo-only upscaling, Save Copy vs Replace)
+ *     3. System Status Overlay     (Master HUD switch + per-metric CPU/GPU/RAM/Battery/FPS toggles)
+ *     4. Shutter & UI Sounds       (Pro acoustic camera sound packs + interactive UI tap sounds)
+ *     5. Performance & HAL Engine  (GPU Accel On/Off, System Accel On/Off, Beauty/LUT Fix, Diagnostics)
+ * - Video Settings tab adds focused Max FPS (4K60, 1080p120, 720p240) & HAL Crash Guard rows.
  *
  * Credits: Starlight.
  */
 final class StarlightSettings {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static WeakReference<Object> sLiveTogglePref;
-    private static WeakReference<Context> sLivePrefCtx;
-    private static WeakReference<Object> sArPropPref;
-    private static WeakReference<Object> sArStickerPref;
+    private static WeakReference<Context> sPrefCtx;
+    private static WeakReference<Object> sLiveMenuPref;
+    private static WeakReference<Object> sUpscaleMenuPref;
+    private static WeakReference<Object> sHudMenuPref;
+    private static WeakReference<Object> sSoundMenuPref;
+    private static WeakReference<Object> sPerfMenuPref;
 
     private interface PrefClickAction {
         void onClick(Object pref);
@@ -53,13 +57,15 @@ final class StarlightSettings {
         void onSelect(int index);
     }
 
+    private interface ToggleCallback {
+        void onToggle(boolean checked);
+    }
+
     private StarlightSettings() {
     }
 
     static void inject(Object preferenceFragment, Object screen) {
-        if (preferenceFragment == null || screen == null) {
-            return;
-        }
+        if (preferenceFragment == null || screen == null) return;
         try {
             Context[] ctxs = resolveContexts(preferenceFragment, screen);
             Context uiCtx = ctxs[0];
@@ -67,191 +73,47 @@ final class StarlightSettings {
             if (uiCtx == null) return;
 
             StarlightLogger.init(uiCtx);
+            StarlightFeatureCompat.init(uiCtx);
             StarlightFilterEngine.init(uiCtx);
             StarlightSounds.init(uiCtx);
-            StarlightObjectTagger.init(uiCtx);
-            if (invokeFindPreference(screen, "starlight_category_hud_audio") != null) {
+            if (invokeFindPreference(screen, "starlight_category_hub") != null) {
+                refreshAllSummaries();
                 return;
             }
 
             Class<?> catCls = Class.forName("androidx.preference.PreferenceCategory");
-            Class<?> checkCls = Class.forName("androidx.preference.CheckBoxPreference");
             Class<?> prefCls = Class.forName("androidx.preference.Preference");
 
-            // 1. Telemetry HUD (OFF by default) & 11-Pack Audio (Stock default)
-            Object catHud = createCategory(screen, catCls, prefCls, uiCtx,
-                    "starlight_category_hud_audio", "Starlight \u00b7 Telemetry HUD & Audio");
-            addCheckPref(catHud, uiCtx, checkCls, prefCls, StarlightGlass.KEY_STATS_HUD,
-                    "Averaged CPU & Adreno GPU HUD",
-                    "Off by default \u00b7 Multi-core Avg CPU \u00b0C, BAT \u00b0C, GPU %/MHz, RAM & Battery", false);
-            addCheckPref(catHud, uiCtx, checkCls, prefCls, StarlightGlass.KEY_HUD_TEMP,
-                    "HUD: Averaged CPU & Battery Temp",
-                    "Averages all CPU thermal zones (eliminates single-core spikes)", true);
-            addCheckPref(catHud, uiCtx, checkCls, prefCls, StarlightGlass.KEY_HUD_GPU,
-                    "HUD: Adreno GPU Load & MHz",
-                    "SELinux-safe KernelSU Adreno mirror with FPS fallback", true);
-            addCheckPref(catHud, uiCtx, checkCls, prefCls, StarlightGlass.KEY_HUD_RAM,
-                    "HUD: CPU % & Free RAM",
-                    "Live /proc/stat CPU load delta and free memory", true);
-            addCheckPref(catHud, uiCtx, checkCls, prefCls, StarlightGlass.KEY_HUD_BAT,
-                    "HUD: Battery % & Charging",
-                    "Color-coded battery percentage when HUD is enabled", true);
-            addActionPref(catHud, uiCtx, prefCls, "sl_sound_pack",
-                    "Shutter & UI Sound Pack (11 Packs)", soundPackSummary(uiCtx),
-                    pref -> showSoundPackDialog(dlgCtx, pref));
-            addCheckPref(catHud, uiCtx, checkCls, prefCls, StarlightGlass.KEY_UI_SOUNDS,
-                    "Interactive UI Button Sounds",
-                    "Play selected custom SFX pack on settings taps (off by default)", false);
+            sPrefCtx = new WeakReference<>(uiCtx.getApplicationContext());
+            Object hub = createCategory(screen, catCls, prefCls, uiCtx,
+                    "starlight_category_hub", "Starlight \u00b7 Leica v6.4");
 
-            // 2. Filters, Beauty, AI Auto-Naming & Optional AR Overlays (OFF by default)
-            Object catFilterAr = createCategory(screen, catCls, prefCls, uiCtx,
-                    "starlight_category_filters_ar", "Starlight \u00b7 Filters, AR & AI Naming");
-            addCheckPref(catFilterAr, uiCtx, checkCls, prefCls, StarlightFilterEngine.KEY_BEAUTY_UNLOCK,
-                    "Unlock Native Beauty Pipeline",
-                    "Enables Portrait & Photo Beauty sliders on sweet / sweetin", true);
-            addCheckPref(catFilterAr, uiCtx, checkCls, prefCls, StarlightFilterEngine.KEY_FORCE_GPU_LUT,
-                    "Force Starlight GPU 3D-LUT Engine", filterEngineSummary(uiCtx), false);
-            if (StarlightFilterEngine.isCrashLatched(uiCtx)) {
-                addActionPref(catFilterAr, uiCtx, prefCls, "sl_reset_filter_latch",
-                        "Reset Native Filter SDK Latch",
-                        "Auto-fallback engaged after native SIGSEGV; tap to retry libMiFilterSDK",
-                        pref -> {
-                            StarlightFilterEngine.resetNativeCrashLatch(dlgCtx);
-                            updatePrefSummary(pref, "Latch cleared \u2014 ARGB_8888 LUT sanitizer armed");
-                            StarlightGlass.toast(dlgCtx, "Native Filter SDK latch reset");
-                        });
-            }
-            addCheckPref(catFilterAr, uiCtx, checkCls, prefCls, StarlightGlass.KEY_SMART_NAMING,
-                    "Smart AI Object Auto-Naming",
-                    "Offline appends _Person, _Dog, _Food, _Sky etc. to saved photos & videos", true);
-            addCheckPref(catFilterAr, uiCtx, checkCls, prefCls, StarlightGlass.KEY_AR_ENABLED,
-                    "AR Face Props & Stickers Overlay",
-                    "Off by default \u00b7 Drag props/stickers on viewfinder & bake into photos", false);
-            Object propPref = addActionPref(catFilterAr, uiCtx, prefCls, "sl_ar_prop_picker",
-                    "AR Face Prop", arPropSummary(uiCtx),
-                    pref -> showArPropDialog(dlgCtx, pref));
-            sArPropPref = new WeakReference<>(propPref);
-            Object stickerPref = addActionPref(catFilterAr, uiCtx, prefCls, "sl_ar_sticker_picker",
-                    "Add AR Emoji Sticker", arStickerSummary(),
-                    pref -> showArStickerDialog(dlgCtx, pref));
-            sArStickerPref = new WeakReference<>(stickerPref);
-            addActionPref(catFilterAr, uiCtx, prefCls, "sl_ar_clear",
-                    "Clear Active AR Props & Stickers",
-                    "Remove all AR props and emoji stickers from viewfinder",
-                    pref -> {
-                        StarlightArOverlay.clearAll(dlgCtx);
-                        refreshArPrefSummaries(dlgCtx);
-                        StarlightGlass.toast(dlgCtx, "Cleared AR props & stickers");
-                    });
+            Object livePref = addActionPref(hub, uiCtx, prefCls, "sl_submenu_live",
+                    "Live Stream & Assist Cam", liveMenuSummary(uiCtx),
+                    pref -> showLiveStreamSubmenu(dlgCtx));
+            sLiveMenuPref = new WeakReference<>(livePref);
 
-            // 3. StarUpscale (Direct Run Actions + Auto & Quality Controls)
-            Object catUp = createCategory(screen, catCls, prefCls, uiCtx,
-                    "starlight_category_upscale", "Starlight \u00b7 StarUpscale (Photo & Video SR)");
-            addActionPref(catUp, uiCtx, prefCls, "sl_run_photo_sr",
-                    "Run StarUpscale on Latest Photo Now",
-                    "Immediately enhance your most recent DCIM photo (" + scaleSummary(uiCtx) + ")",
-                    pref -> {
-                        int scale = Math.max(2, Math.min(4,
-                                StarlightGlass.prefs(dlgCtx).getInt(StarlightGlass.KEY_SCALE, 2)));
-                        StarlightUpscale.latestPhoto(dlgCtx, scale);
-                    });
-            addActionPref(catUp, uiCtx, prefCls, "sl_run_video_sr",
-                    "Run Video SR on Latest Video Now",
-                    "Immediately enhance your most recent DCIM video clip",
-                    pref -> StarlightUpscale.latestVideo(dlgCtx));
-            addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_AUTO,
-                    "Auto StarUpscale (Photo)",
-                    "Automatically upscale freshly captured photos in the background", false);
-            addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_AUTO_VIDEO,
-                    "Auto Video SR",
-                    "Automatically run GPU video super-resolution after recording", false);
-            addActionPref(catUp, uiCtx, prefCls, "sl_scale_picker",
-                    "Upscale Factor", scaleSummary(uiCtx),
-                    pref -> showScalePickerDialog(dlgCtx, pref));
-            addActionPref(catUp, uiCtx, prefCls, "sl_sharpen_slider",
-                    "Edge Sharpen Strength", sharpenSummary(uiCtx),
-                    pref -> showSharpenDialog(dlgCtx, pref));
-            addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_COLOR_PROFILE,
-                    "Starlight Leica Luma Clarity",
-                    "Luminance-only edge clarity & shadow noise gate", true);
-            addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_HW_ACCEL,
-                    "GPU Hardware Acceleration (EGL)",
-                    "Adreno 618 EGL/GLES tiled SR shader with Lanczos3 fallback", true);
-            addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_SYS_ACCEL,
-                    "System Thread Acceleration",
-                    "Boosts upscaling & camera pipeline thread priority", true);
-            addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_LIVE_NOTIF,
-                    "Live Upscaling Progress Notification",
-                    "Show Android notification progress bar while upscaling", true);
-            addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_POTATO,
-                    "Potato Thermal Mode",
-                    "Caps 16MP / 2x photo & 0.25 sharpen for cooler runs", false);
-            addCheckPref(catUp, uiCtx, checkCls, prefCls, StarlightGlass.KEY_DELETE_ORIG,
-                    "Delete Original After Upscale",
-                    "Deletes source only after verified MediaStore save", false);
+            Object upPref = addActionPref(hub, uiCtx, prefCls, "sl_submenu_upscale",
+                    "Photo Upscaling (Auto Post-Capture)", upscaleMenuSummary(uiCtx),
+                    pref -> showPhotoUpscaleSubmenu(dlgCtx));
+            sUpscaleMenuPref = new WeakReference<>(upPref);
 
-            // 4. Camera-Only LAN Live Stream (Direct Start/Stop + Copy URL + Config)
-            Object catLive = createCategory(screen, catCls, prefCls, uiCtx,
-                    "starlight_category_live", "Starlight \u00b7 Camera-Only LAN Live Stream");
-            Object liveTogglePref = addActionPref(catLive, uiCtx, prefCls, "sl_live_toggle",
-                    liveToggleTitle(), liveToggleSummary(uiCtx),
-                    pref -> {
-                        if (StarlightLiveService.isRunning()) {
-                            StarlightLiveService.stop(dlgCtx);
-                            StarlightGlass.toast(dlgCtx, "Camera-Only Live Stream stopped");
-                        } else {
-                            StarlightLiveService.startCameraOnly(dlgCtx);
-                        }
-                        refreshLiveStatusPref();
-                    });
-            sLiveTogglePref = new WeakReference<>(liveTogglePref);
-            sLivePrefCtx = new WeakReference<>(uiCtx.getApplicationContext());
-            addActionPref(catLive, uiCtx, prefCls, "sl_live_copy_url",
-                    "Copy Live Stream URL",
-                    StarlightLiveService.getUrl(uiCtx) + " (tap to copy)",
-                    pref -> {
-                        String url = StarlightLiveService.getUrl(dlgCtx);
-                        StarlightGlass.copyToClipboard(dlgCtx, url);
-                        StarlightGlass.toast(dlgCtx, "Copied: " + url);
-                    });
-            addActionPref(catLive, uiCtx, prefCls, "sl_live_transport",
-                    "Stream Transport", transportSummary(uiCtx),
-                    pref -> showTransportDialog(dlgCtx, pref));
-            addActionPref(catLive, uiCtx, prefCls, "sl_live_lan_cfg",
-                    "Local LAN Server & Login", lanSummary(uiCtx),
-                    pref -> showLanConfigDialog(dlgCtx, pref));
-            addActionPref(catLive, uiCtx, prefCls, "sl_live_online_cfg",
-                    "Online Server (RTMP / HTTP Push)", onlineSummary(uiCtx),
-                    pref -> showOnlineConfigDialog(dlgCtx, pref));
-            addActionPref(catLive, uiCtx, prefCls, "sl_live_quality",
-                    "Stream Quality & Frame Rate", qualitySummary(uiCtx),
-                    pref -> showQualityDialog(dlgCtx, pref));
-            addCheckPref(catLive, uiCtx, checkCls, prefCls, StarlightGlass.KEY_AUTH,
-                    "Require Login (Basic Auth)",
-                    "Protect Camera-Only LAN feed with username & password", false);
-            addCheckPref(catLive, uiCtx, checkCls, prefCls, StarlightGlass.KEY_REMOTE_API,
-                    "Assist Cam Remote Control API",
-                    "Capture, record, zoom 0.6x-30x, flip, flash, EV & SR via browser", true);
+            Object hudPref = addActionPref(hub, uiCtx, prefCls, "sl_submenu_hud",
+                    "System Status Overlay (HUD)", hudMenuSummary(uiCtx),
+                    pref -> showStatsHudSubmenu(dlgCtx));
+            sHudMenuPref = new WeakReference<>(hudPref);
 
-            // 5. sweet / sweetin HAL & Diagnostics
-            Object catHal = createCategory(screen, catCls, prefCls, uiCtx,
-                    "starlight_category_hal_diag", "Starlight \u00b7 sweet / sweetin HAL & Diagnostics");
-            addCheckPref(catHal, uiCtx, checkCls, prefCls, StarlightGlass.KEY_HIRES_GUARD,
-                    "High-Res Non-ZSL HAL Fix (64/108MP)",
-                    "Bypasses FeatureZSL SIGSEGV on ColorOS 17 sm6150 HAL", true);
-            addActionPref(catHal, uiCtx, prefCls, "sl_device_profile",
-                    "Sensor Profile (sweet / sweetin)", deviceSummary(uiCtx),
-                    pref -> showDeviceDialog(dlgCtx, pref));
-            addActionPref(catHal, uiCtx, prefCls, "sl_open_diagnostics",
-                    "Starlight Leica 6.4 Diagnostics",
-                    "View HAL, LUT Guard, 120fps HFR, AI Tagger & Live Stream log path",
-                    pref -> showDiagnosticsDialog(dlgCtx));
-            addActionPref(catHal, uiCtx, prefCls, "sl_credits",
-                    "Credits: Starlight (Leica Camera v6.4 \u00b7 ColorOS 17)",
-                    "Pure Stock UI Edition \u00b7 Xiaomi Leica v6.4 HyperOS \u00b7 sweet / sweetin",
-                    pref -> showCreditsDialog(dlgCtx));
+            Object sndPref = addActionPref(hub, uiCtx, prefCls, "sl_submenu_sounds",
+                    "Shutter & UI Sounds", soundMenuSummary(uiCtx),
+                    pref -> showSoundsSubmenu(dlgCtx));
+            sSoundMenuPref = new WeakReference<>(sndPref);
 
-            StarlightLogger.i("SETTINGS", "Injected Starlight Leica v6.4 Core General settings");
+            Object perfPref = addActionPref(hub, uiCtx, prefCls, "sl_submenu_perf",
+                    "Performance, GPU & HAL Engine", perfMenuSummary(uiCtx),
+                    pref -> showPerformanceSubmenu(dlgCtx));
+            sPerfMenuPref = new WeakReference<>(perfPref);
+
+            StarlightLogger.i("SETTINGS", "Injected Starlight Leica v6.4 nested submenu hub");
         } catch (Throwable t) {
             StarlightLogger.e("SETTINGS", "inject General failed", t);
         }
@@ -274,28 +136,28 @@ final class StarlightSettings {
             Class<?> prefCls = Class.forName("androidx.preference.Preference");
 
             Object catVid = createCategory(screen, catCls, prefCls, uiCtx,
-                    "starlight_video_tab_category", "Starlight \u00b7 Pro Video, 4K60 & 1080p 120fps");
+                    "starlight_video_tab_category", "Starlight \u00b7 Pro Video & Max FPS");
             addCheckPref(catVid, uiCtx, checkCls, prefCls, StarlightGlass.KEY_UNLOCK_4K60,
-                    "Unlock 4K 60fps Video",
-                    "Enables 4K UHD 60fps recording with CamX tuning & HAL crash guard", true);
+                    "4K Max FPS (Unlock 4K 60fps)",
+                    "Enables 4K UHD 60fps output with CamX tuning & HAL crash guard", true);
             addActionPref(catVid, uiCtx, prefCls, "sl_vid_1080p_max_fps",
-                    "1080p High-FPS Target", maxFpsSummary(uiCtx),
-                    pref -> showMaxFpsDialog(dlgCtx, pref));
+                    "1080p Max FPS Output", max1080pFpsSummary(uiCtx),
+                    pref -> showMax1080pFpsDialog(dlgCtx, pref));
+            addActionPref(catVid, uiCtx, prefCls, "sl_vid_720p_max_fps",
+                    "720p Max FPS Output", max720pFpsSummary(uiCtx),
+                    pref -> showMax720pFpsDialog(dlgCtx, pref));
             addCheckPref(catVid, uiCtx, checkCls, prefCls, StarlightGlass.KEY_VIDEO_120_HIGHSPEED,
-                    "Auto 120fps High-Speed Session",
-                    "Automatically opens Camera2 High-Speed Session (main lens, EIS off) for true 1080p120", true);
+                    "Auto High-Speed Session (>60fps)",
+                    "Opens Camera2 High-Speed Session automatically on main lens for 1080p120 / 720p240", true);
             addCheckPref(catVid, uiCtx, checkCls, prefCls, StarlightGlass.KEY_VIDEO_FOV,
                     "Video 1x Wide FOV Alignment",
                     "Disables forced EIS crop so Video 1x matches Photo wide field-of-view", true);
             addActionPref(catVid, uiCtx, prefCls, "sl_vid_bitrate_tier",
                     "Video Bitrate Boost Tier", bitrateTierSummary(uiCtx),
                     pref -> showBitrateTierDialog(dlgCtx, pref));
-            addCheckPref(catVid, uiCtx, checkCls, prefCls, StarlightGlass.KEY_AUTO_VIDEO,
-                    "Auto Video SR (Adreno GPU)",
-                    "2-pass GPU MediaCodec video super-resolution after recording", false);
             addCheckPref(catVid, uiCtx, checkCls, prefCls, StarlightGlass.KEY_4K60_GUARD,
-                    "4K60 / Slow-Mo HAL Crash Guard",
-                    "Sanitizes incompatible vendor opModes & isolates Movie mode at 24fps", true);
+                    "4K60 / Slow-Mo / Movie 24fps Crash Guard",
+                    "Keeps safe op-mode 0x9005 (blocks 0x9002 SAT crash) & isolates Movie 24fps", true);
 
             StarlightLogger.i("SETTINGS", "Injected Starlight Leica v6.4 Core Video settings");
         } catch (Throwable t) {
@@ -303,51 +165,967 @@ final class StarlightSettings {
         }
     }
 
-    static void refreshLiveStatusPref() {
+    static void refreshAllSummaries() {
         MAIN.post(() -> {
-            Object pref = sLiveTogglePref == null ? null : sLiveTogglePref.get();
-            Context ctx = sLivePrefCtx == null ? null : sLivePrefCtx.get();
-            if (pref == null || ctx == null) return;
-            try {
-                pref.getClass().getMethod("setTitle", CharSequence.class).invoke(pref, liveToggleTitle());
-                pref.getClass().getMethod("setSummary", CharSequence.class).invoke(pref, liveToggleSummary(ctx));
-            } catch (Throwable ignored) {
-            }
+            Context ctx = sPrefCtx == null ? null : sPrefCtx.get();
+            if (ctx == null) return;
+            updatePrefSummary(sLiveMenuPref == null ? null : sLiveMenuPref.get(), liveMenuSummary(ctx));
+            updatePrefSummary(sUpscaleMenuPref == null ? null : sUpscaleMenuPref.get(), upscaleMenuSummary(ctx));
+            updatePrefSummary(sHudMenuPref == null ? null : sHudMenuPref.get(), hudMenuSummary(ctx));
+            updatePrefSummary(sSoundMenuPref == null ? null : sSoundMenuPref.get(), soundMenuSummary(ctx));
+            updatePrefSummary(sPerfMenuPref == null ? null : sPerfMenuPref.get(), perfMenuSummary(ctx));
         });
     }
 
-    private static void refreshArPrefSummaries(Context ctx) {
-        Object propPref = sArPropPref == null ? null : sArPropPref.get();
-        Object stPref = sArStickerPref == null ? null : sArStickerPref.get();
-        updatePrefSummary(propPref, arPropSummary(ctx));
-        updatePrefSummary(stPref, arStickerSummary());
+    static void refreshLiveStatusPref() {
+        refreshAllSummaries();
     }
 
-    private static String liveToggleTitle() {
-        return StarlightLiveService.isRunning()
-                ? "Stop Camera-Only Live Stream"
-                : "Start Camera-Only Live Stream";
-    }
+    // ======================== Parent Submenu Live Summaries ========================
 
-    private static String liveToggleSummary(Context ctx) {
+    private static String liveMenuSummary(Context ctx) {
         if (StarlightLiveService.isRunning()) {
             int clients = StarlightLiveService.getClientCount();
             return "ON AIR \u00b7 " + StarlightLiveService.getUrl(ctx)
                     + " \u00b7 " + clients + (clients == 1 ? " viewer" : " viewers");
         }
-        return "Standby \u00b7 Streams clean camera viewfinder only (zero screen capture)";
+        return "Standby \u00b7 Start Camera-Only watch server & Assist Cam control";
     }
 
-    private static String arPropSummary(Context ctx) {
-        int prop = StarlightArOverlay.getActiveProp(ctx);
-        return StarlightArOverlay.PROP_LABELS[prop];
+    private static String upscaleMenuSummary(Context ctx) {
+        SharedPreferences p = StarlightGlass.prefs(ctx);
+        boolean on = p.getBoolean(StarlightGlass.KEY_AUTO, false);
+        if (!on) return "OFF \u00b7 Post-capture photo upscaling (waits for stock finish)";
+        int scale = Math.max(2, Math.min(4, p.getInt(StarlightGlass.KEY_SCALE, 2)));
+        boolean replace = p.getBoolean(StarlightGlass.KEY_DELETE_ORIG, false);
+        return "ON \u00b7 " + scale + "x Auto \u00b7 " + (replace ? "Replace Original" : "Save Copy");
     }
 
-    private static String arStickerSummary() {
-        int c = StarlightArOverlay.stickerCount();
-        return c == 0 ? "Tap to add draggable emoji stickers (0 active)"
-                : (c + (c == 1 ? " sticker active" : " stickers active") + " \u00b7 Tap to add more");
+    private static String hudMenuSummary(Context ctx) {
+        SharedPreferences p = StarlightGlass.prefs(ctx);
+        if (!p.getBoolean(StarlightGlass.KEY_STATS_HUD, false)) {
+            return "OFF \u00b7 Customize CPU, GPU, RAM, Temp, Battery & FPS items";
+        }
+        List<String> items = new ArrayList<>();
+        if (p.getBoolean(StarlightGlass.KEY_HUD_CPU_TEMP, true)) items.add("CPU\u00b0C");
+        if (p.getBoolean(StarlightGlass.KEY_HUD_BAT_TEMP, true)) items.add("BAT\u00b0C");
+        if (p.getBoolean(StarlightGlass.KEY_HUD_CPU_PCT, true)) items.add("CPU%");
+        if (p.getBoolean(StarlightGlass.KEY_HUD_GPU, true)) items.add("GPU");
+        if (p.getBoolean(StarlightGlass.KEY_HUD_RAM, true)) items.add("RAM");
+        if (p.getBoolean(StarlightGlass.KEY_HUD_BAT, true)) items.add("BAT%");
+        if (p.getBoolean(StarlightGlass.KEY_HUD_FPS, false)) items.add("FPS");
+        if (items.isEmpty()) return "ON \u00b7 Tap to pick overlay items";
+        StringBuilder sb = new StringBuilder("ON \u00b7 ");
+        for (int i = 0; i < items.size(); i++) {
+            if (i > 0) sb.append(" + ");
+            sb.append(items.get(i));
+        }
+        return sb.toString();
     }
+
+    private static String soundMenuSummary(Context ctx) {
+        String pack = StarlightSounds.packLabel(StarlightSounds.activePack(ctx));
+        boolean ui = StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_UI_SOUNDS, false);
+        return pack + (ui ? " \u00b7 UI Sounds ON" : "");
+    }
+
+    private static String perfMenuSummary(Context ctx) {
+        boolean gpu = StarlightGlass.isGpuAccelEnabled(ctx);
+        boolean sys = StarlightGlass.isSysAccelEnabled(ctx);
+        boolean lutFallback = StarlightFilterEngine.isGpuFallbackActive(ctx);
+        return "GPU " + (gpu ? "ON" : "OFF")
+                + " \u00b7 Sys Accel " + (sys ? "ON" : "OFF")
+                + (lutFallback ? " \u00b7 GPU LUT Active" : " \u00b7 Beauty & LUT Guard");
+    }
+
+    // ======================== 1. Live Stream & Assist Cam Submenu ========================
+
+    private static void showLiveStreamSubmenu(final Context ctx) {
+        final LinearLayout list = new LinearLayout(ctx);
+        list.setOrientation(LinearLayout.VERTICAL);
+        final AlertDialog[] holder = new AlertDialog[1];
+
+        Runnable rebuild = new Runnable() {
+            @Override
+            public void run() {
+                list.removeAllViews();
+                boolean running = StarlightLiveService.isRunning();
+                addSubmenuActionRow(ctx, list,
+                        running ? "Stop Camera-Only Live Stream" : "Start Camera-Only Live Stream",
+                        running
+                                ? ("ON AIR \u00b7 " + StarlightLiveService.getUrl(ctx)
+                                        + " \u00b7 " + StarlightLiveService.getClientCount() + " viewer(s)")
+                                : "Streams clean camera viewfinder only (zero screen capture)",
+                        running,
+                        () -> {
+                            if (StarlightLiveService.isRunning()) {
+                                StarlightLiveService.stop(ctx);
+                                StarlightGlass.toast(ctx, "Live Stream stopped");
+                            } else {
+                                StarlightLiveService.startCameraOnly(ctx);
+                            }
+                            refreshAllSummaries();
+                            this.run();
+                        });
+
+                addSubmenuActionRow(ctx, list,
+                        "Copy Watch Server URL",
+                        StarlightLiveService.getUrl(ctx) + " (open on any browser on same Wi-Fi)",
+                        false,
+                        () -> {
+                            String url = StarlightLiveService.getUrl(ctx);
+                            StarlightGlass.copyToClipboard(ctx, url);
+                            StarlightGlass.toast(ctx, "Copied: " + url);
+                        });
+
+                addSubmenuToggleRow(ctx, list,
+                        "Assist Cam Remote Control",
+                        "Let connected browser control capture, record, zoom, flip, flash & EV",
+                        StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_REMOTE_API, true),
+                        checked -> {
+                            StarlightGlass.prefs(ctx).edit().putBoolean(StarlightGlass.KEY_REMOTE_API, checked).apply();
+                            refreshAllSummaries();
+                        });
+
+                addSubmenuActionRow(ctx, list,
+                        "Stream Transport",
+                        transportSummary(ctx),
+                        false,
+                        () -> showTransportDialog(ctx, this));
+
+                addSubmenuActionRow(ctx, list,
+                        "Local Watch Server Port & Login",
+                        lanSummary(ctx),
+                        false,
+                        () -> showLanConfigDialog(ctx, this));
+
+                addSubmenuToggleRow(ctx, list,
+                        "Require Login (Basic Auth)",
+                        "Protect watch server & Assist Cam controls with username/password",
+                        StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_AUTH, false),
+                        checked -> {
+                            StarlightGlass.prefs(ctx).edit().putBoolean(StarlightGlass.KEY_AUTH, checked).apply();
+                            this.run();
+                        });
+
+                addSubmenuActionRow(ctx, list,
+                        "Online Relay Server (RTMP / HTTP)",
+                        onlineSummary(ctx),
+                        false,
+                        () -> showOnlineConfigDialog(ctx, this));
+
+                addSubmenuActionRow(ctx, list,
+                        "Stream Quality & Frame Rate",
+                        qualitySummary(ctx),
+                        false,
+                        () -> showQualityDialog(ctx, this));
+            }
+        };
+        rebuild.run();
+        holder[0] = showDarkCardDialog(ctx, "Live Stream & Assist Cam",
+                "Camera-only watch server controlled exclusively from Camera Settings",
+                list, null, null, "Done");
+    }
+
+    // ======================== 2. Photo Upscaling Submenu ========================
+
+    private static void showPhotoUpscaleSubmenu(final Context ctx) {
+        final LinearLayout list = new LinearLayout(ctx);
+        list.setOrientation(LinearLayout.VERTICAL);
+
+        Runnable rebuild = new Runnable() {
+            @Override
+            public void run() {
+                list.removeAllViews();
+                SharedPreferences p = StarlightGlass.prefs(ctx);
+                addSubmenuToggleRow(ctx, list,
+                        "Auto Photo Upscaling (Post-Capture)",
+                        "Waits for stock camera capture to finish, then upscales automatically",
+                        p.getBoolean(StarlightGlass.KEY_AUTO, false),
+                        checked -> {
+                            p.edit().putBoolean(StarlightGlass.KEY_AUTO, checked).apply();
+                            refreshAllSummaries();
+                        });
+
+                addSubmenuActionRow(ctx, list,
+                        "Upscale Factor",
+                        scaleSummary(ctx),
+                        false,
+                        () -> showScalePickerDialog(ctx, this));
+
+                addSubmenuActionRow(ctx, list,
+                        "Edge Sharpen Strength",
+                        sharpenSummary(ctx),
+                        false,
+                        () -> showSharpenDialog(ctx, this));
+
+                addSubmenuToggleRow(ctx, list,
+                        "Leica Luma Clarity & Denoise",
+                        "Luminance-only detail enhancement without color noise",
+                        p.getBoolean(StarlightGlass.KEY_COLOR_PROFILE, true),
+                        checked -> p.edit().putBoolean(StarlightGlass.KEY_COLOR_PROFILE, checked).apply());
+
+                addSubmenuToggleRow(ctx, list,
+                        "Replace Original Photo",
+                        "OFF = keep original & save Upscaled_ copy (default) \u00b7 ON = delete original after save",
+                        p.getBoolean(StarlightGlass.KEY_DELETE_ORIG, false),
+                        checked -> {
+                            p.edit().putBoolean(StarlightGlass.KEY_DELETE_ORIG, checked).apply();
+                            refreshAllSummaries();
+                        });
+
+                addSubmenuToggleRow(ctx, list,
+                        "Thermal Cap Mode",
+                        "Limits output to 16MP / 2x & 0.25 sharpen for cooler long shoots",
+                        p.getBoolean(StarlightGlass.KEY_POTATO, false),
+                        checked -> p.edit().putBoolean(StarlightGlass.KEY_POTATO, checked).apply());
+
+                addSubmenuToggleRow(ctx, list,
+                        "Progress Notification",
+                        "Show non-intrusive Android notification bar while upscaling runs",
+                        p.getBoolean(StarlightGlass.KEY_LIVE_NOTIF, true),
+                        checked -> p.edit().putBoolean(StarlightGlass.KEY_LIVE_NOTIF, checked).apply());
+            }
+        };
+        rebuild.run();
+        showDarkCardDialog(ctx, "Photo Upscaling",
+                "Automatic post-capture photo upscaling (no viewfinder button, photo only)",
+                list, null, null, "Done");
+    }
+
+    // ======================== 3. System Status Overlay (HUD) Submenu ========================
+
+    private static void showStatsHudSubmenu(final Context ctx) {
+        final LinearLayout list = new LinearLayout(ctx);
+        list.setOrientation(LinearLayout.VERTICAL);
+        SharedPreferences p = StarlightGlass.prefs(ctx);
+
+        addSubmenuToggleRow(ctx, list,
+                "Enable System Status Overlay",
+                "Top-bezel live telemetry pill over viewfinder (OFF by default)",
+                p.getBoolean(StarlightGlass.KEY_STATS_HUD, false),
+                checked -> {
+                    p.edit().putBoolean(StarlightGlass.KEY_STATS_HUD, checked).apply();
+                    StarlightStatsHud.refresh(ctx);
+                    refreshAllSummaries();
+                });
+
+        addSubmenuToggleRow(ctx, list,
+                "Averaged Multi-Core CPU Temp",
+                "Smoothed CPU cluster temperature (\u00b0C, outlier spikes trimmed)",
+                p.getBoolean(StarlightGlass.KEY_HUD_CPU_TEMP, true),
+                checked -> {
+                    p.edit().putBoolean(StarlightGlass.KEY_HUD_CPU_TEMP, checked).apply();
+                    StarlightStatsHud.refresh(ctx);
+                    refreshAllSummaries();
+                });
+
+        addSubmenuToggleRow(ctx, list,
+                "Battery / Skin Temp",
+                "Real-time battery & chassis thermal reading (\u00b0C)",
+                p.getBoolean(StarlightGlass.KEY_HUD_BAT_TEMP, true),
+                checked -> {
+                    p.edit().putBoolean(StarlightGlass.KEY_HUD_BAT_TEMP, checked).apply();
+                    StarlightStatsHud.refresh(ctx);
+                    refreshAllSummaries();
+                });
+
+        addSubmenuToggleRow(ctx, list,
+                "CPU Load %",
+                "Live /proc/stat CPU utilization percentage",
+                p.getBoolean(StarlightGlass.KEY_HUD_CPU_PCT, true),
+                checked -> {
+                    p.edit().putBoolean(StarlightGlass.KEY_HUD_CPU_PCT, checked).apply();
+                    StarlightStatsHud.refresh(ctx);
+                    refreshAllSummaries();
+                });
+
+        addSubmenuToggleRow(ctx, list,
+                "Adreno GPU Load % & MHz",
+                "Reads SELinux-safe KSU GPU stat mirror or kgsl sysfs",
+                p.getBoolean(StarlightGlass.KEY_HUD_GPU, true),
+                checked -> {
+                    p.edit().putBoolean(StarlightGlass.KEY_HUD_GPU, checked).apply();
+                    StarlightStatsHud.refresh(ctx);
+                    refreshAllSummaries();
+                });
+
+        addSubmenuToggleRow(ctx, list,
+                "Free RAM (GB)",
+                "Available system memory reported by ActivityManager",
+                p.getBoolean(StarlightGlass.KEY_HUD_RAM, true),
+                checked -> {
+                    p.edit().putBoolean(StarlightGlass.KEY_HUD_RAM, checked).apply();
+                    StarlightStatsHud.refresh(ctx);
+                    refreshAllSummaries();
+                });
+
+        addSubmenuToggleRow(ctx, list,
+                "Battery % & Charging",
+                "Color-coded battery level with charging bolt indicator",
+                p.getBoolean(StarlightGlass.KEY_HUD_BAT, true),
+                checked -> {
+                    p.edit().putBoolean(StarlightGlass.KEY_HUD_BAT, checked).apply();
+                    StarlightStatsHud.refresh(ctx);
+                    refreshAllSummaries();
+                });
+
+        addSubmenuToggleRow(ctx, list,
+                "Live UI / Preview FPS",
+                "Real-time Choreographer frame pacing readout",
+                p.getBoolean(StarlightGlass.KEY_HUD_FPS, false),
+                checked -> {
+                    p.edit().putBoolean(StarlightGlass.KEY_HUD_FPS, checked).apply();
+                    StarlightStatsHud.refresh(ctx);
+                    refreshAllSummaries();
+                });
+
+        showDarkCardDialog(ctx, "System Status Overlay (HUD)",
+                "Pick any combination of system telemetry items to display",
+                list, null, null, "Done");
+    }
+
+    // ======================== 4. Shutter & UI Sounds Submenu ========================
+
+    private static void showSoundsSubmenu(final Context ctx) {
+        final LinearLayout list = new LinearLayout(ctx);
+        list.setOrientation(LinearLayout.VERTICAL);
+
+        Runnable rebuild = new Runnable() {
+            @Override
+            public void run() {
+                list.removeAllViews();
+                addSubmenuActionRow(ctx, list,
+                        "Active Camera Sound Pack",
+                        StarlightSounds.packLabel(StarlightSounds.activePack(ctx)),
+                        true,
+                        () -> showSoundPackDialog(ctx, this));
+
+                addSubmenuActionRow(ctx, list,
+                        "Audition Current Pack (UI + Shutter)",
+                        "Play a live preview of the selected shutter & UI click",
+                        false,
+                        () -> {
+                            String cur = StarlightSounds.activePack(ctx);
+                            if (StarlightSounds.PACK_STOCK.equals(cur)) {
+                                StarlightGlass.toast(ctx, "Stock Leica HyperOS 6.4 sound active");
+                            } else {
+                                StarlightSounds.previewPack(ctx, cur);
+                            }
+                        });
+
+                addSubmenuToggleRow(ctx, list,
+                        "Interactive UI Button Sounds",
+                        "Play crisp tactile click on Starlight submenu actions",
+                        StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_UI_SOUNDS, false),
+                        checked -> {
+                            StarlightGlass.prefs(ctx).edit().putBoolean(StarlightGlass.KEY_UI_SOUNDS, checked).apply();
+                            if (checked) StarlightSounds.playUiClick(ctx);
+                            refreshAllSummaries();
+                        });
+            }
+        };
+        rebuild.run();
+        showDarkCardDialog(ctx, "Shutter & UI Sounds",
+                "Pro acoustic rangefinder, leaf-shutter & studio sound packs",
+                list, null, null, "Done");
+    }
+
+    // ======================== 5. Performance, GPU & HAL Engine Submenu ========================
+
+    private static void showPerformanceSubmenu(final Context ctx) {
+        final LinearLayout list = new LinearLayout(ctx);
+        list.setOrientation(LinearLayout.VERTICAL);
+
+        Runnable rebuild = new Runnable() {
+            @Override
+            public void run() {
+                list.removeAllViews();
+                SharedPreferences p = StarlightGlass.prefs(ctx);
+
+                addSubmenuToggleRow(ctx, list,
+                        "GPU Hardware Acceleration (Adreno EGL)",
+                        "Uses Adreno EGL/GLES acceleration for upscaling & LUT processing",
+                        p.getBoolean(StarlightGlass.KEY_HW_ACCEL, true),
+                        checked -> {
+                            p.edit().putBoolean(StarlightGlass.KEY_HW_ACCEL, checked).apply();
+                            refreshAllSummaries();
+                        });
+
+                addSubmenuToggleRow(ctx, list,
+                        "System Thread & Pipeline Acceleration",
+                        "Boosts camera & post-processing thread priority on sm6150",
+                        p.getBoolean(StarlightGlass.KEY_SYS_ACCEL, true),
+                        checked -> {
+                            p.edit().putBoolean(StarlightGlass.KEY_SYS_ACCEL, checked).apply();
+                            StarlightGlass.applySystemAccelerationPolicy(ctx);
+                            refreshAllSummaries();
+                        });
+
+                addSubmenuToggleRow(ctx, list,
+                        "Unlock Native Beauty Pipeline",
+                        "Keeps Portrait & Photo Beauty sliders unlocked on ColorOS 17 sweet/sweetin",
+                        p.getBoolean(StarlightFilterEngine.KEY_BEAUTY_UNLOCK, true),
+                        checked -> p.edit().putBoolean(StarlightFilterEngine.KEY_BEAUTY_UNLOCK, checked).apply());
+
+                addSubmenuToggleRow(ctx, list,
+                        "Force Starlight GPU 3D-LUT Engine",
+                        filterEngineSummary(ctx),
+                        p.getBoolean(StarlightFilterEngine.KEY_FORCE_GPU_LUT, false),
+                        checked -> {
+                            p.edit().putBoolean(StarlightFilterEngine.KEY_FORCE_GPU_LUT, checked).apply();
+                            refreshAllSummaries();
+                        });
+
+                if (StarlightFilterEngine.isCrashLatched(ctx)) {
+                    addSubmenuActionRow(ctx, list,
+                            "Reset Native Filter SDK Crash Latch",
+                            "Auto-fallback engaged after native fault; tap to retry libMiFilterSDK",
+                            true,
+                            () -> {
+                                StarlightFilterEngine.resetNativeCrashLatch(ctx);
+                                StarlightGlass.toast(ctx, "Native Filter SDK latch reset");
+                                refreshAllSummaries();
+                                this.run();
+                            });
+                }
+
+                addSubmenuToggleRow(ctx, list,
+                        "High-Res Non-ZSL HAL Fix (64/108MP)",
+                        "Bypasses FeatureZSL SIGSEGV on ColorOS 17 sm6150 HAL",
+                        p.getBoolean(StarlightGlass.KEY_HIRES_GUARD, true),
+                        checked -> p.edit().putBoolean(StarlightGlass.KEY_HIRES_GUARD, checked).apply());
+
+                addSubmenuActionRow(ctx, list,
+                        "Sensor Profile (sweet / sweetin)",
+                        deviceSummary(ctx),
+                        false,
+                        () -> showDeviceDialog(ctx, this));
+
+                addSubmenuActionRow(ctx, list,
+                        "ColorOS 17 Compatibility Diagnostics",
+                        "Inspect detected lenses (" + StarlightFeatureCompat.getCameraTotalNum()
+                                + "), HAL op-mode, LUT guard & log file",
+                        false,
+                        () -> showDiagnosticsDialog(ctx));
+
+                addSubmenuActionRow(ctx, list,
+                        "Credits: Starlight (Leica v6.4)",
+                        "Pure Stock UI Edition \u00b7 ColorOS 17 \u00b7 sweet / sweetin",
+                        false,
+                        () -> showCreditsDialog(ctx));
+            }
+        };
+        rebuild.run();
+        showDarkCardDialog(ctx, "Performance, GPU & HAL Engine",
+                "Hardware acceleration, Beauty/Filter stability & ColorOS 17 HAL controls",
+                list, null, null, "Done");
+    }
+
+    // ======================== Submenu Row Builders ========================
+
+    private static void addSubmenuToggleRow(final Context ctx, LinearLayout parent,
+                                            String title, String subtitle,
+                                            boolean initialValue, final ToggleCallback cb) {
+        final boolean[] state = {initialValue};
+        StarlightTheme.Palette pal = StarlightTheme.palette(ctx);
+
+        final LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(StarlightGlass.dp(ctx, 14), StarlightGlass.dp(ctx, 11),
+                StarlightGlass.dp(ctx, 14), StarlightGlass.dp(ctx, 11));
+        row.setBackground(StarlightTheme.makeOptionRowBg(ctx, state[0]));
+
+        LinearLayout textCol = new LinearLayout(ctx);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView tvTitle = new TextView(ctx);
+        tvTitle.setText(title);
+        tvTitle.setTextColor(pal.textPrimary);
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        StarlightTheme.applyFont(tvTitle, ctx, true, false);
+        textCol.addView(tvTitle);
+
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView tvSub = new TextView(ctx);
+            tvSub.setText(subtitle);
+            tvSub.setTextColor(pal.textSecondary);
+            tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f);
+            StarlightTheme.applyFont(tvSub, ctx, false, false);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            slp.topMargin = StarlightGlass.dp(ctx, 2);
+            textCol.addView(tvSub, slp);
+        }
+
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+        tlp.rightMargin = StarlightGlass.dp(ctx, 10);
+        row.addView(textCol, tlp);
+
+        final TextView badge = new TextView(ctx);
+        badge.setText(state[0] ? "ON" : "OFF");
+        badge.setTextColor(state[0] ? pal.onPrimary : pal.textSecondary);
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        StarlightTheme.applyFont(badge, ctx, true, true);
+        badge.setGravity(Gravity.CENTER);
+        badge.setPadding(StarlightGlass.dp(ctx, 10), StarlightGlass.dp(ctx, 4),
+                StarlightGlass.dp(ctx, 10), StarlightGlass.dp(ctx, 4));
+        badge.setBackground(StarlightTheme.makePillBg(ctx, StarlightGlass.dp(ctx, 10), state[0]));
+        row.addView(badge);
+
+        row.setOnClickListener(v -> {
+            state[0] = !state[0];
+            row.setBackground(StarlightTheme.makeOptionRowBg(ctx, state[0]));
+            badge.setText(state[0] ? "ON" : "OFF");
+            badge.setTextColor(state[0] ? pal.onPrimary : pal.textSecondary);
+            badge.setBackground(StarlightTheme.makePillBg(ctx, StarlightGlass.dp(ctx, 10), state[0]));
+            StarlightSounds.playUiClick(ctx);
+            if (cb != null) cb.onToggle(state[0]);
+        });
+
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        if (parent.getChildCount() > 0) rlp.topMargin = StarlightGlass.dp(ctx, 8);
+        parent.addView(row, rlp);
+    }
+
+    private static void addSubmenuActionRow(final Context ctx, LinearLayout parent,
+                                            String title, String subtitle, boolean highlight,
+                                            final Runnable action) {
+        StarlightTheme.Palette pal = StarlightTheme.palette(ctx);
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(StarlightGlass.dp(ctx, 14), StarlightGlass.dp(ctx, 11),
+                StarlightGlass.dp(ctx, 14), StarlightGlass.dp(ctx, 11));
+        row.setBackground(StarlightTheme.makeOptionRowBg(ctx, highlight));
+
+        LinearLayout textCol = new LinearLayout(ctx);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView tvTitle = new TextView(ctx);
+        tvTitle.setText(title);
+        tvTitle.setTextColor(pal.textPrimary);
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        StarlightTheme.applyFont(tvTitle, ctx, true, false);
+        textCol.addView(tvTitle);
+
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView tvSub = new TextView(ctx);
+            tvSub.setText(subtitle);
+            tvSub.setTextColor(pal.textSecondary);
+            tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f);
+            StarlightTheme.applyFont(tvSub, ctx, false, false);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            slp.topMargin = StarlightGlass.dp(ctx, 2);
+            textCol.addView(tvSub, slp);
+        }
+
+        row.addView(textCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        TextView arrow = new TextView(ctx);
+        arrow.setText("\u203a");
+        arrow.setTextColor(highlight ? StarlightTheme.highlightColor(ctx) : pal.textSecondary);
+        arrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.0f);
+        StarlightTheme.applyFont(arrow, ctx, true, false);
+        row.addView(arrow);
+
+        row.setOnClickListener(v -> {
+            StarlightSounds.playUiClick(ctx);
+            if (action != null) action.run();
+        });
+
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        if (parent.getChildCount() > 0) rlp.topMargin = StarlightGlass.dp(ctx, 8);
+        parent.addView(row, rlp);
+    }
+
+    // ======================== Pickers & Sub-Dialogs ========================
+
+    private static void showSoundPackDialog(final Context ctx, final Runnable onChanged) {
+        String cur = StarlightSounds.activePack(ctx);
+        int checked = 0;
+        for (int i = 0; i < StarlightSounds.PACK_KEYS.length; i++) {
+            if (StarlightSounds.PACK_KEYS[i].equalsIgnoreCase(cur)) {
+                checked = i;
+                break;
+            }
+        }
+        showDarkChoiceDialog(ctx, "Shutter & UI Sound Pack",
+                "Tap any pack to apply & audition UI Tap + Shutter Click",
+                StarlightSounds.PACK_LABELS, checked, idx -> {
+                    String key = StarlightSounds.PACK_KEYS[idx];
+                    StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_SOUND_PACK, key).apply();
+                    StarlightSounds.previewPack(ctx, key);
+                    refreshAllSummaries();
+                    if (onChanged != null) onChanged.run();
+                    StarlightGlass.toast(ctx, "Sound Pack: " + StarlightSounds.PACK_LABELS[idx]);
+                });
+    }
+
+    private static void showScalePickerDialog(final Context ctx, final Runnable onChanged) {
+        final String[] items = {
+                "2x (Fast & Clean \u00b7 Recommended)",
+                "3x (High Detail \u00b7 Balanced)",
+                "4x (Ultra Resolution \u00b7 Heavy)"
+        };
+        int cur = Math.max(2, Math.min(4, StarlightGlass.prefs(ctx).getInt(StarlightGlass.KEY_SCALE, 2)));
+        showDarkChoiceDialog(ctx, "Photo Upscale Factor",
+                "Select post-capture scale multiplier",
+                items, cur - 2, idx -> {
+                    StarlightGlass.prefs(ctx).edit().putInt(StarlightGlass.KEY_SCALE, idx + 2).apply();
+                    refreshAllSummaries();
+                    if (onChanged != null) onChanged.run();
+                });
+    }
+
+    private static void showSharpenDialog(final Context ctx, final Runnable onChanged) {
+        StarlightTheme.Palette pal = StarlightTheme.palette(ctx);
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+
+        final TextView valueLabel = new TextView(ctx);
+        float cur = StarlightGlass.prefs(ctx).getFloat(StarlightGlass.KEY_SHARPEN, 0.45f);
+        valueLabel.setText(String.format(Locale.US, "Strength: %.2f (0.45 recommended)", cur));
+        valueLabel.setTextColor(pal.textPrimary);
+        valueLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.0f);
+        StarlightTheme.applyFont(valueLabel, ctx, true, false);
+        box.addView(valueLabel);
+
+        final SeekBar bar = new SeekBar(ctx);
+        bar.setMax(90);
+        bar.setProgress(Math.max(0, Math.min(90, Math.round((cur - 0.10f) * 100f))));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                valueLabel.setText(String.format(Locale.US, "Strength: %.2f", 0.10f + p / 100f));
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = StarlightGlass.dp(ctx, 12);
+        box.addView(bar, slp);
+
+        showDarkCardDialog(ctx, "Edge Sharpen Strength",
+                "Luminance-only edge clarity without color noise amplification",
+                box, "Save", () -> {
+                    float v = 0.10f + bar.getProgress() / 100f;
+                    StarlightGlass.prefs(ctx).edit().putFloat(StarlightGlass.KEY_SHARPEN, v).apply();
+                    if (onChanged != null) onChanged.run();
+                }, "Cancel");
+    }
+
+    private static void showMax1080pFpsDialog(final Context ctx, final Object pref) {
+        final String[] labels = {
+                "60 FPS (Stock 1080p60 Regular Session)",
+                "90 FPS (Smooth High-FPS Push)",
+                "120 FPS (Auto High-Speed Session \u00b7 Recommended)"
+        };
+        final int[] values = {60, 90, 120};
+        int cur = StarlightGlass.getTarget1080pMaxFps(ctx);
+        int checked = cur >= 120 ? 2 : (cur >= 90 ? 1 : 0);
+        showDarkChoiceDialog(ctx, "1080p Max FPS Output",
+                "Unlocks beyond stock 60fps on main rear camera via High-Speed Session",
+                labels, checked, idx -> {
+                    StarlightGlass.prefs(ctx).edit().putInt(StarlightGlass.KEY_MAX_1080P_FPS, values[idx]).apply();
+                    updatePrefSummary(pref, max1080pFpsSummary(ctx));
+                });
+    }
+
+    private static void showMax720pFpsDialog(final Context ctx, final Object pref) {
+        final String[] labels = {
+                "60 FPS (Standard 720p60)",
+                "120 FPS (High-Speed 720p120)",
+                "240 FPS (Max Hardware 720p240 High-Speed)"
+        };
+        final int[] values = {60, 120, 240};
+        int cur = StarlightGlass.getTarget720pMaxFps(ctx);
+        int checked = cur >= 240 ? 2 : (cur >= 120 ? 1 : 0);
+        showDarkChoiceDialog(ctx, "720p Max FPS Output",
+                "Select maximum frame rate target for 720p video recording",
+                labels, checked, idx -> {
+                    StarlightGlass.prefs(ctx).edit().putInt(StarlightGlass.KEY_MAX_720P_FPS, values[idx]).apply();
+                    updatePrefSummary(pref, max720pFpsSummary(ctx));
+                });
+    }
+
+    private static void showBitrateTierDialog(final Context ctx, final Object pref) {
+        final String[] labels = {
+                "Standard (Stock Leica Bitrate)",
+                "High 55/80 Mbps (Balanced Pro \u00b7 Recommended)",
+                "Pro 80 Mbps (High-Motion HFR)",
+                "Cinema 100 Mbps (Maximum Detail)"
+        };
+        final String[] vals = {"standard", "high_55m", "pro_80m", "cinema_100m"};
+        String cur = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_VIDEO_BITRATE_TIER, "high_55m");
+        int checked = 1;
+        for (int i = 0; i < vals.length; i++) {
+            if (vals[i].equalsIgnoreCase(cur)) checked = i;
+        }
+        showDarkChoiceDialog(ctx, "Video Bitrate Boost Tier",
+                "Controls MediaRecorder video encoding floor for 4K / 1080p / 720p",
+                labels, checked, idx -> {
+                    StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_VIDEO_BITRATE_TIER, vals[idx]).apply();
+                    updatePrefSummary(pref, bitrateTierSummary(ctx));
+                });
+    }
+
+    private static void showDeviceDialog(final Context ctx, final Runnable onChanged) {
+        final String[] labels = {
+                "Auto detect (sweet / sweetin \u00b7 sm6150)",
+                "sweet (108 MP HM2 \u00b7 Global / Pro Max)",
+                "sweetin (64/108 MP \u00b7 India)"
+        };
+        final String[] vals = {"auto", "sweet", "sweetin"};
+        String cur = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_DEVICE_PROFILE, "auto");
+        int checked = "sweet".equalsIgnoreCase(cur) ? 1 : ("sweetin".equalsIgnoreCase(cur) ? 2 : 0);
+        showDarkChoiceDialog(ctx, "Sensor Profile",
+                "Matches Redmi Note 10 Pro / Pro Max sensor calibration",
+                labels, checked, idx -> {
+                    StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_DEVICE_PROFILE, vals[idx]).apply();
+                    if (onChanged != null) onChanged.run();
+                });
+    }
+
+    private static void showTransportDialog(final Context ctx, final Runnable onChanged) {
+        final String[] labels = {
+                "Local LAN Watch Server Only (Recommended)",
+                "Online Relay Server (RTMP / HTTP Push)",
+                "Dual (Local LAN + Online Relay)"
+        };
+        final String[] vals = {"lan", "online", "dual"};
+        String cur = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_STREAM_TRANSPORT, "lan");
+        int checked = "online".equalsIgnoreCase(cur) ? 1 : ("dual".equalsIgnoreCase(cur) ? 2 : 0);
+        showDarkChoiceDialog(ctx, "Stream Transport",
+                "Choose where Camera-Only live frames are broadcast",
+                labels, checked, idx -> {
+                    StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_STREAM_TRANSPORT, vals[idx]).apply();
+                    if (onChanged != null) onChanged.run();
+                });
+    }
+
+    private static void showLanConfigDialog(final Context ctx, final Runnable onChanged) {
+        SharedPreferences p = StarlightGlass.prefs(ctx);
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+
+        box.addView(makeFieldLabel(ctx, "LAN Port (1024-65535)"));
+        final EditText portEt = makeDarkInput(ctx, "8080",
+                String.valueOf(p.getInt(StarlightGlass.KEY_PORT, 8080)), InputType.TYPE_CLASS_NUMBER);
+        box.addView(portEt);
+
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        sp.topMargin = StarlightGlass.dp(ctx, 10);
+
+        TextView uLbl = makeFieldLabel(ctx, "Basic Auth Username");
+        box.addView(uLbl, sp);
+        final EditText userEt = makeDarkInput(ctx, "starlight",
+                p.getString(StarlightGlass.KEY_USER, "starlight"), InputType.TYPE_CLASS_TEXT);
+        box.addView(userEt);
+
+        TextView pLbl = makeFieldLabel(ctx, "Basic Auth Password");
+        box.addView(pLbl, sp);
+        final EditText passEt = makeDarkInput(ctx, "password",
+                p.getString(StarlightGlass.KEY_PASS, ""),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        box.addView(passEt);
+
+        showDarkCardDialog(ctx, "Local Watch Server & Login",
+                "Watch URL: " + StarlightLiveService.getUrl(ctx),
+                box, "Save", () -> {
+                    int port = 8080;
+                    try {
+                        port = Math.max(1024, Math.min(65535, Integer.parseInt(portEt.getText().toString().trim())));
+                    } catch (Throwable ignored) {
+                    }
+                    p.edit()
+                            .putInt(StarlightGlass.KEY_PORT, port)
+                            .putString(StarlightGlass.KEY_USER, userEt.getText().toString().trim())
+                            .putString(StarlightGlass.KEY_PASS, passEt.getText().toString())
+                            .apply();
+                    refreshAllSummaries();
+                    if (onChanged != null) onChanged.run();
+                }, "Cancel");
+    }
+
+    private static void showOnlineConfigDialog(final Context ctx, final Runnable onChanged) {
+        SharedPreferences p = StarlightGlass.prefs(ctx);
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+
+        box.addView(makeFieldLabel(ctx, "RTMP / HTTP Push URL"));
+        final EditText urlEt = makeDarkInput(ctx, "https://your-server/ingest or rtmp://...",
+                p.getString(StarlightGlass.KEY_ONLINE_URL, ""), InputType.TYPE_TEXT_VARIATION_URI);
+        box.addView(urlEt);
+
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        sp.topMargin = StarlightGlass.dp(ctx, 10);
+        box.addView(makeFieldLabel(ctx, "Stream Key (Optional)"), sp);
+        final EditText keyEt = makeDarkInput(ctx, "X-Stream-Key",
+                p.getString(StarlightGlass.KEY_ONLINE_KEY, ""), InputType.TYPE_CLASS_TEXT);
+        box.addView(keyEt);
+
+        showDarkCardDialog(ctx, "Online Relay Server",
+                "Optional remote HTTP/RTMP relay when Online or Dual transport is selected",
+                box, "Save", () -> {
+                    p.edit()
+                            .putString(StarlightGlass.KEY_ONLINE_URL, urlEt.getText().toString().trim())
+                            .putString(StarlightGlass.KEY_ONLINE_KEY, keyEt.getText().toString().trim())
+                            .apply();
+                    if (onChanged != null) onChanged.run();
+                }, "Cancel");
+    }
+
+    private static void showQualityDialog(final Context ctx, final Runnable onChanged) {
+        final String[] labels = {
+                "540p \u00b7 15 FPS (Low Bandwidth)",
+                "720p \u00b7 15 FPS (Balanced \u00b7 Recommended)",
+                "720p \u00b7 24 FPS (Smooth LAN)",
+                "1080p \u00b7 24 FPS (High Clarity)"
+        };
+        final String[] vals = {"540p15", "720p15", "720p24", "1080p24"};
+        String cur = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_STREAM_QUALITY, "720p15");
+        int checked = 1;
+        for (int i = 0; i < vals.length; i++) {
+            if (vals[i].equalsIgnoreCase(cur)) checked = i;
+        }
+        showDarkChoiceDialog(ctx, "Stream Quality & Frame Rate",
+                "Controls MJPEG watch server resolution and frame pacing",
+                labels, checked, idx -> {
+                    StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_STREAM_QUALITY, vals[idx]).apply();
+                    if (onChanged != null) onChanged.run();
+                });
+    }
+
+    private static void showDiagnosticsDialog(final Context ctx) {
+        File logFile = StarlightLogger.getLogFile();
+        String path = logFile == null ? "unavailable" : logFile.getAbsolutePath();
+        String body = "Base: Xiaomi Leica Camera v6.4 HyperOS (Pure Stock UI)\n"
+                + "Target: Redmi Note 10 Pro / Pro Max (sweet / sweetin \u00b7 ColorOS 17)\n"
+                + "Detected Cameras: " + StarlightFeatureCompat.getCameraTotalNum()
+                + " (" + StarlightFeatureCompat.getDetectedCameraSummary() + ")\n"
+                + "MIUI Feature XML: " + StarlightFeatureCompat.getDeviceFeaturesStatus() + "\n"
+                + "GPU Accel: " + (StarlightGlass.isGpuAccelEnabled(ctx) ? "ON" : "OFF")
+                + " \u00b7 Sys Accel: " + (StarlightGlass.isSysAccelEnabled(ctx) ? "ON" : "OFF") + "\n"
+                + "Filter LUT Engine: " + (StarlightFilterEngine.isGpuFallbackActive(ctx) ? "GPU 3D-LUT Active" : "Native ARGB_8888 Guarded") + "\n"
+                + "Video Targets: 4K" + (StarlightGlass.is4k60Unlocked(ctx) ? "60" : "30")
+                + " / 1080p" + StarlightGlass.getTarget1080pMaxFps(ctx)
+                + " / 720p" + StarlightGlass.getTarget720pMaxFps(ctx) + "\n"
+                + "Log File: " + path;
+
+        TextView tv = new TextView(ctx);
+        tv.setText(body);
+        tv.setTextColor(StarlightTheme.palette(ctx).textPrimary);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f);
+        StarlightTheme.applyFont(tv, ctx, false, false);
+        showDarkCardDialog(ctx, "Starlight Leica 6.4 Diagnostics",
+                "Live ColorOS 17 HAL, FeatureLoader & Sensor status",
+                tv, "Copy Log Path", () -> {
+                    StarlightGlass.copyToClipboard(ctx, path);
+                    StarlightGlass.toast(ctx, "Copied log path");
+                }, "Close");
+    }
+
+    private static void showCreditsDialog(final Context ctx) {
+        TextView tv = new TextView(ctx);
+        tv.setText("Starlight Leica Camera v6.4 HyperOS Port\n"
+                + "ColorOS 17 / Android 17 \u00b7 Redmi Note 10 Pro / Pro Max (sweet / sweetin)\n\n"
+                + "100% Pure Stock Leica UI & Themes with full ColorOS 17 mode restoration, "
+                + "aux lens mapping, Beauty & Filter fixes, 720p/1080p/4K high-FPS video, "
+                + "customizable System Status HUD, post-capture Photo Upscaling, pro shutter "
+                + "sound packs, and Camera-Only Live Stream & Assist Cam watch server.\n\n"
+                + "Credits: Starlight");
+        tv.setTextColor(StarlightTheme.palette(ctx).textPrimary);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.0f);
+        StarlightTheme.applyFont(tv, ctx, false, false);
+        showDarkCardDialog(ctx, "Credits: Starlight",
+                "Starlight Leica Camera v6.4 \u00b7 ColorOS 17",
+                tv, null, null, "Close");
+    }
+
+    // ======================== Formatting Helpers ========================
+
+    private static String filterEngineSummary(Context ctx) {
+        if (StarlightFilterEngine.isCrashLatched(ctx)) {
+            return "Active (auto-engaged after Android 17 libMiFilterSDK fault)";
+        }
+        return "Bypass native libMiFilterSDK & apply Starlight 3D-LUT directly";
+    }
+
+    private static String scaleSummary(Context ctx) {
+        int scale = Math.max(2, Math.min(4, StarlightGlass.prefs(ctx).getInt(StarlightGlass.KEY_SCALE, 2)));
+        return scale + "x Post-Capture Super-Resolution";
+    }
+
+    private static String sharpenSummary(Context ctx) {
+        float s = StarlightGlass.prefs(ctx).getFloat(StarlightGlass.KEY_SHARPEN, 0.45f);
+        return String.format(Locale.US, "%.2f (luma-only natural edge detail)", s);
+    }
+
+    private static String max1080pFpsSummary(Context ctx) {
+        int fps = StarlightGlass.getTarget1080pMaxFps(ctx);
+        if (fps >= 120) return "120 FPS (Auto High-Speed Session \u00b7 Main Lens)";
+        if (fps >= 90) return "90 FPS (High-FPS Push)";
+        return "60 FPS (Stock 1080p60 Regular Session)";
+    }
+
+    private static String max720pFpsSummary(Context ctx) {
+        int fps = StarlightGlass.getTarget720pMaxFps(ctx);
+        if (fps >= 240) return "240 FPS (Max Hardware 720p240 High-Speed)";
+        if (fps >= 120) return "120 FPS (High-Speed 720p120)";
+        return "60 FPS (Standard 720p60)";
+    }
+
+    private static String bitrateTierSummary(Context ctx) {
+        String tier = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_VIDEO_BITRATE_TIER, "high_55m");
+        if ("cinema_100m".equalsIgnoreCase(tier)) return "Cinema 100 Mbps (Maximum Detail)";
+        if ("pro_80m".equalsIgnoreCase(tier)) return "Pro 80 Mbps (High-Motion HFR)";
+        if ("standard".equalsIgnoreCase(tier)) return "Standard (Stock Leica Bitrate)";
+        return "High 55/80 Mbps (Balanced Pro \u00b7 Recommended)";
+    }
+
+    private static String deviceSummary(Context ctx) {
+        String p = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_DEVICE_PROFILE, "auto");
+        if ("sweet".equalsIgnoreCase(p)) return "sweet (108 MP HM2 \u00b7 Global / Pro Max)";
+        if ("sweetin".equalsIgnoreCase(p)) return "sweetin (64/108 MP \u00b7 India)";
+        return "Auto detect (sweet / sweetin \u00b7 sm6150)";
+    }
+
+    private static String transportSummary(Context ctx) {
+        String t = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_STREAM_TRANSPORT, "lan");
+        if ("online".equalsIgnoreCase(t)) return "Online Relay Server (RTMP / HTTP)";
+        if ("dual".equalsIgnoreCase(t)) return "Dual (Local LAN + Online Relay)";
+        return "Local LAN Only (" + StarlightLiveService.getUrl(ctx) + ")";
+    }
+
+    private static String lanSummary(Context ctx) {
+        SharedPreferences p = StarlightGlass.prefs(ctx);
+        boolean auth = p.getBoolean(StarlightGlass.KEY_AUTH, false);
+        String user = p.getString(StarlightGlass.KEY_USER, "starlight");
+        return StarlightLiveService.getUrl(ctx) + " \u00b7 " + (auth ? "Login: " + user : "Open LAN");
+    }
+
+    private static String onlineSummary(Context ctx) {
+        String url = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_ONLINE_URL, "");
+        return (url == null || url.trim().isEmpty()) ? "Not configured (tap to set URL)" : url.trim();
+    }
+
+    private static String qualitySummary(Context ctx) {
+        String q = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_STREAM_QUALITY, "720p15");
+        if ("1080p24".equals(q)) return "1080p \u00b7 24 FPS (High Clarity)";
+        if ("720p24".equals(q)) return "720p \u00b7 24 FPS (Smooth LAN)";
+        if ("540p15".equals(q)) return "540p \u00b7 15 FPS (Low Bandwidth)";
+        return "720p \u00b7 15 FPS (Balanced)";
+    }
+
+    // ======================== Native Dark Dialog & Preference Plumbing ========================
 
     private static Context[] resolveContexts(Object preferenceFragment, Object screen) {
         Context prefCtx = null;
@@ -405,7 +1183,7 @@ final class StarlightSettings {
             ScrollView scroll = new ScrollView(ctx);
             scroll.addView(content);
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f);
             clp.topMargin = StarlightGlass.dp(ctx, 14);
             root.addView(scroll, clp);
         }
@@ -619,11 +1397,7 @@ final class StarlightSettings {
                             boolean checked = Boolean.TRUE.equals(args[1]);
                             StarlightGlass.prefs(ctx).edit().putBoolean(key, checked).apply();
                             StarlightSounds.playUiClick(ctx);
-                            if (StarlightGlass.KEY_AR_ENABLED.equals(key)) {
-                                StarlightArOverlay.setEnabled(ctx, checked);
-                            }
                             StarlightGlass.refreshToolbarVisuals();
-                            StarlightStatsHud.refresh(ctx);
                             return true;
                         }
                         return true;
@@ -648,430 +1422,5 @@ final class StarlightSettings {
             StarlightLogger.w("SETTINGS", "addActionPref " + key + ": " + t.getMessage());
             return null;
         }
-    }
-
-    private static String soundPackSummary(Context ctx) {
-        return StarlightSounds.packLabel(StarlightSounds.activePack(ctx));
-    }
-
-    private static String filterEngineSummary(Context ctx) {
-        if (StarlightFilterEngine.isCrashLatched(ctx)) {
-            return "Active (auto-engaged after Android 17 libMiFilterSDK fault)";
-        }
-        return "Bypass native libMiFilterSDK & apply Starlight 3D-LUT Engine directly";
-    }
-
-    private static String scaleSummary(Context ctx) {
-        int scale = Math.max(2, Math.min(4, StarlightGlass.prefs(ctx).getInt(StarlightGlass.KEY_SCALE, 2)));
-        return scale + "x Deterministic Super-Resolution";
-    }
-
-    private static String sharpenSummary(Context ctx) {
-        float s = StarlightGlass.prefs(ctx).getFloat(StarlightGlass.KEY_SHARPEN, 0.45f);
-        return String.format(Locale.US, "%.2f (luma-only natural edge detail)", s);
-    }
-
-    private static String maxFpsSummary(Context ctx) {
-        int fps = StarlightGlass.getTarget1080pMaxFps(ctx);
-        if (fps >= 156) return "156+ FPS (HAL Push \u00b7 true 60/120fps High-Speed HFR)";
-        if (fps >= 120) return "120 FPS (Auto High-Speed Session \u00b7 Main Lens)";
-        return "60 FPS (Stable 1080p60 Regular Session)";
-    }
-
-    private static String bitrateTierSummary(Context ctx) {
-        String tier = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_VIDEO_BITRATE_TIER, "high_55m");
-        if ("cinema_100m".equalsIgnoreCase(tier)) return "Cinema 100 Mbps (Maximum Detail)";
-        if ("pro_80m".equalsIgnoreCase(tier)) return "Pro 80 Mbps (High-Motion HFR)";
-        if ("standard".equalsIgnoreCase(tier)) return "Standard (Stock Leica Bitrate)";
-        return "High 55/80 Mbps (Balanced Pro \u00b7 Recommended)";
-    }
-
-    private static String deviceSummary(Context ctx) {
-        String p = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_DEVICE_PROFILE, "auto");
-        if ("sweet".equalsIgnoreCase(p)) return "sweet (108 MP HM2 \u00b7 Global / Pro Max)";
-        if ("sweetin".equalsIgnoreCase(p)) return "sweetin (64/108 MP \u00b7 India)";
-        return "Auto detect (sweet / sweetin \u00b7 sm6150)";
-    }
-
-    private static String transportSummary(Context ctx) {
-        String t = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_STREAM_TRANSPORT, "lan");
-        if ("online".equalsIgnoreCase(t)) return "Online Server Push (RTMP / HTTP)";
-        if ("dual".equalsIgnoreCase(t)) return "Dual (Local LAN + Online Relay)";
-        return "Local LAN Only (" + StarlightLiveService.getUrl(ctx) + ")";
-    }
-
-    private static String lanSummary(Context ctx) {
-        SharedPreferences p = StarlightGlass.prefs(ctx);
-        boolean auth = p.getBoolean(StarlightGlass.KEY_AUTH, false);
-        String user = p.getString(StarlightGlass.KEY_USER, "starlight");
-        return StarlightLiveService.getUrl(ctx) + " \u00b7 " + (auth ? "Login: " + user : "Open LAN");
-    }
-
-    private static String onlineSummary(Context ctx) {
-        String url = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_ONLINE_URL, "");
-        return (url == null || url.trim().isEmpty()) ? "Not configured (tap to set RTMP/HTTP URL)" : url.trim();
-    }
-
-    private static String qualitySummary(Context ctx) {
-        String q = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_STREAM_QUALITY, "720p15");
-        if ("1080p24".equals(q)) return "1080p \u00b7 24 FPS (High Clarity)";
-        if ("720p24".equals(q)) return "720p \u00b7 24 FPS (Smooth LAN)";
-        if ("540p15".equals(q)) return "540p \u00b7 15 FPS (Low Bandwidth)";
-        return "720p \u00b7 15 FPS";
-    }
-
-    private static void showSoundPackDialog(final Context ctx, final Object pref) {
-        final String[] labels = {
-                "Stock Leica HyperOS 6.4 (Default)",
-                "Leica M11 (Damped Brass Whisper)",
-                "Leica M6 Cloth Curtain (Classic 35mm)",
-                "Vintage Film SLR (Mirror Slap + Wind)",
-                "Retro Arcade (8-Bit Coin Chiptune)",
-                "Sci-Fi HUD (Photonic FM Sweep)",
-                "Genshin Live (Celesta Harp Arpeggio)",
-                "Pro Mechanical (Full-Frame DSLR)",
-                "Sakura Chime (Pentatonic Wind Bell)",
-                "Cyber Mecha (Servo Actuator Lock)",
-                "Crystal (Diamond Glass Harp)"
-        };
-        final String[] keys = {
-                StarlightSounds.PACK_STOCK,
-                StarlightSounds.PACK_LEICA_M11,
-                StarlightSounds.PACK_LEICA_M6_FILM,
-                StarlightSounds.PACK_VINTAGE_SLR,
-                StarlightSounds.PACK_RETRO_ARCADE,
-                StarlightSounds.PACK_SCIFI_HUD,
-                StarlightSounds.PACK_GENSHIN,
-                StarlightSounds.PACK_MECHANICAL,
-                StarlightSounds.PACK_SAKURA,
-                StarlightSounds.PACK_MECHA,
-                StarlightSounds.PACK_CRYSTAL
-        };
-        String cur = StarlightSounds.activePack(ctx);
-        int checked = 0;
-        for (int i = 0; i < keys.length; i++) {
-            if (keys[i].equalsIgnoreCase(cur)) {
-                checked = i;
-                break;
-            }
-        }
-        showDarkChoiceDialog(ctx, "Shutter & UI Sound Pack",
-                "Tap any pack to apply & audition UI Tap + Shutter Click",
-                labels, checked, idx -> {
-                    StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_SOUND_PACK, keys[idx]).apply();
-                    StarlightSounds.previewPack(ctx, keys[idx]);
-                    updatePrefSummary(pref, soundPackSummary(ctx));
-                    StarlightGlass.toast(ctx, "Sound Pack: " + labels[idx]);
-                });
-    }
-
-    private static void showArPropDialog(final Context ctx, final Object pref) {
-        int cur = StarlightArOverlay.getActiveProp(ctx);
-        showDarkChoiceDialog(ctx, "AR Face Prop",
-                "Rendered cleanly over viewfinder when AR is active; drag to position",
-                StarlightArOverlay.PROP_LABELS, cur, idx -> {
-                    StarlightArOverlay.setActiveProp(ctx, idx);
-                    updatePrefSummary(pref, arPropSummary(ctx));
-                    StarlightGlass.toast(ctx, "AR Prop: " + StarlightArOverlay.PROP_LABELS[idx]);
-                });
-    }
-
-    private static void showArStickerDialog(final Context ctx, final Object pref) {
-        final String[] labels = {
-                "\u2728  Sparkles", "\ud83d\udd25  Fire", "\u2764\ufe0f  Heart", "\u2b50  Star",
-                "\ud83d\udcf8  Camera", "\ud83d\ude0e  Cool", "\ud83d\udc51  Crown", "\ud83c\udf38  Sakura",
-                "\u26a1  Lightning", "\ud83c\udfac  Cinema"
-        };
-        showDarkChoiceDialog(ctx, "Add AR Emoji Sticker",
-                "Sticker appears on viewfinder when AR is active; drag anywhere before shooting",
-                labels, -1, idx -> {
-                    StarlightArOverlay.addSticker(ctx, StarlightArOverlay.EMOJI_PALETTE[idx]);
-                    updatePrefSummary(pref, arStickerSummary());
-                    StarlightGlass.toast(ctx, "Added sticker " + StarlightArOverlay.EMOJI_PALETTE[idx]);
-                });
-    }
-
-    private static void showScalePickerDialog(final Context ctx, final Object pref) {
-        final String[] items = {
-                "2x (Fast & Clean \u00b7 Recommended)",
-                "3x (High Detail \u00b7 Balanced)",
-                "4x (Ultra Resolution \u00b7 Heavy)"
-        };
-        int cur = Math.max(2, Math.min(4, StarlightGlass.prefs(ctx).getInt(StarlightGlass.KEY_SCALE, 2)));
-        showDarkChoiceDialog(ctx, "StarUpscale Factor",
-                "Select deterministic GPU/Lanczos3 scale multiplier",
-                items, cur - 2, idx -> {
-                    int val = idx + 2;
-                    StarlightGlass.prefs(ctx).edit().putInt(StarlightGlass.KEY_SCALE, val).apply();
-                    updatePrefSummary(pref, scaleSummary(ctx));
-                    StarlightSounds.playUiClick(ctx);
-                });
-    }
-
-    private static void showSharpenDialog(final Context ctx, final Object pref) {
-        StarlightTheme.Palette pal = StarlightTheme.palette(ctx);
-        LinearLayout box = new LinearLayout(ctx);
-        box.setOrientation(LinearLayout.VERTICAL);
-
-        final TextView valueLabel = new TextView(ctx);
-        float cur = StarlightGlass.prefs(ctx).getFloat(StarlightGlass.KEY_SHARPEN, 0.45f);
-        valueLabel.setText(String.format(Locale.US, "Strength: %.2f (0.45 recommended)", cur));
-        valueLabel.setTextColor(pal.textPrimary);
-        valueLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.0f);
-        StarlightTheme.applyFont(valueLabel, ctx, true, false);
-        box.addView(valueLabel);
-
-        final SeekBar bar = new SeekBar(ctx);
-        bar.setMax(90);
-        bar.setProgress(Math.max(0, Math.min(90, Math.round((cur - 0.10f) * 100f))));
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
-                valueLabel.setText(String.format(Locale.US, "Strength: %.2f", 0.10f + p / 100f));
-            }
-            @Override public void onStartTrackingTouch(SeekBar sb) {}
-            @Override public void onStopTrackingTouch(SeekBar sb) {}
-        });
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        slp.topMargin = StarlightGlass.dp(ctx, 12);
-        box.addView(bar, slp);
-
-        showDarkCardDialog(ctx, "Edge Sharpen Strength",
-                "Luminance-only edge clarity without color noise amplification",
-                box, "Save", () -> {
-                    float v = 0.10f + bar.getProgress() / 100f;
-                    StarlightGlass.prefs(ctx).edit().putFloat(StarlightGlass.KEY_SHARPEN, v).apply();
-                    updatePrefSummary(pref, sharpenSummary(ctx));
-                }, "Cancel");
-    }
-
-    private static void showMaxFpsDialog(final Context ctx, final Object pref) {
-        final String[] labels = {
-                "60 FPS (Stable 1080p60 Regular Session)",
-                "120 FPS (Auto High-Speed Session \u00b7 Recommended)",
-                "156+ FPS (Extreme HAL Push \u00b7 120fps+ unlock)"
-        };
-        final int[] values = {60, 120, 156};
-        int cur = StarlightGlass.getTarget1080pMaxFps(ctx);
-        int checked = cur >= 156 ? 2 : (cur >= 120 ? 1 : 0);
-        showDarkChoiceDialog(ctx, "1080p High-FPS Target",
-                "Controls true 1080p 60/120fps High-Speed Video on main rear lens",
-                labels, checked, idx -> {
-                    StarlightGlass.prefs(ctx).edit().putInt(StarlightGlass.KEY_MAX_1080P_FPS, values[idx]).apply();
-                    StarlightStatsHud.refresh(ctx);
-                    updatePrefSummary(pref, maxFpsSummary(ctx));
-                    StarlightSounds.playUiClick(ctx);
-                });
-    }
-
-    private static void showBitrateTierDialog(final Context ctx, final Object pref) {
-        final String[] labels = {
-                "Standard (Stock Leica Bitrate)",
-                "High 55/80 Mbps (Balanced Pro \u00b7 Recommended)",
-                "Pro 80 Mbps (High-Motion HFR)",
-                "Cinema 100 Mbps (Maximum Detail)"
-        };
-        final String[] vals = {"standard", "high_55m", "pro_80m", "cinema_100m"};
-        String cur = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_VIDEO_BITRATE_TIER, "high_55m");
-        int checked = 1;
-        for (int i = 0; i < vals.length; i++) {
-            if (vals[i].equalsIgnoreCase(cur)) {
-                checked = i;
-                break;
-            }
-        }
-        showDarkChoiceDialog(ctx, "Video Bitrate Boost Tier",
-                "Applies to MediaRecorder encoding bitrate in Video & Pro Video",
-                labels, checked, idx -> {
-                    StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_VIDEO_BITRATE_TIER, vals[idx]).apply();
-                    updatePrefSummary(pref, bitrateTierSummary(ctx));
-                    StarlightSounds.playUiClick(ctx);
-                });
-    }
-
-    private static void showDeviceDialog(final Context ctx, final Object pref) {
-        final String[] labels = {
-                "Auto detect (sweet / sweetin \u00b7 sm6150)",
-                "sweet (108 MP HM2 \u00b7 Global / Pro Max)",
-                "sweetin (64/108 MP \u00b7 India)"
-        };
-        final String[] vals = {"auto", "sweet", "sweetin"};
-        String cur = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_DEVICE_PROFILE, "auto");
-        int checked = "sweet".equalsIgnoreCase(cur) ? 1 : ("sweetin".equalsIgnoreCase(cur) ? 2 : 0);
-        showDarkChoiceDialog(ctx, "Hardware Sensor Profile",
-                "Snapdragon 732G (SM7150) multi-lens tuning",
-                labels, checked, idx -> {
-                    StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_DEVICE_PROFILE, vals[idx]).apply();
-                    updatePrefSummary(pref, deviceSummary(ctx));
-                    StarlightSounds.playUiClick(ctx);
-                });
-    }
-
-    private static void showTransportDialog(final Context ctx, final Object pref) {
-        final String[] labels = {
-                "Local LAN Only (Camera-Only MJPEG + Control API)",
-                "Online Server Push (RTMP / HTTP Relay)",
-                "Dual (Local LAN + Online Relay)"
-        };
-        final String[] vals = {"lan", "online", "dual"};
-        String cur = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_STREAM_TRANSPORT, "lan");
-        int checked = "online".equalsIgnoreCase(cur) ? 1 : ("dual".equalsIgnoreCase(cur) ? 2 : 0);
-        showDarkChoiceDialog(ctx, "Live Stream Transport",
-                "Select how Camera-Only Live Stream broadcasts",
-                labels, checked, idx -> {
-                    StarlightGlass.prefs(ctx).edit().putString(StarlightGlass.KEY_STREAM_TRANSPORT, vals[idx]).apply();
-                    updatePrefSummary(pref, transportSummary(ctx));
-                    refreshLiveStatusPref();
-                    StarlightSounds.playUiClick(ctx);
-                });
-    }
-
-    private static void showLanConfigDialog(final Context ctx, final Object pref) {
-        SharedPreferences sp = StarlightGlass.prefs(ctx);
-        LinearLayout box = new LinearLayout(ctx);
-        box.setOrientation(LinearLayout.VERTICAL);
-
-        box.addView(makeFieldLabel(ctx, "LAN Server Port"));
-        final EditText portEt = makeDarkInput(ctx, "8080",
-                String.valueOf(sp.getInt(StarlightGlass.KEY_PORT, 8080)), InputType.TYPE_CLASS_NUMBER);
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        flp.topMargin = StarlightGlass.dp(ctx, 4);
-        flp.bottomMargin = StarlightGlass.dp(ctx, 10);
-        box.addView(portEt, flp);
-
-        box.addView(makeFieldLabel(ctx, "Username (for Basic Auth)"));
-        final EditText userEt = makeDarkInput(ctx, "starlight",
-                sp.getString(StarlightGlass.KEY_USER, "starlight"), InputType.TYPE_CLASS_TEXT);
-        box.addView(userEt, flp);
-
-        box.addView(makeFieldLabel(ctx, "Password (leave blank for open LAN)"));
-        final EditText passEt = makeDarkInput(ctx, "Optional password",
-                sp.getString(StarlightGlass.KEY_PASS, ""),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        box.addView(passEt, flp);
-
-        showDarkCardDialog(ctx, "Local LAN Server & Security",
-                "URL: " + StarlightLiveService.getUrl(ctx),
-                box, "Save", () -> {
-                    int port = 8080;
-                    try {
-                        port = Integer.parseInt(portEt.getText().toString().trim());
-                    } catch (Throwable ignored) {
-                    }
-                    port = Math.max(1024, Math.min(65535, port));
-                    String user = userEt.getText().toString().trim();
-                    if (user.isEmpty()) user = "starlight";
-                    String pass = passEt.getText().toString();
-                    sp.edit()
-                            .putInt(StarlightGlass.KEY_PORT, port)
-                            .putString(StarlightGlass.KEY_USER, user)
-                            .putString(StarlightGlass.KEY_PASS, pass)
-                            .apply();
-                    updatePrefSummary(pref, lanSummary(ctx));
-                    refreshLiveStatusPref();
-                }, "Cancel");
-    }
-
-    private static void showOnlineConfigDialog(final Context ctx, final Object pref) {
-        SharedPreferences sp = StarlightGlass.prefs(ctx);
-        LinearLayout box = new LinearLayout(ctx);
-        box.setOrientation(LinearLayout.VERTICAL);
-
-        box.addView(makeFieldLabel(ctx, "RTMP / HTTP Endpoint URL"));
-        final EditText urlEt = makeDarkInput(ctx, "rtmp://... or https://...",
-                sp.getString(StarlightGlass.KEY_ONLINE_URL, ""), InputType.TYPE_TEXT_VARIATION_URI);
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        flp.topMargin = StarlightGlass.dp(ctx, 4);
-        flp.bottomMargin = StarlightGlass.dp(ctx, 10);
-        box.addView(urlEt, flp);
-
-        box.addView(makeFieldLabel(ctx, "Stream Key (Optional)"));
-        final EditText keyEt = makeDarkInput(ctx, "Stream key",
-                sp.getString(StarlightGlass.KEY_ONLINE_KEY, ""), InputType.TYPE_CLASS_TEXT);
-        box.addView(keyEt, flp);
-
-        showDarkCardDialog(ctx, "Online RTMP / HTTP Push",
-                "Push Camera-Only feed to a remote RTMP or HTTP relay",
-                box, "Save", () -> {
-                    sp.edit()
-                            .putString(StarlightGlass.KEY_ONLINE_URL, urlEt.getText().toString().trim())
-                            .putString(StarlightGlass.KEY_ONLINE_KEY, keyEt.getText().toString().trim())
-                            .apply();
-                    updatePrefSummary(pref, onlineSummary(ctx));
-                }, "Cancel");
-    }
-
-    private static void showQualityDialog(final Context ctx, final Object pref) {
-        final String[] labels = {
-                "540p \u00b7 15 FPS (Low Bandwidth)",
-                "720p \u00b7 15 FPS (Balanced \u00b7 Recommended)",
-                "720p \u00b7 24 FPS (Smooth LAN)",
-                "1080p \u00b7 24 FPS (High Clarity)"
-        };
-        final String[] vals = {"540p15", "720p15", "720p24", "1080p24"};
-        String cur = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_STREAM_QUALITY, "720p15");
-        int checked = 1;
-        for (int i = 0; i < vals.length; i++) {
-            if (vals[i].equals(cur)) {
-                checked = i;
-                break;
-            }
-        }
-        showDarkChoiceDialog(ctx, "Stream Quality & FPS",
-                "Camera-Only MJPEG encoder resolution and frame rate",
-                labels, checked, idx -> {
-                    int fps = vals[idx].endsWith("24") ? 24 : 15;
-                    StarlightGlass.prefs(ctx).edit()
-                            .putString(StarlightGlass.KEY_STREAM_QUALITY, vals[idx])
-                            .putInt(StarlightGlass.KEY_STREAM_FPS, fps)
-                            .apply();
-                    updatePrefSummary(pref, qualitySummary(ctx));
-                    StarlightSounds.playUiClick(ctx);
-                });
-    }
-
-    private static void showDiagnosticsDialog(Context ctx) {
-        File logFile = StarlightLogger.getLogFile();
-        String path = logFile != null ? logFile.getAbsolutePath() : "Not initialized";
-        String body = "Edition: Xiaomi Leica Camera v6.4 HyperOS (Pure Stock UI)\n"
-                + "Target: sweet / sweetin \u00b7 ColorOS 17 / Android 17\n"
-                + "Stats HUD: " + (StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_STATS_HUD, false) ? "ON" : "OFF (hidden)") + "\n"
-                + "AR Overlay: " + StarlightArOverlay.activeSummary(ctx) + "\n"
-                + "Audio Pack: " + StarlightSounds.packLabel(StarlightSounds.activePack(ctx)) + "\n"
-                + "GPU 3D-LUT Fallback: " + (StarlightFilterEngine.isGpuFallbackActive(ctx) ? "ACTIVE" : "Armed (Native ARGB_8888 Sanitizer)") + "\n"
-                + "1080p Max FPS: " + StarlightGlass.getTarget1080pMaxFps(ctx) + "fps\n"
-                + "Camera-Only Live: " + (StarlightLiveService.isRunning() ? StarlightLiveService.getUrl(ctx) : "Standby") + "\n"
-                + "Log Path:\n" + path;
-        TextView tv = new TextView(ctx);
-        tv.setText(body);
-        tv.setTextColor(StarlightTheme.palette(ctx).textPrimary);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f);
-        StarlightTheme.applyFont(tv, ctx, false, false);
-        showDarkCardDialog(ctx, "Starlight Leica 6.4 Diagnostics",
-                "All Android 17 stability guards & settings status",
-                tv, "Copy Log Path", () -> {
-                    StarlightGlass.copyToClipboard(ctx, path);
-                    StarlightGlass.toast(ctx, "Log path copied");
-                }, "Close");
-    }
-
-    private static void showCreditsDialog(Context ctx) {
-        String body = "Xiaomi Leica Camera v6.4 HyperOS \u00b7 Pure Stock UI Port\n"
-                + "Target: Redmi Note 10 Pro / Pro Max (sweet / sweetin)\n"
-                + "OS: ColorOS 17 / Android 17\n\n"
-                + "100% authentic Leica v6.4 UI & stock launcher icon preserved.\n"
-                + "All Starlight enhancements integrated cleanly into Core Camera Settings.\n\n"
-                + "Credits: Starlight.";
-        TextView tv = new TextView(ctx);
-        tv.setText(body);
-        tv.setTextColor(StarlightTheme.palette(ctx).textPrimary);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.0f);
-        StarlightTheme.applyFont(tv, ctx, false, false);
-        showDarkCardDialog(ctx, "Credits: Starlight",
-                "Leica Camera v6.4 HyperOS Port",
-                tv, "OK", null, null);
     }
 }

@@ -12,24 +12,50 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Starlight 11-Pack Acoustic DSP Sound Engine for Xiaomi Leica Camera v6.4 (ColorOS 17).
- * Each pack synthesizes distinct PCM waveforms for Shutter, Focus, Video Start/Stop, Timer & UI Tap.
+ * Starlight Pro Acoustic Shutter & Camera UI Sound Engine for Xiaomi Leica Camera v6.4 (ColorOS 17).
+ *
+ * Curated studio-grade camera mechanical, rangefinder, leaf-shutter, and optical tactile UI packs
+ * (defaults to Stock Leica HyperOS 6.4). Each pack synthesizes physically modeled multi-stage
+ * curtain/leaf acoustics, focus lock chirps, recording tally tones, timer ticks, and UI clicks.
+ *
  * Credits: Starlight.
  */
 public final class StarlightSounds {
     private static final int SAMPLE_RATE = 44100;
 
+    public static final String PACK_STOCK = "stock";
     public static final String PACK_LEICA_M11 = "leica_m11";
     public static final String PACK_LEICA_M6_FILM = "leica_m6";
+    public static final String PACK_LEICA_Q3_LEAF = "leica_q3";
+    public static final String PACK_HASSELBLAD_X2D = "hasselblad_x2d";
+    public static final String PACK_PRO_DSLR = "mechanical";
     public static final String PACK_VINTAGE_SLR = "vintage_slr";
-    public static final String PACK_RETRO_ARCADE = "retro_arcade";
-    public static final String PACK_SCIFI_HUD = "scifi_hud";
-    public static final String PACK_GENSHIN = "genshin";
-    public static final String PACK_MECHANICAL = "mechanical";
-    public static final String PACK_SAKURA = "sakura";
-    public static final String PACK_MECHA = "mecha";
-    public static final String PACK_CRYSTAL = "crystal";
-    public static final String PACK_STOCK = "stock";
+    public static final String PACK_STUDIO_OPTIC = "studio_optic";
+    public static final String PACK_CINEMA_SLATE = "cinema_slate";
+
+    public static final String[] PACK_KEYS = {
+            PACK_STOCK,
+            PACK_LEICA_M11,
+            PACK_LEICA_M6_FILM,
+            PACK_LEICA_Q3_LEAF,
+            PACK_HASSELBLAD_X2D,
+            PACK_PRO_DSLR,
+            PACK_VINTAGE_SLR,
+            PACK_STUDIO_OPTIC,
+            PACK_CINEMA_SLATE
+    };
+
+    public static final String[] PACK_LABELS = {
+            "Stock Leica HyperOS 6.4 (Default)",
+            "Leica M11 Rangefinder (Damped Brass Whisper)",
+            "Leica M6 Classic 35mm (Cloth Focal-Plane Curtain)",
+            "Leica Q3 (Whisper-Quiet Central Leaf Shutter)",
+            "Hasselblad X2D (Medium-Format Leaf Click)",
+            "Pro Full-Frame DSLR (Crisp Titanium Mirror Snap)",
+            "Vintage Film SLR (Mirror Slap + Film Wind)",
+            "Studio Optical Reference (Clean Tactile Click)",
+            "Cinema Tally & Dial (Pro Broadcast Audio)"
+    };
 
     public static final int CUE_SHUTTER = 0;
     public static final int CUE_FOCUS = 1;
@@ -53,67 +79,46 @@ public final class StarlightSounds {
 
     public static String activePack(Context context) {
         Context ctx = context != null ? context : sContext;
-        if (ctx == null) {
-            return PACK_STOCK;
-        }
+        if (ctx == null) return PACK_STOCK;
         String pack = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_SOUND_PACK, PACK_STOCK);
-        if (pack == null || pack.trim().isEmpty()) {
-            return PACK_STOCK;
-        }
+        if (pack == null || pack.trim().isEmpty()) return PACK_STOCK;
         return pack.toLowerCase(Locale.US);
     }
 
     public static String packLabel(String pack) {
-        if (PACK_LEICA_M11.equalsIgnoreCase(pack)) return "Leica M11 (Damped Brass Whisper)";
-        if (PACK_LEICA_M6_FILM.equalsIgnoreCase(pack)) return "Leica M6 Cloth Curtain (Classic 35mm)";
-        if (PACK_VINTAGE_SLR.equalsIgnoreCase(pack)) return "Vintage Film SLR (Mirror Slap + Wind)";
-        if (PACK_RETRO_ARCADE.equalsIgnoreCase(pack)) return "Retro Arcade (8-Bit Coin Chiptune)";
-        if (PACK_SCIFI_HUD.equalsIgnoreCase(pack)) return "Sci-Fi HUD (Photonic FM Sweep)";
-        if (PACK_GENSHIN.equalsIgnoreCase(pack)) return "Genshin Live (Celesta Harp Arpeggio)";
-        if (PACK_MECHANICAL.equalsIgnoreCase(pack)) return "Pro Mechanical (Full-Frame DSLR)";
-        if (PACK_SAKURA.equalsIgnoreCase(pack)) return "Sakura Chime (Pentatonic Wind Bell)";
-        if (PACK_MECHA.equalsIgnoreCase(pack)) return "Cyber Mecha (Servo Actuator Lock)";
-        if (PACK_CRYSTAL.equalsIgnoreCase(pack)) return "Crystal (Diamond Glass Harp)";
-        return "Stock Leica HyperOS 6.4";
+        if (pack != null) {
+            for (int i = 0; i < PACK_KEYS.length; i++) {
+                if (PACK_KEYS[i].equalsIgnoreCase(pack)) {
+                    return PACK_LABELS[i];
+                }
+            }
+        }
+        return PACK_LABELS[0];
     }
 
     public static boolean interceptMiuiSound(int miuiSoundId) {
         Context ctx = sContext;
-        if (ctx == null) {
-            return false;
-        }
+        if (ctx == null) return false;
         String pack = activePack(ctx);
-        if (PACK_STOCK.equals(pack)) {
-            return false;
-        }
+        if (PACK_STOCK.equals(pack)) return false;
         playCue(pack, mapMiuiSoundId(miuiSoundId));
         return true;
     }
 
     public static void playUiClick(Context context) {
         Context ctx = context != null ? context : sContext;
-        if (ctx == null) {
-            return;
-        }
-        if (!StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_UI_SOUNDS, false)) {
-            return;
-        }
+        if (ctx == null) return;
+        if (!StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_UI_SOUNDS, false)) return;
         String pack = activePack(ctx);
-        if (PACK_STOCK.equals(pack)) {
-            return;
-        }
-        playCue(pack, CUE_UI_CLICK);
+        // Even on Stock pack, when user explicitly enables UI button sounds, play crisp Leica brass tick
+        playCue(PACK_STOCK.equals(pack) ? PACK_LEICA_M11 : pack, CUE_UI_CLICK);
     }
 
     public static void playCompleteChime(Context context) {
         Context ctx = context != null ? context : sContext;
-        if (ctx == null) {
-            return;
-        }
+        if (ctx == null) return;
         String pack = activePack(ctx);
-        if (PACK_STOCK.equals(pack)) {
-            return;
-        }
+        if (PACK_STOCK.equals(pack)) return;
         playCue(pack, CUE_FOCUS);
     }
 
@@ -123,11 +128,11 @@ public final class StarlightSounds {
             return;
         }
         final String target = pack == null ? PACK_LEICA_M11 : pack.toLowerCase(Locale.US);
-        StarlightLogger.i("AUDIO", "Auditioning sound pack (UI + Shutter)=" + target);
+        StarlightLogger.i("AUDIO", "Auditioning pro sound pack (UI + Shutter)=" + target);
         AUDIO_EXEC.execute(() -> {
             playPcmBlocking(getOrSynthesize(target, CUE_UI_CLICK));
             try {
-                Thread.sleep(175L);
+                Thread.sleep(165L);
             } catch (InterruptedException ignored) {
             }
             playPcmBlocking(getOrSynthesize(target, CUE_SHUTTER));
@@ -159,9 +164,7 @@ public final class StarlightSounds {
     }
 
     private static void playPcmBlocking(short[] pcm) {
-        if (pcm == null || pcm.length == 0) {
-            return;
-        }
+        if (pcm == null || pcm.length == 0) return;
         AudioTrack track = null;
         try {
             int bytes = pcm.length * 2;
@@ -183,23 +186,17 @@ public final class StarlightSounds {
                     .build();
             track.write(pcm, 0, pcm.length);
             track.play();
-            long waitMs = (long) ((pcm.length * 1000L) / SAMPLE_RATE) + 25L;
+            long waitMs = ((pcm.length * 1000L) / SAMPLE_RATE) + 22L;
             try {
-                Thread.sleep(Math.min(waitMs, 580L));
+                Thread.sleep(Math.min(waitMs, 520L));
             } catch (InterruptedException ignored) {
             }
         } catch (Throwable t) {
             StarlightLogger.w("AUDIO", "playPcmBlocking: " + t.getMessage());
         } finally {
             if (track != null) {
-                try {
-                    track.stop();
-                } catch (Throwable ignored) {
-                }
-                try {
-                    track.release();
-                } catch (Throwable ignored) {
-                }
+                try { track.stop(); } catch (Throwable ignored) {}
+                try { track.release(); } catch (Throwable ignored) {}
             }
         }
     }
@@ -207,409 +204,283 @@ public final class StarlightSounds {
     private static synchronized short[] getOrSynthesize(String pack, int cue) {
         String key = pack + "_" + cue;
         short[] cached = PCM_CACHE.get(key);
-        if (cached != null) {
-            return cached;
-        }
+        if (cached != null) return cached;
+
         short[] generated;
         if (PACK_LEICA_M11.equals(pack)) {
             generated = synthLeicaM11(cue);
         } else if (PACK_LEICA_M6_FILM.equals(pack)) {
             generated = synthLeicaM6(cue);
+        } else if (PACK_LEICA_Q3_LEAF.equals(pack)) {
+            generated = synthLeicaQ3Leaf(cue);
+        } else if (PACK_HASSELBLAD_X2D.equals(pack)) {
+            generated = synthHasselbladX2D(cue);
+        } else if (PACK_PRO_DSLR.equals(pack)) {
+            generated = synthProDslr(cue);
         } else if (PACK_VINTAGE_SLR.equals(pack)) {
             generated = synthVintageSlr(cue);
-        } else if (PACK_RETRO_ARCADE.equals(pack)) {
-            generated = synthRetroArcade(cue);
-        } else if (PACK_SCIFI_HUD.equals(pack)) {
-            generated = synthSciFiHud(cue);
-        } else if (PACK_GENSHIN.equals(pack)) {
-            generated = synthGenshin(cue);
-        } else if (PACK_MECHANICAL.equals(pack)) {
-            generated = synthProMechanical(cue);
-        } else if (PACK_MECHA.equals(pack)) {
-            generated = synthMecha(cue);
-        } else if (PACK_CRYSTAL.equals(pack)) {
-            generated = synthCrystal(cue);
+        } else if (PACK_CINEMA_SLATE.equals(pack)) {
+            generated = synthCinemaSlate(cue);
         } else {
-            generated = synthSakura(cue);
+            generated = synthStudioOptic(cue);
         }
         PCM_CACHE.put(key, generated);
         return generated;
     }
 
+    // 1. Leica M11: iconic ultra-refined damped brass rangefinder shutter
     private static short[] synthLeicaM11(int cue) {
         switch (cue) {
             case CUE_SHUTTER: {
-                int len = (SAMPLE_RATE * 98) / 1000;
+                int len = (SAMPLE_RATE * 108) / 1000;
                 double[] buf = new double[len];
                 Random rng = new Random(11012022L);
-                addMechBurst(buf, rng, 0, 11, 240.0, 1950.0, 0.34, 0.14);
-                addMechBurst(buf, rng, 28, 13, 210.0, 1620.0, 0.30, 0.10);
-                addMechBurst(buf, rng, 46, 22, 390.0, 1180.0, 0.12, 0.05);
-                return toPcm16(buf);
+                // First curtain damped brass release + second curtain tight settle + micro body resonance
+                addMechBurst(buf, rng, 0, 12, 235.0, 2150.0, 0.44, 0.16);
+                addMechBurst(buf, rng, 26, 14, 195.0, 1680.0, 0.38, 0.12);
+                addMechBurst(buf, rng, 46, 26, 360.0, 1140.0, 0.16, 0.06);
+                return toPcm16(softLimitAndWarm(buf));
             }
             case CUE_VIDEO_START:
-                return mixNotes(110, new double[][]{
-                        {0.0, 45.0, 587.33, 0.24, 0.0},
-                        {42.0, 62.0, 880.00, 0.26, 0.0}
+                return mixNotes(115, new double[][]{
+                        {0.0, 44.0, 659.25, 0.24, 0.0},
+                        {40.0, 68.0, 987.77, 0.26, 0.0}
                 });
             case CUE_VIDEO_STOP:
-                return mixNotes(110, new double[][]{
-                        {0.0, 45.0, 880.00, 0.24, 0.0},
-                        {42.0, 62.0, 587.33, 0.24, 0.0}
+                return mixNotes(115, new double[][]{
+                        {0.0, 44.0, 987.77, 0.24, 0.0},
+                        {40.0, 68.0, 659.25, 0.24, 0.0}
                 });
             case CUE_FOCUS:
-                return mixNotes(68, new double[][]{
-                        {0.0, 12.0, 1950.0, 0.18, 1.0},
-                        {18.0, 44.0, 2637.02, 0.16, 0.0}
+                return mixNotes(70, new double[][]{
+                        {0.0, 12.0, 2100.0, 0.20, 1.0},
+                        {18.0, 44.0, 2793.83, 0.18, 0.0}
                 });
             case CUE_TIMER_TICK:
-                return synthWoodOrBrassTick(24, 1780.0, 0.22);
+                return synthBrassDetent(22, 1860.0, 0.24);
             default:
-                return synthWoodOrBrassTick(20, 1480.0, 0.20);
+                return synthBrassDetent(18, 1520.0, 0.22);
         }
     }
 
+    // 2. Leica M6: classic horizontal rubberized cloth curtain with rich mechanical cadence
     private static short[] synthLeicaM6(int cue) {
         switch (cue) {
             case CUE_SHUTTER: {
-                int len = (SAMPLE_RATE * 140) / 1000;
+                int len = (SAMPLE_RATE * 155) / 1000;
                 double[] buf = new double[len];
                 Random rng = new Random(19840601L);
-                addMechBurst(buf, rng, 0, 18, 185.0, 1320.0, 0.56, 0.38);
-                addMechBurst(buf, rng, 20, 28, 310.0, 2240.0, 0.44, 0.46);
-                addMechBurst(buf, rng, 62, 24, 165.0, 1520.0, 0.48, 0.26);
-                return toPcm16(buf);
+                addMechBurst(buf, rng, 0, 18, 175.0, 1360.0, 0.58, 0.42);
+                addMechBurst(buf, rng, 19, 32, 295.0, 2320.0, 0.48, 0.50);
+                addMechBurst(buf, rng, 64, 24, 158.0, 1480.0, 0.50, 0.28);
+                addMechBurst(buf, rng, 96, 22, 260.0, 920.0, 0.18, 0.12);
+                return toPcm16(softLimitAndWarm(buf));
             }
             case CUE_VIDEO_START:
-                return synthChunkyDial(100, 540.0, 1850.0, 0.36);
+                return synthApertureDial(98, 520.0, 1880.0, 0.36);
             case CUE_VIDEO_STOP:
-                return synthChunkyDial(100, 420.0, 1450.0, 0.36);
+                return synthApertureDial(98, 410.0, 1420.0, 0.36);
             case CUE_FOCUS:
-                return synthWoodOrBrassTick(36, 2120.0, 0.28);
+                return synthBrassDetent(34, 2180.0, 0.28);
             case CUE_TIMER_TICK:
-                return synthWoodOrBrassTick(26, 1580.0, 0.26);
+                return synthBrassDetent(24, 1600.0, 0.26);
             default:
-                return synthWoodOrBrassTick(24, 1340.0, 0.26);
+                return synthBrassDetent(20, 1380.0, 0.26);
         }
     }
 
-    private static short[] synthVintageSlr(int cue) {
+    // 3. Leica Q3: ultra-discreet, lightning-fast central leaf shutter
+    private static short[] synthLeicaQ3Leaf(int cue) {
         switch (cue) {
             case CUE_SHUTTER: {
-                int len = (SAMPLE_RATE * 395) / 1000;
+                int len = (SAMPLE_RATE * 64) / 1000;
                 double[] buf = new double[len];
-                Random rng = new Random(19760412L);
-                addMechBurst(buf, rng, 0, 26, 118.0, 1420.0, 0.84, 0.56);
-                addMechBurst(buf, rng, 22, 34, 340.0, 2850.0, 0.68, 0.52);
-                addMechBurst(buf, rng, 78, 30, 165.0, 2100.0, 0.64, 0.44);
-                int[] gearTimes = {145, 178, 211, 244, 278};
-                double[] gearFreqs = {880.0, 960.0, 1040.0, 1120.0, 740.0};
-                for (int i = 0; i < gearTimes.length; i++) {
-                    addMechBurst(buf, rng, gearTimes[i], 22, gearFreqs[i], gearFreqs[i] * 3.1, 0.42, 0.48);
-                }
-                return toPcm16(buf);
+                Random rng = new Random(20230525L);
+                addMechBurst(buf, rng, 0, 8, 340.0, 3150.0, 0.32, 0.10);
+                addMechBurst(buf, rng, 11, 10, 290.0, 2640.0, 0.26, 0.08);
+                return toPcm16(softLimitAndWarm(buf));
             }
-            case CUE_VIDEO_START: {
-                int len = (SAMPLE_RATE * 170) / 1000;
-                double[] buf = new double[len];
-                Random rng = new Random(7701L);
-                addMechBurst(buf, rng, 0, 28, 190.0, 1300.0, 0.62, 0.45);
-                addMechBurst(buf, rng, 55, 36, 320.0, 2200.0, 0.54, 0.35);
-                return toPcm16(buf);
-            }
-            case CUE_VIDEO_STOP: {
-                int len = (SAMPLE_RATE * 170) / 1000;
-                double[] buf = new double[len];
-                Random rng = new Random(7702L);
-                addMechBurst(buf, rng, 0, 28, 320.0, 2200.0, 0.58, 0.40);
-                addMechBurst(buf, rng, 60, 42, 150.0, 1100.0, 0.64, 0.42);
-                return toPcm16(buf);
-            }
-            case CUE_FOCUS:
-                return synthChunkyDial(74, 620.0, 1650.0, 0.52);
-            case CUE_TIMER_TICK:
-                return synthChunkyDial(48, 520.0, 1450.0, 0.48);
-            default:
-                return synthChunkyDial(44, 420.0, 1850.0, 0.54);
-        }
-    }
-
-    private static short[] synthRetroArcade(int cue) {
-        switch (cue) {
-            case CUE_SHUTTER:
-                return mixNotes(260, new double[][]{
-                        {0.0, 62.0, 987.77, 0.48, 4.0},
-                        {58.0, 195.0, 1318.51, 0.52, 4.0}
-                });
             case CUE_VIDEO_START:
-                return mixNotes(280, new double[][]{
-                        {0.0, 56.0, 523.25, 0.44, 4.0},
-                        {54.0, 56.0, 659.25, 0.46, 4.0},
-                        {108.0, 56.0, 783.99, 0.48, 4.0},
-                        {162.0, 112.0, 1046.50, 0.52, 4.0}
+                return mixNotes(95, new double[][]{
+                        {0.0, 36.0, 783.99, 0.20, 0.0},
+                        {34.0, 56.0, 1174.66, 0.22, 0.0}
                 });
             case CUE_VIDEO_STOP:
-                return mixNotes(240, new double[][]{
-                        {0.0, 66.0, 783.99, 0.46, 4.0},
-                        {64.0, 66.0, 659.25, 0.44, 4.0},
-                        {128.0, 104.0, 523.25, 0.44, 4.0}
+                return mixNotes(95, new double[][]{
+                        {0.0, 36.0, 1174.66, 0.20, 0.0},
+                        {34.0, 56.0, 783.99, 0.20, 0.0}
                 });
             case CUE_FOCUS:
-                return mixNotes(135, new double[][]{
-                        {0.0, 48.0, 880.00, 0.40, 4.0},
-                        {46.0, 82.0, 1760.00, 0.42, 4.0}
-                });
+                return synthBrassDetent(22, 2960.0, 0.20);
             case CUE_TIMER_TICK:
-                return mixNotes(68, new double[][]{
-                        {0.0, 56.0, 1046.50, 0.40, 4.0}
-                });
+                return synthBrassDetent(16, 2240.0, 0.18);
             default:
-                return mixNotes(82, new double[][]{
-                        {0.0, 32.0, 1046.50, 0.36, 4.0},
-                        {30.0, 46.0, 1567.98, 0.34, 4.0}
-                });
+                return synthBrassDetent(14, 1980.0, 0.18);
         }
     }
 
-    private static short[] synthSciFiHud(int cue) {
+    // 4. Hasselblad X2D: deep medium-format precision metallic leaf click
+    private static short[] synthHasselbladX2D(int cue) {
         switch (cue) {
-            case CUE_SHUTTER:
-                return synthPhotonicFmShutter(255);
+            case CUE_SHUTTER: {
+                int len = (SAMPLE_RATE * 132) / 1000;
+                double[] buf = new double[len];
+                Random rng = new Random(20220907L);
+                addMechBurst(buf, rng, 0, 14, 210.0, 3550.0, 0.56, 0.22);
+                addMechBurst(buf, rng, 15, 18, 145.0, 2480.0, 0.46, 0.18);
+                addMechBurst(buf, rng, 44, 20, 180.0, 3920.0, 0.50, 0.20);
+                addMechBurst(buf, rng, 72, 28, 320.0, 1400.0, 0.18, 0.08);
+                return toPcm16(softLimitAndWarm(buf));
+            }
             case CUE_VIDEO_START:
-                return synthSweepAndChirp(240, 380.0, 2100.0, 1560.0, 0.56);
+                return synthApertureDial(105, 620.0, 2600.0, 0.40);
             case CUE_VIDEO_STOP:
-                return synthSweepAndChirp(230, 2100.0, 360.0, 620.0, 0.54);
+                return synthApertureDial(105, 480.0, 2000.0, 0.40);
             case CUE_FOCUS:
-                return synthSweepAndChirp(140, 920.0, 2460.0, 2940.0, 0.44);
-            case CUE_TIMER_TICK:
-                return mixNotes(78, new double[][]{
-                        {0.0, 64.0, 2093.0, 0.36, 5.0}
+                return mixNotes(88, new double[][]{
+                        {0.0, 14.0, 2637.02, 0.24, 1.0},
+                        {22.0, 54.0, 3520.00, 0.22, 0.0}
                 });
+            case CUE_TIMER_TICK:
+                return synthBrassDetent(22, 2480.0, 0.28);
             default:
-                return synthSweepAndChirp(85, 1100.0, 2850.0, 2400.0, 0.38);
+                return synthBrassDetent(18, 2840.0, 0.26);
         }
     }
 
-    private static short[] synthGenshin(int cue) {
-        switch (cue) {
-            case CUE_SHUTTER:
-                return mixNotes(360, new double[][]{
-                        {0.0, 18.0, 920.0, 0.28, 1.0},
-                        {4.0, 200.0, 659.25, 0.42, 3.0},
-                        {36.0, 210.0, 830.61, 0.44, 3.0},
-                        {68.0, 220.0, 987.77, 0.46, 3.0},
-                        {100.0, 240.0, 1318.51, 0.48, 3.0},
-                        {132.0, 220.0, 1479.98, 0.34, 0.0},
-                        {132.0, 180.0, 2959.96, 0.14, 0.0}
-                });
-            case CUE_VIDEO_START:
-                return mixNotes(310, new double[][]{
-                        {0.0, 120.0, 880.00, 0.42, 3.0},
-                        {55.0, 140.0, 1108.73, 0.46, 3.0},
-                        {110.0, 160.0, 1318.51, 0.48, 3.0},
-                        {165.0, 140.0, 1760.00, 0.40, 0.0}
-                });
-            case CUE_VIDEO_STOP:
-                return mixNotes(270, new double[][]{
-                        {0.0, 125.0, 1318.51, 0.42, 3.0},
-                        {66.0, 135.0, 987.77, 0.40, 3.0},
-                        {132.0, 135.0, 880.00, 0.38, 0.0}
-                });
-            case CUE_FOCUS:
-                return mixNotes(195, new double[][]{
-                        {0.0, 105.0, 987.77, 0.40, 3.0},
-                        {46.0, 140.0, 1479.98, 0.44, 3.0},
-                        {46.0, 105.0, 2959.96, 0.16, 0.0}
-                });
-            case CUE_TIMER_TICK:
-                return mixNotes(110, new double[][]{
-                        {0.0, 96.0, 1318.51, 0.40, 3.0}
-                });
-            default:
-                return mixNotes(120, new double[][]{
-                        {0.0, 80.0, 1174.66, 0.38, 3.0},
-                        {22.0, 92.0, 1760.00, 0.32, 3.0}
-                });
-        }
-    }
-
-    private static short[] synthProMechanical(int cue) {
+    // 5. Pro Full-Frame DSLR: crisp titanium mirror slap + high-speed blade return
+    private static short[] synthProDslr(int cue) {
         switch (cue) {
             case CUE_SHUTTER: {
                 int len = (SAMPLE_RATE * 185) / 1000;
                 double[] buf = new double[len];
                 Random rng = new Random(19540903L);
-                addMechBurst(buf, rng, 0, 15, 290.0, 3900.0, 0.72, 0.38);
-                addMechBurst(buf, rng, 16, 22, 180.0, 4600.0, 0.80, 0.42);
-                addMechBurst(buf, rng, 56, 26, 230.0, 3400.0, 0.70, 0.34);
+                addMechBurst(buf, rng, 0, 15, 290.0, 3900.0, 0.72, 0.36);
+                addMechBurst(buf, rng, 16, 22, 180.0, 4600.0, 0.80, 0.40);
+                addMechBurst(buf, rng, 56, 26, 230.0, 3400.0, 0.70, 0.32);
                 addMechBurst(buf, rng, 88, 36, 440.0, 1750.0, 0.24, 0.14);
-                return toPcm16(buf);
+                return toPcm16(softLimitAndWarm(buf));
             }
             case CUE_VIDEO_START:
-                return synthChunkyDial(115, 920.0, 3400.0, 0.48);
+                return synthApertureDial(115, 920.0, 3400.0, 0.46);
             case CUE_VIDEO_STOP:
-                return synthChunkyDial(115, 680.0, 2600.0, 0.48);
+                return synthApertureDial(115, 680.0, 2600.0, 0.46);
             case CUE_FOCUS:
-                return mixNotes(110, new double[][]{
-                        {0.0, 16.0, 2800.0, 0.36, 1.0},
-                        {36.0, 18.0, 3520.0, 0.40, 1.0}
+                return mixNotes(105, new double[][]{
+                        {0.0, 16.0, 2800.0, 0.34, 1.0},
+                        {34.0, 18.0, 3520.0, 0.38, 1.0}
                 });
             case CUE_TIMER_TICK:
-                return synthWoodOrBrassTick(30, 3200.0, 0.38);
+                return synthBrassDetent(28, 3200.0, 0.36);
             default:
-                return synthWoodOrBrassTick(24, 3850.0, 0.38);
+                return synthBrassDetent(22, 3750.0, 0.34);
         }
     }
 
-    private static short[] synthSakura(int cue) {
+    // 6. Vintage Film SLR: heavy mechanical mirror slap + 35mm ratchet film advance
+    private static short[] synthVintageSlr(int cue) {
         switch (cue) {
-            case CUE_SHUTTER:
-                return mixNotes(340, new double[][]{
-                        {0.0, 260.0, 1174.66, 0.48, 0.0},
-                        {0.0, 210.0, 3240.00, 0.22, 0.0},
-                        {62.0, 265.0, 1760.00, 0.46, 0.0},
-                        {62.0, 200.0, 4850.00, 0.16, 0.0}
-                });
+            case CUE_SHUTTER: {
+                int len = (SAMPLE_RATE * 380) / 1000;
+                double[] buf = new double[len];
+                Random rng = new Random(19760412L);
+                addMechBurst(buf, rng, 0, 26, 118.0, 1420.0, 0.82, 0.54);
+                addMechBurst(buf, rng, 22, 34, 340.0, 2850.0, 0.66, 0.48);
+                addMechBurst(buf, rng, 78, 30, 165.0, 2100.0, 0.62, 0.42);
+                int[] gearTimes = {145, 178, 211, 244, 278};
+                double[] gearFreqs = {880.0, 960.0, 1040.0, 1120.0, 740.0};
+                for (int i = 0; i < gearTimes.length; i++) {
+                    addMechBurst(buf, rng, gearTimes[i], 22, gearFreqs[i], gearFreqs[i] * 3.1, 0.40, 0.44);
+                }
+                return toPcm16(softLimitAndWarm(buf));
+            }
             case CUE_VIDEO_START:
-                return mixNotes(270, new double[][]{
-                        {0.0, 130.0, 1046.50, 0.44, 0.0},
-                        {70.0, 150.0, 1318.51, 0.46, 0.0},
-                        {135.0, 130.0, 1567.98, 0.46, 0.0}
-                });
+                return synthApertureDial(140, 190.0, 1300.0, 0.56);
             case CUE_VIDEO_STOP:
-                return mixNotes(250, new double[][]{
-                        {0.0, 120.0, 1567.98, 0.44, 0.0},
-                        {75.0, 165.0, 1046.50, 0.46, 0.0}
-                });
+                return synthApertureDial(140, 320.0, 1100.0, 0.56);
             case CUE_FOCUS:
-                return mixNotes(180, new double[][]{
-                        {0.0, 110.0, 1479.98, 0.40, 0.0},
-                        {52.0, 125.0, 2217.46, 0.38, 0.0}
-                });
+                return synthApertureDial(70, 620.0, 1650.0, 0.48);
             case CUE_TIMER_TICK:
-                return mixNotes(110, new double[][]{{0.0, 95.0, 1975.53, 0.38, 0.0}});
+                return synthApertureDial(46, 520.0, 1450.0, 0.44);
             default:
-                return mixNotes(135, new double[][]{
-                        {0.0, 120.0, 2349.32, 0.34, 0.0},
-                        {0.0, 90.0, 5820.00, 0.14, 0.0}
-                });
+                return synthApertureDial(40, 420.0, 1850.0, 0.48);
         }
     }
 
-    private static short[] synthMecha(int cue) {
+    // 7. Studio Optical Reference: clean neutral tactile micro-click
+    private static short[] synthStudioOptic(int cue) {
         switch (cue) {
-            case CUE_SHUTTER:
-                return synthMechaServoShutter(240);
+            case CUE_SHUTTER: {
+                int len = (SAMPLE_RATE * 92) / 1000;
+                double[] buf = new double[len];
+                Random rng = new Random(20260401L);
+                addMechBurst(buf, rng, 0, 10, 310.0, 2900.0, 0.46, 0.14);
+                addMechBurst(buf, rng, 20, 12, 260.0, 2300.0, 0.34, 0.10);
+                return toPcm16(softLimitAndWarm(buf));
+            }
             case CUE_VIDEO_START:
-                return mixNotes(230, new double[][]{
-                        {0.0, 62.0, 440.0, 0.46, 2.0},
-                        {58.0, 62.0, 880.0, 0.48, 2.0},
-                        {116.0, 108.0, 1320.0, 0.50, 2.0}
+                return mixNotes(130, new double[][]{
+                        {0.0, 50.0, 880.00, 0.28, 0.0},
+                        {48.0, 76.0, 1318.51, 0.30, 0.0}
                 });
             case CUE_VIDEO_STOP:
-                return mixNotes(220, new double[][]{
-                        {0.0, 70.0, 1320.0, 0.46, 2.0},
-                        {68.0, 140.0, 440.0, 0.48, 2.0}
+                return mixNotes(130, new double[][]{
+                        {0.0, 50.0, 1318.51, 0.28, 0.0},
+                        {48.0, 76.0, 880.00, 0.28, 0.0}
                 });
             case CUE_FOCUS:
-                return mixNotes(140, new double[][]{
-                        {0.0, 46.0, 1480.0, 0.40, 2.0},
-                        {48.0, 82.0, 2220.0, 0.42, 2.0}
+                return mixNotes(82, new double[][]{
+                        {0.0, 32.0, 1975.53, 0.22, 0.0},
+                        {30.0, 46.0, 2637.02, 0.22, 0.0}
                 });
             case CUE_TIMER_TICK:
-                return mixNotes(75, new double[][]{{0.0, 60.0, 1280.0, 0.40, 2.0}});
+                return synthBrassDetent(20, 2093.0, 0.24);
             default:
-                return mixNotes(92, new double[][]{
-                        {0.0, 30.0, 640.0, 0.38, 2.0},
-                        {38.0, 44.0, 1920.0, 0.38, 2.0}
-                });
+                return synthBrassDetent(16, 2349.32, 0.22);
         }
     }
 
-    private static short[] synthCrystal(int cue) {
+    // 8. Cinema Tally & Dial: authentic cinema camera tally beep + crisp shutter slate
+    private static short[] synthCinemaSlate(int cue) {
         switch (cue) {
-            case CUE_SHUTTER:
-                return mixNotes(320, new double[][]{
-                        {0.0, 200.0, 2093.00, 0.36, 0.0},
-                        {30.0, 210.0, 2637.02, 0.36, 0.0},
-                        {60.0, 220.0, 3135.96, 0.34, 0.0},
-                        {90.0, 220.0, 3951.07, 0.28, 0.0}
-                });
+            case CUE_SHUTTER: {
+                int len = (SAMPLE_RATE * 118) / 1000;
+                double[] buf = new double[len];
+                Random rng = new Random(24000L);
+                addMechBurst(buf, rng, 0, 14, 240.0, 2680.0, 0.56, 0.28);
+                addMechBurst(buf, rng, 18, 16, 170.0, 1950.0, 0.48, 0.20);
+                return toPcm16(softLimitAndWarm(buf));
+            }
             case CUE_VIDEO_START:
-                return mixNotes(240, new double[][]{
-                        {0.0, 130.0, 1760.00, 0.38, 0.0},
-                        {62.0, 170.0, 2637.02, 0.40, 0.0}
+                return mixNotes(170, new double[][]{
+                        {0.0, 62.0, 1000.0, 0.34, 0.0},
+                        {78.0, 84.0, 1500.0, 0.36, 0.0}
                 });
             case CUE_VIDEO_STOP:
-                return mixNotes(230, new double[][]{
-                        {0.0, 125.0, 2637.02, 0.38, 0.0},
-                        {62.0, 160.0, 1760.00, 0.38, 0.0}
-                });
-            case CUE_FOCUS:
                 return mixNotes(160, new double[][]{
-                        {0.0, 110.0, 2637.02, 0.34, 0.0},
-                        {38.0, 115.0, 3520.00, 0.30, 0.0}
+                        {0.0, 62.0, 1500.0, 0.34, 0.0},
+                        {74.0, 78.0, 1000.0, 0.32, 0.0}
+                });
+            case CUE_FOCUS:
+                return mixNotes(72, new double[][]{
+                        {0.0, 60.0, 2000.0, 0.26, 0.0}
                 });
             case CUE_TIMER_TICK:
-                return mixNotes(95, new double[][]{{0.0, 82.0, 3135.96, 0.32, 0.0}});
-            default:
-                return mixNotes(110, new double[][]{
-                        {0.0, 95.0, 3520.00, 0.30, 0.0},
-                        {20.0, 80.0, 4186.01, 0.20, 0.0}
+                return mixNotes(52, new double[][]{
+                        {0.0, 42.0, 1000.0, 0.28, 0.0}
                 });
+            default:
+                return synthBrassDetent(18, 1800.0, 0.24);
         }
     }
 
-    private static short[] synthPhotonicFmShutter(int totalMs) {
-        int len = Math.max(1, (SAMPLE_RATE * totalMs) / 1000);
-        double[] buf = new double[len];
-        double phase = 0.0;
-        for (int i = 0; i < len; i++) {
-            double t = i / (double) SAMPLE_RATE;
-            double p = i / (double) len;
-            double sub = Math.sin(2.0 * Math.PI * (140.0 - 70.0 * p) * t) * Math.exp(-8.0 * p) * 0.45;
-            double freq = 620.0 + 2280.0 * Math.pow(p, 0.65);
-            double mod = Math.sin(2.0 * Math.PI * 340.0 * t) * 420.0 * Math.exp(-4.0 * p);
-            phase += 2.0 * Math.PI * (freq + mod) / SAMPLE_RATE;
-            double env = Math.min(1.0, i / (SAMPLE_RATE * 0.003)) * Math.exp(-5.2 * p);
-            buf[i] = (Math.sin(phase) * env * 0.56) + sub;
-        }
-        return toPcm16(buf);
-    }
-
-    private static short[] synthMechaServoShutter(int totalMs) {
-        int len = Math.max(1, (SAMPLE_RATE * totalMs) / 1000);
-        double[] buf = new double[len];
-        Random rng = new Random(90210L);
-        int servoLen = (SAMPLE_RATE * 95) / 1000;
-        double phase = 0.0;
-        for (int i = 0; i < servoLen && i < len; i++) {
-            double p = i / (double) servoLen;
-            double f = 1480.0 - 1120.0 * p;
-            phase += 2.0 * Math.PI * f / SAMPLE_RATE;
-            double saw = 2.0 * (((phase / (2.0 * Math.PI)) % 1.0 + 1.0) % 1.0) - 1.0;
-            double env = Math.min(1.0, i / (SAMPLE_RATE * 0.002)) * (1.0 - 0.55 * p);
-            buf[i] += saw * env * 0.34;
-        }
-        addMechBurst(buf, rng, 88, 28, 220.0, 2600.0, 0.66, 0.42);
-        int bStart = (SAMPLE_RATE * 124) / 1000;
-        int bLen = (SAMPLE_RATE * 90) / 1000;
-        for (int i = 0; i < bLen && (bStart + i) < len; i++) {
-            double t = i / (double) SAMPLE_RATE;
-            double p = i / (double) bLen;
-            double tri = 4.0 * Math.abs(((2480.0 * t) % 1.0) - 0.5) - 1.0;
-            buf[bStart + i] += tri * Math.exp(-6.5 * p) * 0.42;
-        }
-        return toPcm16(buf);
-    }
-
-    private static short[] synthWoodOrBrassTick(int totalMs, double freq, double amp) {
+    private static short[] synthBrassDetent(int totalMs, double freq, double amp) {
         int len = Math.max(1, (SAMPLE_RATE * totalMs) / 1000);
         double[] buf = new double[len];
         for (int i = 0; i < len; i++) {
             double t = i / (double) SAMPLE_RATE;
             double p = i / (double) len;
-            double env = Math.min(1.0, i / (SAMPLE_RATE * 0.0005)) * Math.exp(-16.0 * p);
+            double env = Math.min(1.0, i / (SAMPLE_RATE * 0.0005)) * Math.exp(-15.5 * p);
             double s = Math.sin(2.0 * Math.PI * freq * t) * 0.65
                     + Math.sin(2.0 * Math.PI * (freq * 1.48) * t) * 0.35;
             buf[i] = s * env * amp;
@@ -617,15 +488,15 @@ public final class StarlightSounds {
         return toPcm16(buf);
     }
 
-    private static short[] synthChunkyDial(int totalMs, double bodyHz, double clickHz, double amp) {
+    private static short[] synthApertureDial(int totalMs, double bodyHz, double clickHz, double amp) {
         int len = Math.max(1, (SAMPLE_RATE * totalMs) / 1000);
         double[] buf = new double[len];
         Random rng = new Random((long) (bodyHz * 31 + clickHz));
-        addMechBurst(buf, rng, 0, Math.min(24, totalMs), bodyHz, clickHz, amp, 0.46);
+        addMechBurst(buf, rng, 0, Math.min(24, totalMs), bodyHz, clickHz, amp, 0.42);
         if (totalMs > 52) {
-            addMechBurst(buf, rng, 34, totalMs - 34, bodyHz * 1.22, clickHz * 1.18, amp * 0.78, 0.34);
+            addMechBurst(buf, rng, 34, totalMs - 34, bodyHz * 1.22, clickHz * 1.18, amp * 0.76, 0.32);
         }
-        return toPcm16(buf);
+        return toPcm16(softLimitAndWarm(buf));
     }
 
     private static void addMechBurst(double[] buf, Random rng, int startMs, int durMs,
@@ -636,11 +507,11 @@ public final class StarlightSounds {
         for (int i = 0; i < dur && (start + i) < buf.length; i++) {
             double t = i / (double) SAMPLE_RATE;
             double p = i / (double) dur;
-            double attack = Math.min(1.0, i / (SAMPLE_RATE * 0.0008));
-            double bodyEnv = attack * Math.exp(-10.5 * p);
-            double snapEnv = attack * Math.exp(-24.0 * p);
+            double attack = Math.min(1.0, i / (SAMPLE_RATE * 0.0007));
+            double bodyEnv = attack * Math.exp(-10.2 * p);
+            double snapEnv = attack * Math.exp(-23.5 * p);
             double white = rng.nextDouble() * 2.0 - 1.0;
-            lp = lp * 0.56 + white * 0.44;
+            lp = lp * 0.58 + white * 0.42;
             double body = Math.sin(2.0 * Math.PI * bodyHz * t) * 0.65
                     + Math.sin(2.0 * Math.PI * (bodyHz * 1.62) * t) * 0.35;
             double metallic = Math.sin(2.0 * Math.PI * clickHz * t) * 0.60
@@ -664,65 +535,32 @@ public final class StarlightSounds {
             for (int i = 0; i < dur && (start + i) < len; i++) {
                 double t = i / (double) SAMPLE_RATE;
                 double progress = i / (double) dur;
-                double attack = Math.min(1.0, i / (SAMPLE_RATE * 0.0022));
-                double env = attack * Math.exp(-4.8 * progress);
+                double attack = Math.min(1.0, i / (SAMPLE_RATE * 0.0020));
+                double env = attack * Math.exp(-5.0 * progress);
                 double sample;
                 if (wave == 1) {
                     double carrier = Math.sin(2.0 * Math.PI * freq * t);
                     double click = Math.sin(2.0 * Math.PI * (freq * 2.73) * t);
                     sample = (carrier * 0.65 + click * 0.35) * Math.exp(-18.0 * progress);
-                } else if (wave == 2) {
-                    double phase = (freq * t) % 1.0;
-                    double tri = 4.0 * Math.abs(phase - 0.5) - 1.0;
-                    double over = Math.sin(2.0 * Math.PI * freq * 2.0 * t) * 0.25;
-                    sample = (tri * 0.78 + over) * env;
-                } else if (wave == 3) {
-                    double f1 = Math.sin(2.0 * Math.PI * freq * t);
-                    double f2 = Math.sin(2.0 * Math.PI * (freq * 2.0) * t) * 0.30 * Math.exp(-3.4 * progress);
-                    double f3 = Math.sin(2.0 * Math.PI * (freq * 3.0) * t) * 0.14 * Math.exp(-6.2 * progress);
-                    sample = (f1 + f2 + f3) * attack * Math.exp(-3.9 * progress);
-                } else if (wave == 4) {
-                    double phase = (freq * t) % 1.0;
-                    double sq = phase < 0.25 ? 0.90 : -0.90;
-                    double smooth = Math.sin(2.0 * Math.PI * freq * t) * 0.20;
-                    sample = (sq * 0.80 + smooth) * attack * Math.exp(-3.5 * progress);
-                } else if (wave == 5) {
-                    double fm = Math.sin(2.0 * Math.PI * (freq * 0.5) * t) * 1.4;
-                    sample = Math.sin(2.0 * Math.PI * freq * t + fm) * env;
                 } else {
                     double fund = Math.sin(2.0 * Math.PI * freq * t);
-                    double h2 = Math.sin(2.0 * Math.PI * (freq * 2.004) * t) * 0.20 * Math.exp(-3.0 * progress);
+                    double h2 = Math.sin(2.0 * Math.PI * (freq * 2.004) * t) * 0.18 * Math.exp(-3.2 * progress);
                     sample = (fund + h2) * env;
                 }
                 buf[start + i] += sample * amp;
             }
         }
-        return toPcm16(buf);
+        return toPcm16(softLimitAndWarm(buf));
     }
 
-    private static short[] synthSweepAndChirp(int totalMs, double fStart, double fEnd, double fChirp, double amp) {
-        int len = Math.max(1, (SAMPLE_RATE * totalMs) / 1000);
-        double[] buf = new double[len];
-        int sweepLen = Math.min(len, (int) (SAMPLE_RATE * 0.055));
-        double phase = 0.0;
-        for (int i = 0; i < sweepLen; i++) {
-            double p = i / (double) sweepLen;
-            double f = fStart + (fEnd - fStart) * p;
-            phase += 2.0 * Math.PI * f / SAMPLE_RATE;
-            double env = Math.min(1.0, i / (SAMPLE_RATE * 0.002)) * Math.exp(-4.0 * p);
-            buf[i] += Math.sin(phase) * env * amp;
+    private static double[] softLimitAndWarm(double[] buf) {
+        double prev = 0.0;
+        for (int i = 0; i < buf.length; i++) {
+            double warm = buf[i] * 0.88 + prev * 0.12;
+            prev = warm;
+            buf[i] = Math.tanh(warm * 1.15);
         }
-        int chirpStart = Math.min(len, (int) (SAMPLE_RATE * 0.052));
-        int chirpLen = Math.min(len - chirpStart, (int) (SAMPLE_RATE * 0.110));
-        for (int i = 0; i < chirpLen; i++) {
-            double p = i / (double) chirpLen;
-            double t = i / (double) SAMPLE_RATE;
-            double env = Math.min(1.0, i / (SAMPLE_RATE * 0.002)) * Math.exp(-5.5 * p);
-            double s = Math.sin(2.0 * Math.PI * fChirp * t) * 0.72
-                    + Math.sin(2.0 * Math.PI * (fChirp * 1.5) * t) * 0.28;
-            buf[chirpStart + i] += s * env * (amp * 0.85);
-        }
-        return toPcm16(buf);
+        return buf;
     }
 
     private static short[] toPcm16(double[] buf) {
