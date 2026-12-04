@@ -392,12 +392,43 @@ W7_A_SWEET_BOOL_GATES = {
     "i1": "ai_watermark",   # AI Watermark facade
     "I0": "polaroid",       # Polaroid facade
     "z1": "pro_rec",        # Pro Rec facade
+    "o0": "more_mode",      # More / Vlog drawer facade (keep More drawer accessible!)
 }
 
 W7_A_MIVI_BOOL_GATES = {
     "J1": "ambilight",      # Ambilight facade
-    "o0": "vlog",           # Vlog / More facade
 }
+
+W7_E_SIG_FINGERPRINTS = (
+    " k6()Z",
+    " Z7()Z",
+    " a8()Z",
+    " c4()Z",
+    " i6()Z",
+    " x5()Z",
+    " n1()I",
+    " F5()Z",
+    " M3()Z",
+    " T3()Z",
+    " a2()Z",
+    " Y1()Z",
+    " l3()Z",
+    " a5()Z",
+    " K5()Z",
+)
+
+W7_A_SIG_FINGERPRINTS = (
+    " A1()Z",
+    " K1()Z",
+    " h0()Z",
+    " t1()Z",
+    " S0()Z",
+    " i1()Z",
+    " I0()Z",
+    " z1()Z",
+    " J1()Z",
+    " o0()Z",
+)
 
 W7_ANNOTATION_KEY_RE = re.compile(
     r'"((?:isSupport|isSupported|support)[A-Za-z0-9_]{3,60})"'
@@ -406,7 +437,10 @@ W7_ANNOTATION_KEY_RE = re.compile(
 W7_MANAGED_ANNOTATION_SUBSTRS = (
     "supernight",
     "ultrawide",
+    "uwcamera",
     "macro",
+    "standalonemacro",
+    "opticalzoom",
     "panorama",
     "document",
     "slowmotion",
@@ -416,7 +450,14 @@ W7_MANAGED_ANNOTATION_SUBSTRS = (
     "slowshutter",
     "ultrapixel",
     "highres",
+    "pixel64",
+    "pixel108",
+    "superresolution",
+    "moremode",
+    "beauty",
     "supportsat",
+    "satzoom",
+    "sat_zoom",
     "liveshot",
     "supermoon",
     "clonemode",
@@ -425,6 +466,58 @@ W7_MANAGED_ANNOTATION_SUBSTRS = (
     "ambilight",
     "timefreeze",
 )
+
+# Concrete *ModuleEntry classes in Leica v6.4's 47-entry loader (unobfuscated names)
+MANAGED_MODULE_ENTRY_TOKENS = (
+    # Hardware-backed sweet/sweetin modes + stock More drawer
+    "night",
+    "provideo",
+    "prorec",
+    "slowmotion",
+    "fastmotion",
+    "timelapse",
+    "pano",
+    "doc",
+    "longexposure",
+    "slowshutter",
+    "ultrapixel",
+    "pixel",
+    "highres",
+    "more",
+    "edit",
+    "fun",
+    "shortvideo",
+    "milive",
+    "wideselfie",
+    "polaroid",
+    "watermark",
+    "dualvideo",
+    "dualcam",
+    # MIVI-guarded entries (routed to isMiviModeEnabled -> false unless MIVI libs/toggle)
+    "supermoon",
+    "moonmodule",
+    "clone",
+    "dollyzoom",
+    "cinemaster",
+    "cinematic",
+    "film",
+    "movie",
+    "street",
+    "ambilight",
+    "vlog",
+    "subvv",
+    "dream",
+    "timefreeze",
+    "timebackflow",
+)
+
+SKIP_MODULE_ENTRY_EXACT = {
+    "CaptureModuleEntry",
+    "VideoModuleEntry",
+    "PortraitModuleEntry",
+    "ProModuleEntry",
+    "BaseModuleEntry",
+}
 
 
 def _extract_method_annotations(body: str) -> str:
@@ -437,23 +530,39 @@ def _extract_method_annotations(body: str) -> str:
     return "".join(blocks)
 
 
-def patch_w7_feature_gates(text: str, norm_path: str):
+def patch_w7_feature_gates(text: str, norm_path: str, matched_classes: list = None):
     """
-    11. Feed sweet/sweetin capabilities into Leica v6.4's obfuscated w7.b device-feature gate:
-      - Redirects Build.DEVICE & ro.product.device reads inside w7/b/ to sweetin/sweet so the
-        device-config factory (e.h()) initializes sweet/sweetin instead of empty defaults.
-      - Bridges exact decompiled mode-gate accessors on w7.b...e and w7.b.b.a to
-        StarlightFeatureCompat (HAL-safe sweetin modes enabled; MIVI-only modes runtime-guarded).
-      - Bridges annotated ()Z feature accessors inside w7/b/ via isFeatureAnnotationEnabled().
-      - Zero try/catch wrapping; 100% ART Verifier clean (.locals 1 on 0-arg methods).
+    11. Obfuscation-proof sweet/sweetin capability bridge for Leica v6.4's w7 feature & facade classes:
+      - Discovers the feature class (e) and facade class (a) by method-signature fingerprints across
+        ALL smali* folders (never assumes a fixed obfuscated directory path like /w7/b/).
+      - Redirects Build.DEVICE & ro.product.device reads inside matched w7 / DataItemFeature classes
+        to sweetin/sweet so the device-config factory initializes sweet/sweetin.
+      - Bridges exact decompiled mode gates on both e and a to StarlightFeatureCompat
+        (HAL-safe sweetin modes & stock More drawer enabled; MIVI-only modes runtime-guarded).
+      - Bridges annotated ()Z gates for Ultra-Wide (0.6x), Macro, High-Res (64/108MP), Optical Zoom,
+        Beauty, and hard-blocks SAT (0x9002).
+      - Zero try/catch wrapping; 100% ART Verifier clean.
     """
-    is_w7_pkg = "/w7/b/" in norm_path or norm_path.endswith("/w7/b.smali") or "isSupportedSuperNightScene" in text
-    if not is_w7_pkg:
+    e_sig_hits = sum(1 for sig in W7_E_SIG_FINGERPRINTS if sig in text)
+    a_sig_hits = sum(1 for sig in W7_A_SIG_FINGERPRINTS if sig in text)
+
+    is_e_class = ("isSupportedSuperNightScene" in text) or (e_sig_hits >= 3)
+    is_a_class = a_sig_hits >= 3
+    is_w7_factory = (
+        "/w7/" in norm_path
+        or "DataItemFeature" in text
+        or is_e_class
+        or is_a_class
+    )
+
+    if not is_w7_factory:
         return text, 0
 
     total = 0
+    cls_m = re.search(r"^\.class\s+[^\n]*?(L[^;\s]+;)", text, re.MULTILINE)
+    cls_desc = cls_m.group(1) if cls_m else norm_path
 
-    # A. Redirect Build.DEVICE and SystemProperties device lookups inside w7/b/
+    # A. Redirect Build.DEVICE and SystemProperties device lookups inside w7 / feature factory classes
     if "STARLIGHT_W7_DEVICE_ID" not in text and "Landroid/os/Build;->DEVICE:Ljava/lang/String;" in text:
         dev_pat = re.compile(
             r"^([ \t]*)sget-object\s+([vp]\d+),\s*Landroid/os/Build;->DEVICE:Ljava/lang/String;",
@@ -499,15 +608,6 @@ def patch_w7_feature_gates(text: str, norm_path: str):
         text = sp2_pat.sub(_repl_w7_sp2, text)
         text = sp1_pat.sub(_repl_w7_sp1, text)
 
-    # Identify whether this file is the w7.b...e device config class or w7.b.b.a facade class
-    cls_m = re.search(r"^\.class\s+[^\n]*?(L[^;\s]+;)", text, re.MULTILINE)
-    cls_desc = cls_m.group(1) if cls_m else ""
-    is_e_class = (
-        cls_desc.endswith("/e;")
-        or "isSupportedSuperNightScene" in text
-    )
-    is_a_class = cls_desc.endswith("/a;") and "/w7/b/" in norm_path
-
     if not (is_e_class or is_a_class):
         return text, total
 
@@ -515,9 +615,10 @@ def patch_w7_feature_gates(text: str, norm_path: str):
         r"(^\.method\s+[^\n]*\n)(.*?)(^\.end method)",
         re.MULTILINE | re.DOTALL,
     )
+    gate_hits_here = 0
 
     def _repl_gate(m):
-        nonlocal total
+        nonlocal total, gate_hits_here
         header, body, footer = m.group(1), m.group(2), m.group(3)
         if " abstract " in header or " native " in header or "STARLIGHT_W7_MODE_GATE" in body:
             return m.group(0)
@@ -528,9 +629,10 @@ def patch_w7_feature_gates(text: str, norm_path: str):
         mname, ret_type = sig_m.group(1), sig_m.group(2)
         ann_block = _extract_method_annotations(body)
 
-        # 1) Exact w7.b...e integer gate: e.n1() == 0 enables Fun mode
+        # 1) Exact w7...e integer gate: e.n1() == 0 enables Fun mode
         if is_e_class and ret_type == "I" and mname == "n1":
             total += 1
+            gate_hits_here += 1
             new_body = (
                 "    .locals 2\n"
                 f"{ann_block}"
@@ -546,7 +648,7 @@ def patch_w7_feature_gates(text: str, norm_path: str):
         if ret_type != "Z":
             return m.group(0)
 
-        # 2) Exact decompiled method-name gates on w7.b...e and w7.b.b.a
+        # 2) Exact decompiled method-name gates on e and a classes
         sweet_key = None
         mivi_key = None
         if is_e_class:
@@ -558,6 +660,7 @@ def patch_w7_feature_gates(text: str, norm_path: str):
 
         if sweet_key is not None:
             total += 1
+            gate_hits_here += 1
             new_body = (
                 "    .locals 1\n"
                 f"{ann_block}"
@@ -571,6 +674,7 @@ def patch_w7_feature_gates(text: str, norm_path: str):
 
         if mivi_key is not None:
             total += 1
+            gate_hits_here += 1
             new_body = (
                 "    .locals 1\n"
                 f"{ann_block}"
@@ -582,14 +686,15 @@ def patch_w7_feature_gates(text: str, norm_path: str):
             )
             return header + new_body + footer
 
-        # 3) Annotation-driven fallback for other hardware/MIVI ()Z gates inside w7.b...e
-        if is_e_class and ann_block:
+        # 3) Annotation-driven bridge for Ultra-Wide (0.6x), Macro, High-Res (64/108MP), Optical Zoom, SAT block
+        if ann_block:
             ann_m = W7_ANNOTATION_KEY_RE.search(ann_block)
             if ann_m:
                 ann_key = ann_m.group(1)
                 low = ann_key.lower()
                 if any(sub in low for sub in W7_MANAGED_ANNOTATION_SUBSTRS):
                     total += 1
+                    gate_hits_here += 1
                     new_body = (
                         "    .locals 2\n"
                         f"{ann_block}"
@@ -605,7 +710,62 @@ def patch_w7_feature_gates(text: str, norm_path: str):
         return m.group(0)
 
     text = method_pat.sub(_repl_gate, text)
+    if gate_hits_here > 0 and matched_classes is not None:
+        role = "e+a" if (is_e_class and is_a_class) else ("e" if is_e_class else "a")
+        matched_classes.append(f"{cls_desc}[{role}:{gate_hits_here}]")
     return text, total
+
+
+def patch_module_entry_support(text: str, file_name: str, discovered_entries: list = None):
+    """
+    12. Direct *ModuleEntry.support()Z bridge (unobfuscated Leica v6.4 mode-entry classes):
+      - Complements w7 feature/facade patches so no secondary obfuscated gate inside support()Z
+        can drop hardware-backed sweet/sweetin modes or the stock More drawer.
+      - Keeps Capture, Video, Portrait, Pro untouched and preserves stock Leica UI ordering
+        (main bar + More drawer).
+    """
+    if not file_name.endswith("ModuleEntry.smali") or " support()Z" not in text:
+        return text, 0
+    if "STARLIGHT_MODULE_ENTRY_GATE" in text:
+        return text, 0
+
+    simple_name = file_name[:-len(".smali")]
+    if discovered_entries is not None:
+        discovered_entries.append(simple_name)
+
+    if simple_name in SKIP_MODULE_ENTRY_EXACT or simple_name.startswith(("Base", "Abstract")):
+        return text, 0
+
+    low = simple_name.lower()
+    if not any(tok in low for tok in MANAGED_MODULE_ENTRY_TOKENS):
+        return text, 0
+
+    method_pat = re.compile(
+        r"(^\.method\s+[^\n]*\bsupport\(\)Z[ \t]*\n)(.*?)(^\.end method)",
+        re.MULTILINE | re.DOTALL,
+    )
+    count = 0
+
+    def _repl_support(m):
+        nonlocal count
+        header, body, footer = m.group(1), m.group(2), m.group(3)
+        if " abstract " in header or " native " in header:
+            return m.group(0)
+        ann_block = _extract_method_annotations(body)
+        count += 1
+        new_body = (
+            "    .locals 1\n"
+            f"{ann_block}"
+            "    # STARLIGHT_MODULE_ENTRY_GATE\n"
+            f"    const-string v0, \"{simple_name}\"\n"
+            f"    invoke-static {{v0}}, {SL_COMPAT}->isModuleEntrySupported(Ljava/lang/String;)Z\n"
+            "    move-result v0\n"
+            "    return v0\n"
+        )
+        return header + new_body + footer
+
+    text = method_pat.sub(_repl_support, text, count=1)
+    return text, count
 
 
 def patch_candy_lut(text: str):
@@ -876,6 +1036,7 @@ def main():
         "a17_res_mgr_throw_guard": 0,
         "coloros_feature_compat": 0,
         "w7_mode_gates": 0,
+        "module_entry_support": 0,
         "candySdk_lut_guard": 0,
         "activity_base": 0,
         "base_module": 0,
@@ -884,6 +1045,8 @@ def main():
         "miui_camera_sound": 0,
         "media_recorder_pro_video": 0,
     }
+    w7_matched_classes = []
+    discovered_module_entries = []
     modified_files = 0
     modified_dex_dirs = set()
 
@@ -919,8 +1082,11 @@ def main():
         cur, c = patch_coloros_feature_compat(cur)
         stats["coloros_feature_compat"] += c
 
-        cur, c = patch_w7_feature_gates(cur, norm)
+        cur, c = patch_w7_feature_gates(cur, norm, w7_matched_classes)
         stats["w7_mode_gates"] += c
+
+        cur, c = patch_module_entry_support(cur, p.name, discovered_module_entries)
+        stats["module_entry_support"] += c
 
         cur, c = patch_candy_lut(cur)
         stats["candySdk_lut_guard"] += c
@@ -1015,6 +1181,8 @@ def main():
     for k, v in stats.items():
         status = "MATCHED" if v > 0 else "SKIPPED"
         print(f"  {k:<28s} : {status:<8s} ({v} site(s))")
+    print(f"Matched w7 feature/facade : {w7_matched_classes}")
+    print(f"Discovered *ModuleEntry   : {len(discovered_module_entries)} ({', '.join(sorted(discovered_module_entries))})")
     print(f"Total modified smali files: {modified_files}")
     print(f"Modified DEX folders      : {sorted(modified_dex_dirs)}")
     print("===========================================================================\n")

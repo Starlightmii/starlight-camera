@@ -437,6 +437,11 @@ public final class StarlightFeatureCompat {
                 return miui.util.FeatureParser.getBoolean("support_ultra_pixel_photography", true);
             case "beauty":
                 return miui.util.FeatureParser.getBoolean("support_camera_skin_beauty", true);
+            case "optical_zoom":
+                return miui.util.FeatureParser.getBoolean("is_support_optical_zoom", true);
+            case "dual_video":
+                return miui.util.FeatureParser.getBoolean("support_camera_dual_video", true);
+            case "more_mode":
             case "wide_selfie":
             case "ai_watermark":
             case "polaroid":
@@ -445,6 +450,69 @@ public final class StarlightFeatureCompat {
             default:
                 return true;
         }
+    }
+
+    /**
+     * Direct bridge for concrete *ModuleEntry.support()Z hooks across Leica v6.4's 47-entry loader.
+     * Routes hardware-backed sweet/sweetin modes to isSweetModeEnabled() (stock main bar + More drawer)
+     * and MIVI-dependent entries to isMiviModeEnabled() so V14 HAL never crashes.
+     */
+    public static boolean isModuleEntrySupported(String entryName) {
+        if (entryName == null || entryName.isEmpty()) return false;
+        String lower = entryName.toLowerCase(Locale.US);
+
+        // MIVI / newer-HAL dependent entries -> runtime guarded
+        if (lower.contains("supermoon") || lower.contains("moonmodule")) {
+            return isMiviModeEnabled("moon");
+        }
+        if (lower.contains("clone")) {
+            return isMiviModeEnabled("clone");
+        }
+        if (lower.contains("dollyzoom")) {
+            return isMiviModeEnabled("dolly_zoom");
+        }
+        if (lower.contains("cinemaster")) {
+            return isMiviModeEnabled("cinemaster");
+        }
+        if (lower.contains("cinematic") || lower.contains("film") || lower.contains("movie")) {
+            return isMiviModeEnabled("cinematic");
+        }
+        if (lower.contains("street")) {
+            return isMiviModeEnabled("street");
+        }
+        if (lower.contains("ambilight")) {
+            return isMiviModeEnabled("ambilight");
+        }
+        if (lower.contains("vlog") || lower.contains("subvv")) {
+            return isMiviModeEnabled("vlog");
+        }
+        if (lower.contains("dream")) {
+            return isMiviModeEnabled("dream");
+        }
+        if (lower.contains("timefreeze") || lower.contains("timebackflow")) {
+            return isMiviModeEnabled("time_freeze");
+        }
+
+        // Hardware-backed sweet/sweetin modes & stock More drawer
+        if (lower.contains("night")) return isSweetModeEnabled("night");
+        if (lower.contains("provideo") || lower.contains("prorec")) return isSweetModeEnabled("pro_video");
+        if (lower.contains("slowmotion")) return isSweetModeEnabled("slow_motion");
+        if (lower.contains("fastmotion") || lower.contains("timelapse")) return isSweetModeEnabled("fast_motion");
+        if (lower.contains("pano")) return isSweetModeEnabled("panorama");
+        if (lower.contains("doc")) return isSweetModeEnabled("document");
+        if (lower.contains("longexposure") || lower.contains("slowshutter")) return isSweetModeEnabled("long_exposure");
+        if (lower.contains("ultrapixel") || lower.contains("pixel") || lower.contains("highres")) {
+            return isSweetModeEnabled("ultra_pixel");
+        }
+        if (lower.contains("more") || lower.contains("edit")) return isSweetModeEnabled("more_mode");
+        if (lower.contains("fun") || lower.contains("shortvideo") || lower.contains("milive")) {
+            return isSweetModeEnabled("fun");
+        }
+        if (lower.contains("wideselfie")) return isSweetModeEnabled("wide_selfie");
+        if (lower.contains("polaroid")) return isSweetModeEnabled("polaroid");
+        if (lower.contains("watermark")) return isSweetModeEnabled("ai_watermark");
+        if (lower.contains("dualvideo") || lower.contains("dualcam")) return isSweetModeEnabled("dual_video");
+        return true;
     }
 
     /**
@@ -482,13 +550,14 @@ public final class StarlightFeatureCompat {
     }
 
     /**
-     * Generic annotation-key bridge for w7.b...e annotated feature getters.
+     * Generic annotation-key bridge for w7.b...e and facade annotated feature getters.
      */
     public static boolean isFeatureAnnotationEnabled(String annotationKey, boolean defaultValue) {
         if (annotationKey == null || annotationKey.isEmpty()) return defaultValue;
         String lower = annotationKey.toLowerCase(Locale.US);
         // Hard block SAT zoom & LiveShot on V14 HAL
-        if (lower.contains("supportsat") || lower.contains("sat_zoom") || lower.contains("liveshot")) {
+        if (lower.contains("supportsat") || lower.contains("satzoom")
+                || lower.contains("sat_zoom") || lower.contains("liveshot")) {
             return false;
         }
         // MIVI-only modes guarded by runtime vendor-lib check
@@ -499,15 +568,18 @@ public final class StarlightFeatureCompat {
                 || lower.contains("street") || lower.contains("dream")) {
             return isMiviModeEnabled(annotationKey);
         }
-        // Hardware-backed sweet/sweetin capabilities
+        // Hardware-backed sweet/sweetin capabilities & aux lenses
         if (lower.contains("supernight") || lower.contains("night")) {
             return isSweetModeEnabled("night");
         }
-        if (lower.contains("ultrawide")) {
+        if (lower.contains("ultrawide") || lower.contains("uwcamera")) {
             return isSweetModeEnabled("ultra_wide");
         }
         if (lower.contains("macro")) {
             return isSweetModeEnabled("macro");
+        }
+        if (lower.contains("opticalzoom")) {
+            return isSweetModeEnabled("optical_zoom");
         }
         if (lower.contains("panorama") || lower.contains("pano")) {
             return isSweetModeEnabled("panorama");
@@ -527,8 +599,13 @@ public final class StarlightFeatureCompat {
         if (lower.contains("longexposure") || lower.contains("slowshutter")) {
             return isSweetModeEnabled("long_exposure");
         }
-        if (lower.contains("ultrapixel") || lower.contains("highres")) {
+        if (lower.contains("ultrapixel") || lower.contains("highres")
+                || lower.contains("pixel64") || lower.contains("pixel108")
+                || lower.contains("superresolution")) {
             return isSweetModeEnabled("ultra_pixel");
+        }
+        if (lower.contains("moremode")) {
+            return isSweetModeEnabled("more_mode");
         }
         if (lower.contains("beauty")) {
             return isSweetModeEnabled("beauty");
