@@ -372,6 +372,24 @@ public final class StarlightFilterEngine {
     }
 
     /**
+     * Zero-argument verifier-safe fallback for missing obfu_res/ filter & beauty thumbnail assets
+     * when R8 reuses parameter registers before AssetManager.open().
+     */
+    public static android.graphics.drawable.Drawable safeFallbackDrawable() {
+        return safeFallbackDrawableForAsset(null);
+    }
+
+    /**
+     * String-path verifier-safe fallback for missing obfu_res/ assets (called directly from
+     * AssetManager.open(String) catch handlers without relying on dead p0/p1 parameter registers).
+     */
+    public static android.graphics.drawable.Drawable safeFallbackDrawableForAsset(String assetPath) {
+        StarlightLogger.w("FILTER", "Recovered missing obfu_res asset: "
+                + (assetPath != null ? assetPath : "<unknown>"));
+        return new android.graphics.drawable.ColorDrawable(0x00000000);
+    }
+
+    /**
      * Safe fallback for missing obfu_res/ filter & beauty thumbnail assets on Android 17
      * (prevents fatal FileNotFoundException when opening the Filters/Beauty pencil drawer).
      */

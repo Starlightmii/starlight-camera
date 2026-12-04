@@ -35,6 +35,7 @@ public final class FeatureParser {
             "/system/etc/device_features/sweetin.xml",
             "/system/etc/device_features/sweet.xml",
             "/product/etc/device_features/OP595DL1.xml",
+            "/product/etc/device_features/ossi.xml",
             "/product/etc/device_features/sweetin.xml",
             "/product/etc/device_features/sweet.xml",
             "/vendor/etc/device_features/sweet.xml",

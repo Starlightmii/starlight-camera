@@ -1819,12 +1819,15 @@ def patch_beauty_ai_and_obfu_res(text: str, file_name: str, norm_path: str):
         and "Landroid/content/res/AssetManager;->open(Ljava/lang/String;)Ljava/io/InputStream;" in text
         and "STARLIGHT_OBFU_RES_GUARD" not in text
     ):
-        # Guard any static Drawable loader calling AssetManager.open(String) on obfu_res assets
+        # Guard any static Drawable loader calling AssetManager.open(String) on obfu_res assets.
+        # CRITICAL ART VERIFIER RULE: R8 frequently reuses parameter register p1 (originally int resId)
+        # to hold the String path "obfu_res/..." (e.g. x8.a.c). NEVER read p0/p1 in the catch handler!
+        # Only the live String argument register passed to AssetManager.open() is guaranteed valid on
+        # the throw edge (or 0-arg fallback when move-result-object aliases path_reg).
         open_pat = re.compile(
-            r"^([ \t]*)(invoke-virtual\s+\{([vp]\d+),\s*([vp]\d+)\},\s*Landroid/content/res/AssetManager;->open\(Ljava/lang/String;\)Ljava/io/InputStream;\s*\n[ \t]*move-result-object\s+([vp]\d+))",
+            r"^([ \t]*)(invoke-virtual(?:/range)?\s+\{([^}]+)\},\s*Landroid/content/res/AssetManager;->open\(Ljava/lang/String;\)Ljava/io/InputStream;)\s*\n([ \t]*move-result-object\s+([vp]\d+))",
             re.MULTILINE,
         )
-        # Only wrap inside methods that return Drawable and take (Resources, int, ...)
         m_pat = re.compile(
             r"(^\.method\s+public\s+static\s+(?:final\s+)?[A-Za-z0-9_$]+\(Landroid/content/res/Resources;I[^)]*\)Landroid/graphics/drawable/Drawable;[ \t]*\n)(.*?)(^\.end method)",
             re.MULTILINE | re.DOTALL,
@@ -1835,28 +1838,44 @@ def patch_beauty_ai_and_obfu_res(text: str, file_name: str, norm_path: str):
             header, body, footer = mm.group(1), mm.group(2), mm.group(3)
             if "AssetManager;->open(Ljava/lang/String;)Ljava/io/InputStream;" not in body:
                 return mm.group(0)
-            body = bump_locals(body, 3)
+            body = bump_locals(body, 1)
 
             def _wrap_open(om):
                 nonlocal total
-                indent, open_stmt = om.group(1), om.group(2)
+                indent, open_invoke, reg_spec, move_stmt, out_reg = (
+                    om.group(1),
+                    om.group(2),
+                    om.group(3),
+                    om.group(4),
+                    om.group(5),
+                )
+                regs = _expand_smali_regs(reg_spec)
+                path_reg = regs[-1] if len(regs) >= 2 else None
                 total += 1
                 lbl_s = f":try_start_sl_obfu_{total}"
                 lbl_e = f":try_end_sl_obfu_{total}"
                 lbl_c = f":catch_sl_obfu_{total}"
                 lbl_ok = f":cond_sl_obfu_ok_{total}"
+                if path_reg and path_reg != out_reg:
+                    fb_call = (
+                        f"{indent}invoke-static/range {{{path_reg} .. {path_reg}}}, "
+                        f"{SL_FILTER}->safeFallbackDrawableForAsset(Ljava/lang/String;)Landroid/graphics/drawable/Drawable;"
+                    )
+                else:
+                    fb_call = (
+                        f"{indent}invoke-static {{}}, "
+                        f"{SL_FILTER}->safeFallbackDrawable()Landroid/graphics/drawable/Drawable;"
+                    )
                 return (
                     f"{indent}# STARLIGHT_OBFU_RES_GUARD\n"
                     f"{indent}{lbl_s}\n"
-                    f"{indent}{open_stmt}\n"
+                    f"{indent}{open_invoke}\n"
                     f"{indent}{lbl_e}\n"
                     f"{indent}.catch Ljava/lang/Throwable; {{{lbl_s} .. {lbl_e}}} {lbl_c}\n"
+                    f"{move_stmt}\n"
                     f"{indent}goto {lbl_ok}\n"
                     f"{indent}{lbl_c}\n"
-                    f"{indent}move-object/from16 v0, p0\n"
-                    f"{indent}move/from16 v1, p1\n"
-                    f"{indent}const/4 v2, 0x0\n"
-                    f"{indent}invoke-static {{v0, v1, v2}}, {SL_FILTER}->safeFallbackDrawable(Landroid/content/res/Resources;ILandroid/content/res/Resources$Theme;)Landroid/graphics/drawable/Drawable;\n"
+                    f"{fb_call}\n"
                     f"{indent}move-result-object v0\n"
                     f"{indent}return-object v0\n"
                     f"{indent}{lbl_ok}"
@@ -1897,8 +1916,8 @@ def patch_docs_and_dynamic_feature_bypass(text: str, file_name: str):
     """
     total = 0
 
-    # 17a. Documents Mode: bypass com.miui.mediaeditor installed/available checks
-    if '"com.miui.mediaeditor"' in text and "STARLIGHT_MEDIAEDITOR_BYPASS" not in text:
+    # 17a. Documents Mode / Gallery Editor: bypass com.miui.mediaeditor installed/version checks
+    if '"com.miui.mediaeditor"' in text:
         me_pat = re.compile(
             r"(^\.method\s+[^\n]*\b(?:isMediaEditor\w*|isSupportMediaEditor\w*|hasMediaEditor\w*|isInstallMediaEditor\w*|checkMediaEditor\w*|isGalleryEditor\w*)\([^)]*\)Z[ \t]*\n)(.*?)(^\.end method)",
             re.MULTILINE | re.DOTALL,
@@ -1907,7 +1926,7 @@ def patch_docs_and_dynamic_feature_bypass(text: str, file_name: str):
         def _repl_me(m):
             nonlocal total
             header, body, footer = m.group(1), m.group(2), m.group(3)
-            if " abstract " in header or " native " in header:
+            if " abstract " in header or " native " in header or "STARLIGHT_MEDIAEDITOR_BYPASS" in body:
                 return m.group(0)
             ann_block = _extract_method_annotations(body)
             total += 1
@@ -1923,35 +1942,95 @@ def patch_docs_and_dynamic_feature_bypass(text: str, file_name: str):
 
         text = me_pat.sub(_repl_me, text)
 
-        # Fallback: any boolean method directly querying PackageManager for "com.miui.mediaeditor"
-        if "STARLIGHT_MEDIAEDITOR_BYPASS" not in text:
-            pm_pat = re.compile(
-                r"(^\.method\s+[^\n]*\([^)]*\)Z[ \t]*\n)(.*?)(^\.end method)",
-                re.MULTILINE | re.DOTALL,
-            )
+        # Fallback: any pure boolean PackageManager availability predicate for "com.miui.mediaeditor"
+        _PM_QUERY_TOKENS = (
+            "getPackageInfo",
+            "getApplicationInfo",
+            "getLaunchIntentForPackage",
+            "queryIntentActivities",
+            "resolveActivity",
+            "getApplicationEnabledSetting",
+            "isPackageAvailable",
+            "getPackageGids",
+            "PackageManager;->",
+        )
+        _LAUNCH_SIDE_EFFECT_TOKENS = (
+            "startActivity",
+            "startService",
+            "sendBroadcast",
+            "bindService",
+        )
 
-            def _repl_pm_me(m):
-                nonlocal total
-                header, body, footer = m.group(1), m.group(2), m.group(3)
-                if " abstract " in header or " native " in header:
-                    return m.group(0)
-                if '"com.miui.mediaeditor"' not in body:
-                    return m.group(0)
-                if "getPackageInfo" not in body and "getApplicationInfo" not in body and "getLaunchIntentForPackage" not in body:
-                    return m.group(0)
-                ann_block = _extract_method_annotations(body)
-                total += 1
+        pm_pat = re.compile(
+            r"(^\.method\s+[^\n]*\([^)]*\)Z[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_pm_me(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            if " abstract " in header or " native " in header or "STARLIGHT_MEDIAEDITOR_BYPASS" in body:
+                return m.group(0)
+            if '"com.miui.mediaeditor"' not in body:
+                return m.group(0)
+            if not any(tok in body for tok in _PM_QUERY_TOKENS):
+                return m.group(0)
+            if any(tok in body for tok in _LAUNCH_SIDE_EFFECT_TOKENS):
+                return m.group(0)
+            ann_block = _extract_method_annotations(body)
+            total += 1
+            new_body = (
+                "    .locals 1\n"
+                f"{ann_block}"
+                "    # STARLIGHT_MEDIAEDITOR_BYPASS\n"
+                f"    invoke-static {{}}, {SL_COMPAT}->isMediaEditorAvailable()Z\n"
+                "    move-result v0\n"
+                "    return v0\n"
+            )
+            return header + new_body + footer
+
+        text = pm_pat.sub(_repl_pm_me, text)
+
+        # Int / Long versionCode getters querying "com.miui.mediaeditor"
+        ver_pat = re.compile(
+            r"(^\.method\s+[^\n]*\([^)]*\)([IJ])[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_ver_me(m):
+            nonlocal total
+            header, ret_type, body, footer = m.group(1), m.group(2), m.group(3), m.group(4)
+            if " abstract " in header or " native " in header or "STARLIGHT_MEDIAEDITOR_BYPASS" in body:
+                return m.group(0)
+            if '"com.miui.mediaeditor"' not in body:
+                return m.group(0)
+            if not any(tok in body for tok in ("->versionCode:I", "->getLongVersionCode()J", "->longVersionCode:J")):
+                return m.group(0)
+            if any(tok in body for tok in _LAUNCH_SIDE_EFFECT_TOKENS):
+                return m.group(0)
+            ann_block = _extract_method_annotations(body)
+            total += 1
+            if ret_type == "J":
+                new_body = (
+                    "    .locals 2\n"
+                    f"{ann_block}"
+                    "    # STARLIGHT_MEDIAEDITOR_BYPASS\n"
+                    f"    invoke-static {{}}, {SL_COMPAT}->getMediaEditorLongVersionCode()J\n"
+                    "    move-result-wide v0\n"
+                    "    return-wide v0\n"
+                )
+            else:
                 new_body = (
                     "    .locals 1\n"
                     f"{ann_block}"
                     "    # STARLIGHT_MEDIAEDITOR_BYPASS\n"
-                    f"    invoke-static {{}}, {SL_COMPAT}->isMediaEditorAvailable()Z\n"
+                    f"    invoke-static {{}}, {SL_COMPAT}->getMediaEditorVersionCode()I\n"
                     "    move-result v0\n"
                     "    return v0\n"
                 )
-                return header + new_body + footer
+            return header + new_body + footer
 
-            text = pm_pat.sub(_repl_pm_me, text)
+        text = ver_pat.sub(_repl_ver_me, text)
 
     # 17b. Vlog / Short Video / Dynamic Feature offline install bypass (unobfuscated + R8 string-anchor fallback)
     is_feat_mgr = (

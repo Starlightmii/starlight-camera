@@ -32,6 +32,10 @@ public class HapticFeedbackUtil {
         return true;
     }
 
+    public static boolean isSupportV2HapticFeedback() {
+        return true;
+    }
+
     public boolean isSupportMotorEffect(int effectId) {
         return true;
     }
@@ -44,7 +48,19 @@ public class HapticFeedbackUtil {
         return tick();
     }
 
+    public boolean performHapticFeedback(int effectId, int intensity, boolean always) {
+        return tick();
+    }
+
+    public boolean performHapticFeedback(int effectId, double intensity, String reason) {
+        return tick();
+    }
+
     public boolean performHapticFeedback(String key, boolean always) {
+        return tick();
+    }
+
+    public boolean performHapticFeedback(String key, boolean always, int priority) {
         return tick();
     }
 
@@ -54,6 +70,13 @@ public class HapticFeedbackUtil {
 
     public boolean performExtHapticFeedback(int effectId, boolean always) {
         return tick();
+    }
+
+    public boolean performExtHapticFeedback(int effectId, double intensity, String reason) {
+        return tick();
+    }
+
+    public void stop() {
     }
 
     public void release() {

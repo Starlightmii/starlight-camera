@@ -246,6 +246,17 @@ public class CameraAccessException extends Exception {
     public CameraAccessException(int problem, String msg) { super(msg); }
 }
 """,
+    "android/graphics/drawable/Drawable.java": """package android.graphics.drawable;
+public abstract class Drawable {
+}
+""",
+    "android/graphics/drawable/ColorDrawable.java": """package android.graphics.drawable;
+public class ColorDrawable extends Drawable {
+    private final int color;
+    public ColorDrawable(int color) { this.color = color; }
+    public int getColor() { return color; }
+}
+""",
 }
 
 TEST_HARNESS_JAVA = """package com.starlight.camera;
@@ -635,6 +646,27 @@ public class StarlightLeica64UnitTest {
                 StarlightStatsHud.parseMirroredCpuPct("busy=32 freq=585 cpu=47") == 47);
         check("StatsHud ignores absent/invalid cpu= token",
                 StarlightStatsHud.parseMirroredCpuPct("busy=32 freq=585") == -1);
+
+        // 11. r14 Deep-Scan fixes: x8.a obfu_res fallback drawables, MIUI Haptic shims, MediaEditor versionCode
+        android.graphics.drawable.Drawable fbZero = StarlightFilterEngine.safeFallbackDrawable();
+        android.graphics.drawable.Drawable fbAsset = StarlightFilterEngine.safeFallbackDrawableForAsset("obfu_res/ic_leica.webp");
+        check("safeFallbackDrawable() returns non-null transparent ColorDrawable",
+                fbZero instanceof android.graphics.drawable.ColorDrawable);
+        check("safeFallbackDrawableForAsset(String) returns non-null transparent ColorDrawable",
+                fbAsset instanceof android.graphics.drawable.ColorDrawable);
+        check("MiuiHapticFeedbackConstants defines standard MIUI flags",
+                miui.view.MiuiHapticFeedbackConstants.FLAG_MIUI_HAPTIC_VERSION == 2
+                        && miui.view.MiuiHapticFeedbackConstants.FLAG_MIUI_HAPTIC_TAP_NORMAL == 0x10000001
+                        && miui.view.MiuiHapticFeedbackConstants.FLAG_MIUI_HAPTIC_FLICK_LIGHT == 0x1000000E);
+        miui.util.HapticFeedbackUtil hfu = new miui.util.HapticFeedbackUtil(null);
+        hfu.stop();
+        check("HapticFeedbackUtil supports V2 haptic feedback & HyperOS overloads",
+                miui.util.HapticFeedbackUtil.isSupportV2HapticFeedback()
+                        && miui.util.HapticFeedbackUtil.isSupportLinearMotorVibrate()
+                        && !hfu.performHapticFeedback(miui.view.MiuiHapticFeedbackConstants.FLAG_MIUI_HAPTIC_TAP_NORMAL, 1.0, "shutter"));
+        check("MediaEditor synthetic versionCode bypass returns high int & long values",
+                StarlightFeatureCompat.getMediaEditorVersionCode() >= 2000000000
+                        && StarlightFeatureCompat.getMediaEditorLongVersionCode() >= 2000000000L);
 
         System.out.println("======================================================");
         System.out.println("Java Unit Tests: " + passed + " passed, " + failed + " failed.");

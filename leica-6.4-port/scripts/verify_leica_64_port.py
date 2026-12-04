@@ -522,6 +522,67 @@ R8_OBFUSCATED_FIXTURES = {
     const/4 v0, 0x0
     return v0
 .end method
+.method public static q(Landroid/content/pm/PackageManager;Landroid/content/Intent;)Z
+    .locals 2
+    const-string v0, "com.miui.mediaeditor"
+    const/4 v1, 0x0
+    invoke-virtual {p0, p1, v1}, Landroid/content/pm/PackageManager;->queryIntentActivities(Landroid/content/Intent;I)Ljava/util/List;
+    const/4 v0, 0x0
+    return v0
+.end method
+.method public static v(Landroid/content/pm/PackageManager;)I
+    .locals 2
+    const-string v0, "com.miui.mediaeditor"
+    const/4 v1, 0x0
+    invoke-virtual {p0, v0, v1}, Landroid/content/pm/PackageManager;->getPackageInfo(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;
+    move-result-object v0
+    iget v0, v0, Landroid/content/pm/PackageInfo;->versionCode:I
+    return v0
+.end method
+.method public static vLong(Landroid/content/pm/PackageManager;)J
+    .locals 2
+    const-string v0, "com.miui.mediaeditor"
+    const/4 v1, 0x0
+    invoke-virtual {p0, v0, v1}, Landroid/content/pm/PackageManager;->getPackageInfo(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;
+    move-result-object v0
+    invoke-virtual {v0}, Landroid/content/pm/PackageInfo;->getLongVersionCode()J
+    move-result-wide v0
+    return-wide v0
+.end method
+.method public static launch(Landroid/content/Context;Landroid/content/Intent;)Z
+    .locals 2
+    const-string v0, "com.miui.mediaeditor"
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
+    move-result-object v1
+    const/4 v0, 0x0
+    invoke-virtual {v1, p1, v0}, Landroid/content/pm/PackageManager;->resolveActivity(Landroid/content/Intent;I)Landroid/content/pm/ResolveInfo;
+    invoke-virtual {p0, p1}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
+    const/4 v0, 0x1
+    return v0
+.end method
+""",
+    "smali/x8/a.smali": """.class public Lx8/a;
+.super Ljava/lang/Object;
+.method public static c(Landroid/content/res/Resources;ILandroid/content/res/Resources$Theme;)Landroid/graphics/drawable/Drawable;
+    .locals 2
+    const-string p1, "obfu_res/ic_leica_filter.webp"
+    invoke-virtual {p0}, Landroid/content/res/Resources;->getAssets()Landroid/content/res/AssetManager;
+    move-result-object v0
+    invoke-virtual {v0, p1}, Landroid/content/res/AssetManager;->open(Ljava/lang/String;)Ljava/io/InputStream;
+    move-result-object v0
+    const/4 v1, 0x0
+    return-object v1
+.end method
+.method public static d(Landroid/content/res/Resources;I)Landroid/graphics/drawable/Drawable;
+    .locals 1
+    const-string p1, "obfu_res/ic_aliased.webp"
+    invoke-virtual {p0}, Landroid/content/res/Resources;->getAssets()Landroid/content/res/AssetManager;
+    move-result-object v0
+    invoke-virtual {v0, p1}, Landroid/content/res/AssetManager;->open(Ljava/lang/String;)Ljava/io/InputStream;
+    move-result-object p1
+    const/4 v0, 0x0
+    return-object v0
+.end method
 """,
     "smali/y7/v.smali": """.class public Ly7/v;
 .super Landroidx/preference/PreferenceFragmentCompat;
@@ -598,6 +659,13 @@ def test_unobfuscated_suite():
         mfm_txt = (root / "smali/com/android/camera/MultiFeatureManager.smali").read_text(encoding="utf-8")
         assert "StarlightFeatureCompat;->shouldSkipDynamicFeatureDownload()Z" in mfm_txt, "shouldSkipDynamicFeatureDownload missing!"
 
+        # Verify DrawableLoader obfu_res catch never reads clobbered p0/p1 parameter registers
+        dl_txt = (root / "smali/com/android/camera/DrawableLoader.smali").read_text(encoding="utf-8")
+        assert "StarlightFilterEngine;->safeFallbackDrawable()Landroid/graphics/drawable/Drawable;" in dl_txt, \
+            "DrawableLoader aliased out_reg==path_reg must call zero-arg safeFallbackDrawable()!"
+        assert "move/from16 v1, p1" not in dl_txt and "move-object/from16 v0, p0" not in dl_txt, \
+            "DrawableLoader obfu_res catch must NOT read p0/p1!"
+
         # Verify idempotency: second run modifies 0 files
         out2 = run_patcher(root)
         assert "Total modified smali files: 0" in out2, f"Patcher not idempotent! Output:\n{out2}"
@@ -651,7 +719,27 @@ def test_r8_obfuscated_suite():
         assert "StarlightFeatureCompat;->isDynamicFeatureInstalled(" in vlog_txt, "R8 Vlog SplitInstall bypass missed!"
 
         doc_txt = (root / "smali/com/miui/camera/DocGate.smali").read_text(encoding="utf-8")
-        assert "StarlightFeatureCompat;->isMediaEditorAvailable()Z" in doc_txt, "Base /com/miui/ MediaEditor bypass missed!"
+        assert doc_txt.count("StarlightFeatureCompat;->isMediaEditorAvailable()Z") == 2, \
+            "DocGate getPackageInfo + queryIntentActivities bypasses expected (2 hits)!"
+        assert "StarlightFeatureCompat;->getMediaEditorVersionCode()I" in doc_txt, \
+            "DocGate int versionCode bypass missing!"
+        assert "StarlightFeatureCompat;->getMediaEditorLongVersionCode()J" in doc_txt, \
+            "DocGate long getLongVersionCode bypass missing!"
+        assert "move-result-wide v0" in doc_txt and "return-wide v0" in doc_txt, \
+            "DocGate long versionCode bypass must use move-result-wide / return-wide!"
+        assert "startActivity(Landroid/content/Intent;)V" in doc_txt, \
+            "DocGate launch() with startActivity must NOT be short-circuited!"
+
+        # Exact r13 VerifyError regression: x8/a.smali overwrites p1 with String before AssetManager.open()
+        x8a_txt = (root / "smali/x8/a.smali").read_text(encoding="utf-8")
+        assert "invoke-static/range {p1 .. p1}, Lcom/starlight/camera/StarlightFilterEngine;->safeFallbackDrawableForAsset(Ljava/lang/String;)Landroid/graphics/drawable/Drawable;" in x8a_txt, \
+            "x8/a.c() must pass live String path register to safeFallbackDrawableForAsset(String)!"
+        assert "invoke-static {}, Lcom/starlight/camera/StarlightFilterEngine;->safeFallbackDrawable()Landroid/graphics/drawable/Drawable;" in x8a_txt, \
+            "x8/a.d() with aliased out_reg==path_reg must call zero-arg safeFallbackDrawable()!"
+        assert "move/from16 v1, p1" not in x8a_txt and "move-object/from16 v0, p0" not in x8a_txt, \
+            "CRITICAL VerifyError regression: x8/a.smali catch handler must NEVER copy clobbered p0/p1!"
+        assert "safeFallbackDrawable(Landroid/content/res/Resources;" not in x8a_txt, \
+            "CRITICAL VerifyError regression: x8/a.smali must NOT call 3-arg int-resId safeFallbackDrawable!"
 
         vid_pref = (root / "smali/y7/v.smali").read_text(encoding="utf-8")
         assert "StarlightGlass;->injectVideoSettings(" in vid_pref, "R8 Video PreferenceFragment pref_dolby_vision hook missed!"
@@ -712,6 +800,12 @@ def test_ksu_and_recovery_packages():
                 "system/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml",
                 "system/etc/device_features/sweetin.xml",
                 "system/etc/device_features/OP595DL1.xml",
+                "system/etc/device_features/ossi.xml",
+                "system/etc/device_features/sweet.xml",
+                "system/product/etc/device_features/sweetin.xml",
+                "system/product/etc/device_features/OP595DL1.xml",
+                "system/product/etc/device_features/ossi.xml",
+                "system/product/etc/device_features/sweet.xml",
             ):
                 assert req in names, f"Missing required KSU ZIP entry: {req}"
             sys_prop = z.read("system.prop").decode("utf-8", errors="replace")
@@ -723,9 +817,21 @@ def test_ksu_and_recovery_packages():
                 k, v = ln.split("=", 1)
                 assert len(k.encode("utf-8")) < 92 and len(v.encode("utf-8")) < 92, f"system.prop line >= 92 bytes: {ln}"
 
+            pfs_sh = z.read("post-fs-data.sh").decode("utf-8", errors="replace")
+            assert 'lowerdir="$MODDIR/system/etc:/system/etc" /system/etc' in pfs_sh, \
+                "Expected clean /system/etc overlay mount in post-fs-data.sh for ColorOS device_features!"
+            assert 'lowerdir="$MODDIR/system/product/etc:/product/etc" /product/etc' in pfs_sh, \
+                "Expected /product/etc overlay mount in post-fs-data.sh!"
+            assert ".mount_etc_device_features" in pfs_sh, \
+                "Expected targeted .mount_etc_device_features overlay branch in post-fs-data.sh!"
+            assert "[ -d /system/etc/device_features ]" not in pfs_sh, \
+                "Broken [ -d /system/etc/device_features ] guard must NOT exist in post-fs-data.sh!"
+
             service_sh = z.read("service.sh").decode("utf-8", errors="replace")
             assert "cpu=${CPU_PCT}" in service_sh, "Expected active-only CPU% mirror token in KSU service.sh!"
             assert "ACCESS_LOCAL_NETWORK" in service_sh, "Expected ACCESS_LOCAL_NETWORK non-fatal grant in KSU service.sh!"
+            assert ".mount_etc_device_features" in service_sh, \
+                "Expected boot-time device_features mount check & .mount_etc_device_features arming in service.sh!"
 
             for sh in ("customize.sh", "post-fs-data.sh", "service.sh", "uninstall.sh", "starlight_diag_enoent.sh"):
                 txt = z.read(sh).decode("utf-8", errors="replace")

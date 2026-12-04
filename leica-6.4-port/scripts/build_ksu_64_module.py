@@ -55,6 +55,7 @@ set_perm_recursive "$MODPATH/system" 0 0 0755 0644
 set_perm "$MODPATH/system/priv-app/MiuiCamera" 0 0 0755
 set_perm "$MODPATH/system/priv-app/MiuiCamera/MiuiCamera.apk" 0 0 0644
 [ -d "$MODPATH/system/etc/device_features" ] && set_perm_recursive "$MODPATH/system/etc/device_features" 0 0 0755 0644
+[ -d "$MODPATH/system/product/etc/device_features" ] && set_perm_recursive "$MODPATH/system/product/etc/device_features" 0 0 0755 0644
 [ -d "$MODPATH/system/vendor/lib64" ] && set_perm_recursive "$MODPATH/system/vendor/lib64" 0 0 0755 0644
 [ -f "$MODPATH/sepolicy.rule" ] && set_perm "$MODPATH/sepolicy.rule" 0 0 0644
 set_perm "$MODPATH/post-fs-data.sh" 0 0 0755
@@ -181,17 +182,16 @@ if [ "$DO_SELF_MOUNT" -eq 1 ]; then
         mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/priv-app:/system/priv-app" /system/priv-app >> "$LOG" 2>&1
         echo "priv-app mount rc=$?" >> "$LOG" 2>/dev/null
     fi
-    if [ -f "$MODDIR/system/etc/permissions/privapp-permissions-com.android.camera.xml" ] && [ ! -f /system/etc/permissions/privapp-permissions-com.android.camera.xml ]; then
-        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/etc/permissions:/system/etc/permissions" /system/etc/permissions >> "$LOG" 2>&1
-        echo "etc/permissions mount rc=$?" >> "$LOG" 2>/dev/null
+    # Overlay /system/etc directly (always exists on ColorOS) so permissions/, sysconfig/,
+    # AND new /system/etc/device_features/{OP595DL1,ossi,sweetin,sweet}.xml all mount cleanly
+    # in a single layer even when /system/etc/device_features does not exist on stock ColorOS!
+    if [ -d "$MODDIR/system/etc" ] && { [ ! -f /system/etc/device_features/sweetin.xml ] || [ ! -f /system/etc/permissions/privapp-permissions-com.android.camera.xml ]; }; then
+        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/etc:/system/etc" /system/etc >> "$LOG" 2>&1
+        echo "system/etc (permissions+sysconfig+device_features) mount rc=$?" >> "$LOG" 2>/dev/null
     fi
-    if [ -f "$MODDIR/system/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml" ] && [ ! -f /system/etc/sysconfig/hiddenapi-package-whitelist-com.android.camera.xml ]; then
-        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/etc/sysconfig:/system/etc/sysconfig" /system/etc/sysconfig >> "$LOG" 2>&1
-        echo "etc/sysconfig mount rc=$?" >> "$LOG" 2>/dev/null
-    fi
-    if [ -d "$MODDIR/system/etc/device_features" ] && [ -d /system/etc/device_features ] && [ ! -f /system/etc/device_features/sweetin.xml ]; then
-        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/etc/device_features:/system/etc/device_features" /system/etc/device_features >> "$LOG" 2>&1
-        echo "etc/device_features mount rc=$?" >> "$LOG" 2>/dev/null
+    if [ -d "$MODDIR/system/product/etc" ] && [ -d /product/etc ] && [ ! -f /product/etc/device_features/sweetin.xml ]; then
+        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/product/etc:/product/etc" /product/etc >> "$LOG" 2>&1
+        echo "product/etc (dual permissions+device_features) mount rc=$?" >> "$LOG" 2>/dev/null
     fi
     if [ -d "$MODDIR/system/vendor/lib64" ] && ls "$MODDIR/system/vendor/lib64/"*.so >/dev/null 2>&1; then
         FIRST_SO="$(ls "$MODDIR/system/vendor/lib64/"*.so 2>/dev/null | head -n 1)"
@@ -200,6 +200,16 @@ if [ "$DO_SELF_MOUNT" -eq 1 ]; then
             mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/vendor/lib64:/vendor/lib64" /vendor/lib64 >> "$LOG" 2>&1
             echo "vendor/lib64 mount rc=$?" >> "$LOG" 2>/dev/null
         fi
+    fi
+elif [ -f "$MODDIR/.mount_etc_device_features" ]; then
+    echo "running targeted /system/etc + /product/etc device_features overlay (priv-app kept native)" >> "$LOG" 2>/dev/null
+    if [ -d "$MODDIR/system/etc" ] && [ ! -f /system/etc/device_features/sweetin.xml ]; then
+        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/etc:/system/etc" /system/etc >> "$LOG" 2>&1
+        echo "targeted system/etc device_features mount rc=$?" >> "$LOG" 2>/dev/null
+    fi
+    if [ -d "$MODDIR/system/product/etc" ] && [ -d /product/etc ] && [ ! -f /product/etc/device_features/sweetin.xml ]; then
+        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/product/etc:/product/etc" /product/etc >> "$LOG" 2>&1
+        echo "targeted product/etc device_features mount rc=$?" >> "$LOG" 2>/dev/null
     fi
 else
     echo "deferring cleanly to native KernelSU-Next/root-manager mount (single layer)" >> "$LOG" 2>/dev/null
@@ -238,6 +248,17 @@ if [ -f "$MOD_APK" ] && [ ! -f "$SYS_APK" ]; then
     touch "$MODDIR/.force_self_mount"
 elif [ -f "$SYS_APK" ] && [ -f "$MODDIR/.force_self_mount" ]; then
     echo "SYS_APK visible with .force_self_mount" >> "$LOG" 2>/dev/null
+fi
+
+# Verify /system/etc/device_features mounted (ColorOS lacks stock /system/etc/device_features dir);
+# if native KSU skipped it, arm targeted /system/etc + /product/etc overlay without touching priv-app!
+if [ -f "$MODDIR/system/etc/device_features/sweetin.xml" ]; then
+    if [ ! -f /system/etc/device_features/sweetin.xml ] && [ ! -f /product/etc/device_features/sweetin.xml ]; then
+        echo "device_features XML missing after boot -> arming .mount_etc_device_features for next boot" >> "$LOG" 2>/dev/null
+        touch "$MODDIR/.mount_etc_device_features"
+    else
+        echo "device_features XML mounted healthy (/system/etc or /product/etc)" >> "$LOG" 2>/dev/null
+    fi
 fi
 
 # Locate busybox for root-switched app-namespace probe (H1/F12 check)
@@ -559,8 +580,9 @@ def main():
                 HIDDENAPI_WHITELIST_XML,
             )
 
-        for fname in DEVICE_FEATURE_NAMES:
-            write_text_entry(zf, f"system/etc/device_features/{fname}", features_xml)
+        for base in ("system/etc", "system/product/etc"):
+            for fname in DEVICE_FEATURE_NAMES:
+                write_text_entry(zf, f"{base}/device_features/{fname}", features_xml)
 
         if vendor_libs:
             pub_lines = []
@@ -609,6 +631,10 @@ def main():
             "system/etc/device_features/ossi.xml",
             "system/etc/device_features/sweetin.xml",
             "system/etc/device_features/sweet.xml",
+            "system/product/etc/device_features/OP595DL1.xml",
+            "system/product/etc/device_features/ossi.xml",
+            "system/product/etc/device_features/sweetin.xml",
+            "system/product/etc/device_features/sweet.xml",
             "system/priv-app/MiuiCamera/MiuiCamera.apk",
         ):
             assert req in names, f"Missing required KSU root entry: {req}"
@@ -619,7 +645,7 @@ def main():
     size_mb = out_zip.stat().st_size / (1024 * 1024)
     print(
         f"[build_ksu_64_module] SUCCESS: {out_zip} ({size_mb:.1f} MB, "
-        f"dual_etc_xmls=2, device_features=4, vendor_libs={len(vendor_libs)}, "
+        f"dual_etc_xmls=2, device_features=8, vendor_libs={len(vendor_libs)}, "
         f"diag_bundled={diag_script_text is not None}) sha256={digest}"
     )
 

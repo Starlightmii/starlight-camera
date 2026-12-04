@@ -40,6 +40,9 @@ public final class StarlightFeatureCompat {
             "/system/etc/device_features/ossi.xml",
             "/system/etc/device_features/sweetin.xml",
             "/system/etc/device_features/sweet.xml",
+            "/product/etc/device_features/OP595DL1.xml",
+            "/product/etc/device_features/ossi.xml",
+            "/product/etc/device_features/sweetin.xml",
             "/product/etc/device_features/sweet.xml",
             "/vendor/etc/device_features/sweet.xml",
             "/data/local/tmp/starlight_device_features/sweetin.xml"
@@ -799,6 +802,20 @@ public final class StarlightFeatureCompat {
     public static boolean isMediaEditorAvailable() {
         sDocsBypassHits.incrementAndGet();
         return true;
+    }
+
+    /**
+     * Returns a high synthetic versionCode for com.miui.mediaeditor so Leica v6.4 version-gated
+     * Gallery Editor capability checks pass without prompting "Install Gallery Editor" on ColorOS.
+     */
+    public static int getMediaEditorVersionCode() {
+        sDocsBypassHits.incrementAndGet();
+        return 2000000000;
+    }
+
+    public static long getMediaEditorLongVersionCode() {
+        sDocsBypassHits.incrementAndGet();
+        return 2000000000L;
     }
 
     /**
