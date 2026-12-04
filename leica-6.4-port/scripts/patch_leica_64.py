@@ -14,6 +14,8 @@ audio, AI scene, and Pro Video HAL hooks:
   7. MiuiCameraSound 11-pack DSP sound interceptor (Stock default) -> StarlightSounds.interceptMiuiSound
   8. AI Scene detection hook -> StarlightObjectTagger.onMiuiAiScene
   9. MediaRecorder bitrate & FPS hooks -> StarlightHalGuard
+  10. Android 17 MagicStringResources / ResourcesManager.getOrCreateActivityResourcesStructLocked
+      & custom Instrumentation.callActivityOnCreate crash guards (fixes launch crash on ColorOS 17)
 
 Credits: Starlight.
 """
@@ -180,6 +182,112 @@ def patch_vendor_keys_and_highspeed(text: str):
         text = pat_hs.sub(_repl_hs, text)
 
     return text, total
+
+
+def patch_a17_resources_manager_guard(text: str):
+    """10a. Neutralize fatal RuntimeException rethrow in MagicStringResources ResourcesManager hook."""
+    if '"getOrCreateActivityResourcesStructLocked"' not in text or "STARLIGHT_A17_RESMGR_GUARD" in text:
+        return text, 0
+
+    method_pat = re.compile(
+        r"(^\.method\s+[^\n]*\n)(.*?)(^\.end method)",
+        re.MULTILINE | re.DOTALL,
+    )
+    count = 0
+
+    def _repl_method(m):
+        nonlocal count
+        header, body, footer = m.group(1), m.group(2), m.group(3)
+        if '"getOrCreateActivityResourcesStructLocked"' not in body:
+            return m.group(0)
+        # Determine return type from method signature
+        sig_m = re.search(r"\)(\S+)\s*$", header.strip())
+        if not sig_m:
+            return m.group(0)
+        ret_type = sig_m.group(1)
+
+        if ret_type == "V":
+            safe_ret = "    # STARLIGHT_A17_RESMGR_GUARD\n    return-void"
+            min_loc = 0
+        elif ret_type in ("Z", "B", "S", "C", "I"):
+            safe_ret = "    # STARLIGHT_A17_RESMGR_GUARD\n    const/4 v0, 0x0\n    return v0"
+            min_loc = 1
+        elif ret_type.startswith("L") or ret_type.startswith("["):
+            safe_ret = "    # STARLIGHT_A17_RESMGR_GUARD\n    const/4 v0, 0x0\n    return-object v0"
+            min_loc = 1
+        else:
+            return m.group(0)
+
+        lines = body.splitlines(keepends=True)
+        changed = False
+        out_lines = []
+        for idx, line in enumerate(lines):
+            if re.match(r"^[ \t]*throw\s+[vp]\d+\b", line):
+                # Check recent preceding lines for RuntimeException constructor (safe outside monitor-exit)
+                window = "".join(lines[max(0, idx - 16) : idx])
+                if "Ljava/lang/RuntimeException;-><init>" in window:
+                    out_lines.append(safe_ret + "\n")
+                    changed = True
+                    count += 1
+                    continue
+            out_lines.append(line)
+
+        if not changed:
+            return m.group(0)
+        new_body = "".join(out_lines)
+        if min_loc > 0:
+            new_body = bump_locals(new_body, min_loc)
+        return header + new_body + footer
+
+    return method_pat.sub(_repl_method, text), count
+
+
+def patch_a17_instrumentation_guard(text: str):
+    """10b. Guard helper calls inside custom Instrumentation.callActivityOnCreate against Android 17 hidden-API crashes."""
+    if ".super Landroid/app/Instrumentation;" not in text or "STARLIGHT_A17_INSTR_GUARD" in text:
+        return text, 0
+    if "callActivityOnCreate(" not in text:
+        return text, 0
+
+    method_pat = re.compile(
+        r"(^\.method\s+[^\n]*callActivityOnCreate\(Landroid/app/Activity;Landroid/os/Bundle;(?:Landroid/os/PersistableBundle;)?\)V[^\n]*\n)(.*?)(^\.end method)",
+        re.MULTILINE | re.DOTALL,
+    )
+    invoke_void_pat = re.compile(
+        r"^([ \t]*)(invoke-(?:static|virtual|direct|interface)(?:/range)?\s+\{[^}]+\},\s*(L[^;]+;->([^(\s]+)\([^)]*\)V))\s*$",
+        re.MULTILINE,
+    )
+    count = 0
+
+    def _repl_method(m):
+        nonlocal count
+        header, body, footer = m.group(1), m.group(2), m.group(3)
+        if " abstract " in header or " native " in header:
+            return m.group(0)
+
+        def _wrap_invoke(im):
+            nonlocal count
+            indent, full_invoke, target, method_name = im.group(1), im.group(2), im.group(3), im.group(4)
+            # Never swallow the actual Instrumentation.callActivityOnCreate delegation or framework calls
+            if method_name == "callActivityOnCreate":
+                return im.group(0)
+            if target.startswith(("Landroid/", "Ljava/", "Landroidx/", "Lcom/starlight/")):
+                return im.group(0)
+            count += 1
+            lbl = f"sl_a17_instr_{count}"
+            return (
+                f"{indent}# STARLIGHT_A17_INSTR_GUARD\n"
+                f"{indent}:try_start_{lbl}\n"
+                f"{indent}{full_invoke}\n"
+                f"{indent}:try_end_{lbl}\n"
+                f"{indent}.catch Ljava/lang/Throwable; {{:try_start_{lbl} .. :try_end_{lbl}}} :catch_{lbl}\n"
+                f"{indent}:catch_{lbl}"
+            )
+
+        new_body = invoke_void_pat.sub(_wrap_invoke, body)
+        return header + new_body + footer
+
+    return method_pat.sub(_repl_method, text), count
 
 
 def patch_candy_lut(text: str):
@@ -453,6 +561,8 @@ def main():
     stats = {
         "containsTarget_a17": 0,
         "vendorKeys_highSpeed_a17": 0,
+        "a17_res_mgr_throw_guard": 0,
+        "a17_instrumentation_guard": 0,
         "candySdk_lut_guard": 0,
         "activity_base": 0,
         "base_module": 0,
@@ -490,6 +600,12 @@ def main():
 
         cur, c = patch_vendor_keys_and_highspeed(cur)
         stats["vendorKeys_highSpeed_a17"] += c
+
+        cur, c = patch_a17_resources_manager_guard(cur)
+        stats["a17_res_mgr_throw_guard"] += c
+
+        cur, c = patch_a17_instrumentation_guard(cur)
+        stats["a17_instrumentation_guard"] += c
 
         cur, c = patch_candy_lut(cur)
         stats["candySdk_lut_guard"] += c

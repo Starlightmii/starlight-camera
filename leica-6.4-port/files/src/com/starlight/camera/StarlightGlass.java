@@ -209,27 +209,35 @@ public final class StarlightGlass {
         if (activity == null || !isCameraActivity(activity)) {
             return;
         }
-        sActivity = new WeakReference<>(activity);
-        sAppContext = activity.getApplicationContext();
-        sMain = new Handler(Looper.getMainLooper());
-        StarlightLogger.init(sAppContext);
-        StarlightFilterEngine.init(sAppContext);
-        StarlightHalGuard.init(sAppContext);
-        StarlightSounds.init(sAppContext);
-        StarlightObjectTagger.init(sAppContext);
-        registerMediaObservers(sAppContext);
-        StarlightLogger.i("LIFECYCLE", "Leica64.install (pure stock UI mode) sound="
-                + StarlightSounds.activePack(sAppContext)
-                + " hud=" + prefs(sAppContext).getBoolean(KEY_STATS_HUD, false)
-                + " ar=" + StarlightArOverlay.isEnabled(sAppContext)
-                + " gpuLutFallback=" + StarlightFilterEngine.isGpuFallbackActive(sAppContext));
-        if (activity.getWindow() != null && activity.getWindow().getDecorView() != null) {
-            activity.getWindow().getDecorView().post(() -> {
-                Activity current = currentActivity();
-                if (current != null && !current.isFinishing()) {
-                    syncOptionalOverlays(current);
-                }
-            });
+        try {
+            sActivity = new WeakReference<>(activity);
+            sAppContext = activity.getApplicationContext();
+            sMain = new Handler(Looper.getMainLooper());
+            StarlightLogger.init(sAppContext);
+            StarlightFilterEngine.init(sAppContext);
+            StarlightHalGuard.init(sAppContext);
+            StarlightSounds.init(sAppContext);
+            StarlightObjectTagger.init(sAppContext);
+            registerMediaObservers(sAppContext);
+            StarlightLogger.i("LIFECYCLE", "Leica64.install (pure stock UI mode) sound="
+                    + StarlightSounds.activePack(sAppContext)
+                    + " hud=" + prefs(sAppContext).getBoolean(KEY_STATS_HUD, false)
+                    + " ar=" + StarlightArOverlay.isEnabled(sAppContext)
+                    + " gpuLutFallback=" + StarlightFilterEngine.isGpuFallbackActive(sAppContext));
+            if (activity.getWindow() != null && activity.getWindow().getDecorView() != null) {
+                activity.getWindow().getDecorView().post(() -> {
+                    try {
+                        Activity current = currentActivity();
+                        if (current != null && !current.isFinishing()) {
+                            syncOptionalOverlays(current);
+                        }
+                    } catch (Throwable t) {
+                        Log.w(TAG, "syncOptionalOverlays(install): " + t.getMessage());
+                    }
+                });
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "install: " + t.getMessage());
         }
     }
 
@@ -242,31 +250,47 @@ public final class StarlightGlass {
         if (activity == null || !isCameraActivity(activity)) {
             return;
         }
-        sActivity = new WeakReference<>(activity);
-        sAppContext = activity.getApplicationContext();
-        if (sMain == null) sMain = new Handler(Looper.getMainLooper());
-        StarlightLogger.init(sAppContext);
-        StarlightFilterEngine.init(sAppContext);
-        StarlightHalGuard.init(sAppContext);
-        StarlightSounds.init(sAppContext);
-        StarlightObjectTagger.init(sAppContext);
-        sMain.post(() -> syncOptionalOverlays(activity));
+        try {
+            sActivity = new WeakReference<>(activity);
+            sAppContext = activity.getApplicationContext();
+            if (sMain == null) sMain = new Handler(Looper.getMainLooper());
+            StarlightLogger.init(sAppContext);
+            StarlightFilterEngine.init(sAppContext);
+            StarlightHalGuard.init(sAppContext);
+            StarlightSounds.init(sAppContext);
+            StarlightObjectTagger.init(sAppContext);
+            sMain.post(() -> {
+                try {
+                    syncOptionalOverlays(activity);
+                } catch (Throwable t) {
+                    Log.w(TAG, "syncOptionalOverlays(resume): " + t.getMessage());
+                }
+            });
+        } catch (Throwable t) {
+            Log.w(TAG, "onResume: " + t.getMessage());
+        }
     }
 
     public static void onPause(Activity activity) {
-        StarlightStatsHud.pause();
+        try {
+            StarlightStatsHud.pause();
+        } catch (Throwable ignored) {
+        }
     }
 
     public static void onDestroy(Activity activity) {
         if (activity == null) return;
-        Activity current = currentActivity();
-        if (current != null && current != activity) return;
-        unregisterMediaObservers(sAppContext);
-        StarlightStatsHud.destroy();
-        StarlightProgressUi.destroy();
-        StarlightArOverlay.destroy();
-        StarlightControl.setActiveModule(null);
-        sActivity = null;
+        try {
+            Activity current = currentActivity();
+            if (current != null && current != activity) return;
+            unregisterMediaObservers(sAppContext);
+            StarlightStatsHud.destroy();
+            StarlightProgressUi.destroy();
+            StarlightArOverlay.destroy();
+            StarlightControl.setActiveModule(null);
+            sActivity = null;
+        } catch (Throwable ignored) {
+        }
     }
 
     public static void onActivityResult(int requestCode, int resultCode, Intent data) {
