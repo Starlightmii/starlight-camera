@@ -14,6 +14,7 @@ import android.net.Uri;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
 import android.os.Process;
 import android.provider.MediaStore;
 import android.util.Log;
@@ -22,7 +23,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -157,7 +157,7 @@ final class StarlightUpscale {
                         "Saving " + outDim + " to DCIM", 88, gpuAccel);
 
                 int jpegQuality = potato ? 95 : 98;
-                String savedName = save(app, output, info.name, jpegQuality);
+                String savedName = save(app, output, info.uri, info.name, jpegQuality);
                 output.recycle();
                 if (savedName == null) {
                     StarlightLogger.w("UPSCALE", "Could not save upscaled photo " + info.name);
@@ -177,6 +177,50 @@ final class StarlightUpscale {
                 StarlightLogger.e("UPSCALE", "autoPhoto failed", t);
             } finally {
                 if (!completed) StarlightProgressUi.dismiss(app);
+                BUSY.set(false);
+            }
+        });
+    }
+
+    /**
+     * Standalone post-capture 3D-LUT pass when native libMiFilterSDK has latched an Android 17 fault
+     * and Auto Photo Upscale is OFF. Applies the active Leica/Filter LUT to freshly captured DCIM photos.
+     */
+    static void applyStandaloneFallbackLut(final Context context) {
+        if (context == null) return;
+        final Context app = context.getApplicationContext();
+        if (!StarlightFilterEngine.isGpuFallbackActive(app) || !StarlightFilterEngine.hasActiveLut()) {
+            return;
+        }
+        if (!BUSY.compareAndSet(false, true)) return;
+        EXEC.execute(() -> {
+            try {
+                PhotoInfo info = waitForSettledFreshPhoto(app);
+                if (info == null) return;
+                synchronized (PROCESSED_PHOTO_IDS) {
+                    if (PROCESSED_PHOTO_IDS.contains(info.id)) return;
+                    PROCESSED_PHOTO_IDS.add(info.id);
+                    if (PROCESSED_PHOTO_IDS.size() > 64) {
+                        PROCESSED_PHOTO_IDS.clear();
+                        PROCESSED_PHOTO_IDS.add(info.id);
+                    }
+                }
+                Bitmap source = decode(app, info.uri);
+                if (source == null) return;
+                source = orient(app, info.uri, source);
+                Bitmap graded = StarlightFilterEngine.applyFallbackLutOrNull(app, source);
+                if (graded != null) {
+                    String savedName = saveWithPrefix(app, graded, info.uri, "LeicaLUT_", info.name, 97);
+                    graded.recycle();
+                    if (savedName != null) {
+                        StarlightLogger.i("FILTER", "Standalone 3D-LUT photo saved=" + savedName);
+                    }
+                } else {
+                    source.recycle();
+                }
+            } catch (Throwable t) {
+                StarlightLogger.w("FILTER", "applyStandaloneFallbackLut failed: " + t.getMessage());
+            } finally {
                 BUSY.set(false);
             }
         });
@@ -340,13 +384,22 @@ final class StarlightUpscale {
     }
 
     private static Bitmap orient(Context context, Uri uri, Bitmap bitmap) {
-        int orientation = ExifInterface.ORIENTATION_NORMAL;
+        int orientation = ExifInterface.ORIENTATION_UNDEFINED;
         try (InputStream is = context.getContentResolver().openInputStream(uri)) {
             if (is != null) {
                 orientation = new ExifInterface(is).getAttributeInt(
-                        ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+                        ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED);
             }
         } catch (Throwable ignored) {
+        }
+        if (orientation == ExifInterface.ORIENTATION_UNDEFINED) {
+            try (InputStream is = context.getContentResolver().openInputStream(uri)) {
+                int parsed = StarlightSR.parseTiffOrientation(is);
+                if (parsed >= 1 && parsed <= 8) {
+                    orientation = parsed;
+                }
+            } catch (Throwable ignored) {
+            }
         }
         Matrix matrix = new Matrix();
         switch (orientation) {
@@ -370,34 +423,81 @@ final class StarlightUpscale {
 
     private static Bitmap upscaleWithGpuIfEnabled(Context context, Bitmap source, int scale,
                                                   long maxOutputPixels, boolean useGpu, float sharpen) {
-        if (!useGpu) return null;
         try {
-            Class<?> cls = Class.forName("com.starlight.camera.StarlightSR");
-            Method method = cls.getMethod("upscaleBitmap", Context.class, Bitmap.class,
-                    int.class, long.class, boolean.class, float.class);
-            Object result = method.invoke(null, context, source,
-                    Math.max(2, Math.min(4, scale)), maxOutputPixels, true, sharpen);
-            if (result instanceof Bitmap) return (Bitmap) result;
-        } catch (Throwable ignored) {
+            return StarlightSR.upscaleBitmap(context, source,
+                    Math.max(2, Math.min(4, scale)), maxOutputPixels, useGpu, sharpen);
+        } catch (Throwable t) {
+            StarlightLogger.w("UPSCALE", "StarlightSR.upscaleBitmap failed: " + t.getMessage());
+            return null;
         }
-        return null;
     }
 
     private static Bitmap fallbackUpscale(Bitmap source, int scale, long maxOutputPixels) {
         try {
-            int factor = Math.max(2, Math.min(4, scale));
-            long targetPixels = ((long) source.getWidth()) * source.getHeight() * factor * factor;
-            double cap = Math.min(1.0d, Math.sqrt(maxOutputPixels / (double) Math.max(1L, targetPixels)));
-            int width = Math.max(source.getWidth(), (int) Math.round(source.getWidth() * factor * cap));
-            int height = Math.max(source.getHeight(), (int) Math.round(source.getHeight() * factor * cap));
-            return Bitmap.createScaledBitmap(source, width, height, true);
+            Bitmap srCpu = StarlightSR.upscaleCpuFallback(source, scale, maxOutputPixels);
+            if (srCpu != null) return srCpu;
+            int[] dim = StarlightSR.computeTargetSize(source.getWidth(), source.getHeight(), scale, maxOutputPixels);
+            return Bitmap.createScaledBitmap(source, dim[0], dim[1], true);
         } catch (Throwable t) {
             return null;
         }
     }
 
-    private static String save(Context context, Bitmap bitmap, String sourceName, int jpegQuality) {
-        String name = "Upscaled_" + stem(sourceName) + ".jpg";
+    private static String save(Context context, Bitmap bitmap, Uri sourceUri, String sourceName, int jpegQuality) {
+        return saveWithPrefix(context, bitmap, sourceUri, "Upscaled_", sourceName, jpegQuality);
+    }
+
+    private static final String[] EXIF_COPY_TAGS = {
+            ExifInterface.TAG_DATETIME,
+            ExifInterface.TAG_DATETIME_ORIGINAL,
+            ExifInterface.TAG_DATETIME_DIGITIZED,
+            ExifInterface.TAG_MAKE,
+            ExifInterface.TAG_MODEL,
+            ExifInterface.TAG_FOCAL_LENGTH,
+            ExifInterface.TAG_F_NUMBER,
+            ExifInterface.TAG_EXPOSURE_TIME,
+            ExifInterface.TAG_ISO_SPEED_RATINGS,
+            ExifInterface.TAG_WHITE_BALANCE,
+            ExifInterface.TAG_FLASH,
+            ExifInterface.TAG_GPS_LATITUDE,
+            ExifInterface.TAG_GPS_LATITUDE_REF,
+            ExifInterface.TAG_GPS_LONGITUDE,
+            ExifInterface.TAG_GPS_LONGITUDE_REF,
+            ExifInterface.TAG_GPS_ALTITUDE,
+            ExifInterface.TAG_GPS_ALTITUDE_REF
+    };
+
+    private static void copyExifMetadata(Context context, Uri srcUri, Uri dstUri) {
+        if (context == null || srcUri == null || dstUri == null) return;
+        try {
+            ContentResolver resolver = context.getContentResolver();
+            ExifInterface srcExif;
+            try (InputStream is = resolver.openInputStream(srcUri)) {
+                if (is == null) return;
+                srcExif = new ExifInterface(is);
+            }
+            try (ParcelFileDescriptor pfd = resolver.openFileDescriptor(dstUri, "rw")) {
+                if (pfd == null) return;
+                ExifInterface dstExif = new ExifInterface(pfd.getFileDescriptor());
+                for (String tag : EXIF_COPY_TAGS) {
+                    String val = srcExif.getAttribute(tag);
+                    if (val != null && !val.isEmpty()) {
+                        dstExif.setAttribute(tag, val);
+                    }
+                }
+                // Output pixels are already upright after orient(); prevent double rotation
+                dstExif.setAttribute(ExifInterface.TAG_ORIENTATION,
+                        String.valueOf(ExifInterface.ORIENTATION_NORMAL));
+                dstExif.saveAttributes();
+            }
+        } catch (Throwable t) {
+            StarlightLogger.w("UPSCALE", "copyExifMetadata skipped: " + t.getMessage());
+        }
+    }
+
+    private static String saveWithPrefix(Context context, Bitmap bitmap, Uri sourceUri,
+                                         String prefix, String sourceName, int jpegQuality) {
+        String name = prefix + stem(sourceName) + ".jpg";
         ContentResolver resolver = context.getContentResolver();
         Uri uri = null;
         try {
@@ -416,6 +516,7 @@ final class StarlightUpscale {
                     throw new IllegalStateException("compress failed");
                 }
             }
+            copyExifMetadata(context, sourceUri, uri);
             ContentValues done = new ContentValues();
             done.put(MediaStore.MediaColumns.IS_PENDING, 0);
             resolver.update(uri, done, null, null);
@@ -473,7 +574,8 @@ final class StarlightUpscale {
                 long size = cursor.getLong(3);
                 long addedSec = cursor.getLong(4);
                 if (name == null || size < MIN_MEDIA_SIZE_BYTES
-                        || name.startsWith("Upscaled_") || name.contains("_Upscaled")) continue;
+                        || name.startsWith("Upscaled_") || name.contains("_Upscaled")
+                        || name.startsWith("LeicaLUT_")) continue;
                 if (addedSec > 0 && Math.abs(nowSec - addedSec) > 45L) continue;
                 long id = cursor.getLong(0);
                 String path = cursor.getString(2);

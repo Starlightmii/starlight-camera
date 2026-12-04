@@ -421,30 +421,62 @@ final class StarlightStatsHud {
 
     private static int readCpuUsagePct() {
         String line = readSmallText(new File("/proc/stat"));
-        if (line == null || !line.startsWith("cpu ")) return sLastCpuPct;
-        try {
-            String[] toks = line.trim().split("\\s+");
-            if (toks.length >= 5) {
-                long user = Long.parseLong(toks[1]);
-                long nice = Long.parseLong(toks[2]);
-                long sys = Long.parseLong(toks[3]);
-                long idle = Long.parseLong(toks[4]);
-                long iowait = toks.length > 5 ? Long.parseLong(toks[5]) : 0L;
-                long irq = toks.length > 6 ? Long.parseLong(toks[6]) : 0L;
-                long softirq = toks.length > 7 ? Long.parseLong(toks[7]) : 0L;
-                long total = user + nice + sys + idle + iowait + irq + softirq;
-                long idleAll = idle + iowait;
-                if (sPrevCpuTotal > 0L && total > sPrevCpuTotal) {
-                    long dTotal = total - sPrevCpuTotal;
-                    long dIdle = Math.max(0L, idleAll - sPrevCpuIdle);
-                    sLastCpuPct = (int) Math.max(0L, Math.min(100L, ((dTotal - dIdle) * 100L) / dTotal));
+        if (line != null && line.startsWith("cpu ")) {
+            try {
+                String[] toks = line.trim().split("\\s+");
+                if (toks.length >= 5) {
+                    long user = Long.parseLong(toks[1]);
+                    long nice = Long.parseLong(toks[2]);
+                    long sys = Long.parseLong(toks[3]);
+                    long idle = Long.parseLong(toks[4]);
+                    long iowait = toks.length > 5 ? Long.parseLong(toks[5]) : 0L;
+                    long irq = toks.length > 6 ? Long.parseLong(toks[6]) : 0L;
+                    long softirq = toks.length > 7 ? Long.parseLong(toks[7]) : 0L;
+                    long total = user + nice + sys + idle + iowait + irq + softirq;
+                    long idleAll = idle + iowait;
+                    if (sPrevCpuTotal > 0L && total > sPrevCpuTotal) {
+                        long dTotal = total - sPrevCpuTotal;
+                        long dIdle = Math.max(0L, idleAll - sPrevCpuIdle);
+                        sLastCpuPct = (int) Math.max(0L, Math.min(100L, ((dTotal - dIdle) * 100L) / dTotal));
+                    }
+                    sPrevCpuTotal = total;
+                    sPrevCpuIdle = idleAll;
+                    return sLastCpuPct;
                 }
-                sPrevCpuTotal = total;
-                sPrevCpuIdle = idleAll;
+            } catch (Throwable ignored) {
+            }
+        }
+        // Android 17 SELinux blocks /proc/stat for untrusted/priv camera apps; fall back to
+        // KernelSU active-only mirrored cpu=<pct> token in /dev/starlight_gpu_stat.
+        for (String path : KSU_GPU_STAT_PATHS) {
+            File ksuStat = new File(path);
+            if (ksuStat.exists() && ksuStat.canRead()) {
+                long ageMs = Math.abs(System.currentTimeMillis() - ksuStat.lastModified());
+                if (ageMs < 20_000L) {
+                    int mirrored = parseMirroredCpuPct(readSmallText(ksuStat));
+                    if (mirrored >= 0) {
+                        sLastCpuPct = mirrored;
+                        return sLastCpuPct;
+                    }
+                }
+            }
+        }
+        return sLastCpuPct;
+    }
+
+    static int parseMirroredCpuPct(String raw) {
+        if (raw == null || raw.isEmpty()) return -1;
+        try {
+            String[] toks = raw.trim().split("\\s+");
+            for (String tok : toks) {
+                if (tok.startsWith("cpu=")) {
+                    int v = Integer.parseInt(tok.substring(4));
+                    if (v >= 0 && v <= 100) return v;
+                }
             }
         } catch (Throwable ignored) {
         }
-        return sLastCpuPct;
+        return -1;
     }
 
     private static String readGpuStats() {

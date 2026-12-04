@@ -163,11 +163,33 @@ public final class StarlightSounds {
         AUDIO_EXEC.execute(() -> playPcmBlocking(getOrSynthesize(pack, cue)));
     }
 
+    /**
+     * Zero-pads short PCM clips to at least {@code minBufBytes / 2} samples so AudioTrack.MODE_STATIC
+     * never plays trailing uninitialized buffer bytes on short UI detent/click ticks.
+     */
+    static short[] padForStaticTrack(short[] pcm, int minBufBytes) {
+        if (pcm == null) return new short[0];
+        int minSamples = Math.max(0, (minBufBytes + 1) / 2);
+        if (pcm.length >= minSamples) {
+            return pcm;
+        }
+        short[] padded = new short[minSamples];
+        System.arraycopy(pcm, 0, padded, 0, pcm.length);
+        return padded;
+    }
+
+    static short[] synthesizeForTest(String pack, int cue) {
+        return getOrSynthesize(pack, cue);
+    }
+
     private static void playPcmBlocking(short[] pcm) {
         if (pcm == null || pcm.length == 0) return;
         AudioTrack track = null;
         try {
-            int bytes = pcm.length * 2;
+            int minBuf = AudioTrack.getMinBufferSize(
+                    SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            short[] safePcm = padForStaticTrack(pcm, minBuf);
+            int bytes = safePcm.length * 2;
             AudioAttributes attrs = new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -180,13 +202,12 @@ public final class StarlightSounds {
             track = new AudioTrack.Builder()
                     .setAudioAttributes(attrs)
                     .setAudioFormat(format)
-                    .setBufferSizeInBytes(Math.max(bytes, AudioTrack.getMinBufferSize(
-                            SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)))
+                    .setBufferSizeInBytes(bytes)
                     .setTransferMode(AudioTrack.MODE_STATIC)
                     .build();
-            track.write(pcm, 0, pcm.length);
+            track.write(safePcm, 0, safePcm.length);
             track.play();
-            long waitMs = ((pcm.length * 1000L) / SAMPLE_RATE) + 22L;
+            long waitMs = ((safePcm.length * 1000L) / SAMPLE_RATE) + 22L;
             try {
                 Thread.sleep(Math.min(waitMs, 520L));
             } catch (InterruptedException ignored) {

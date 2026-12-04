@@ -38,12 +38,19 @@ import java.util.concurrent.Executor;
  * Credits: Starlight.
  */
 public final class StarlightHalGuard {
+    private static final int MODE_FUN = 161;
     private static final int MODE_VIDEO = 162;
     private static final int MODE_FAST_MOTION = 169;
     private static final int MODE_SLOW_MOTION = 172;
+    private static final int MODE_NIGHT = 173;
+    private static final int MODE_LIVE = 174;
     private static final int MODE_HIGH_RES = 175;
+    private static final int MODE_VV = 179;
     private static final int MODE_PRO_VIDEO = 180;
+    private static final int MODE_MI_LIVE = 183;
+    private static final int MODE_DOCUMENT = 186;
     private static final int MODE_MOVIE_A = 211;
+    private static final int MODE_VLOG_PRO = 219;
     private static final int MODE_MOVIE_B = 227;
     private static final int OP_MODE_SAT_UNSAFE = 0x9002;
     private static final int OP_MODE_SAFE_NORMAL = 0x9005;
@@ -57,6 +64,10 @@ public final class StarlightHalGuard {
     private static volatile boolean sShootSteadyActive = false;
     private static volatile boolean sActiveHighSpeedVideo = false;
     private static final Map<String, Range<Integer>[]> sFpsRangesCache = new HashMap<>();
+    private static final java.util.concurrent.atomic.AtomicInteger sRoleIdRemapCount = new java.util.concurrent.atomic.AtomicInteger(0);
+    private static final java.util.concurrent.atomic.AtomicInteger sHighSpeedUpgrades = new java.util.concurrent.atomic.AtomicInteger(0);
+    private static final java.util.concurrent.atomic.AtomicInteger sSatBlockedCount = new java.util.concurrent.atomic.AtomicInteger(0);
+    private static final java.util.concurrent.atomic.AtomicInteger sHiResKeyGuardCount = new java.util.concurrent.atomic.AtomicInteger(0);
 
     private StarlightHalGuard() {
     }
@@ -89,6 +100,151 @@ public final class StarlightHalGuard {
         return false;
     }
 
+    /**
+     * Safe CameraManager.openCamera wrappers that remap Xiaomi logical/role IDs (21=UW, 22/24=Macro,
+     * 20/60=Wide) to probed ColorOS 17 sweet/sweetin public IDs (0, 1, 3, 4/5) so 0.6x & Macro switch cleanly.
+     */
+    public static void openCameraSafe(
+            CameraManager manager,
+            String cameraId,
+            CameraDevice.StateCallback callback,
+            Handler handler) throws CameraAccessException {
+        if (manager == null) return;
+        String mapped = StarlightFeatureCompat.mapCameraIdForColorOs(cameraId);
+        if (cameraId != null && !cameraId.equals(mapped)) {
+            sRoleIdRemapCount.incrementAndGet();
+        }
+        sLastCameraId = mapped;
+        manager.openCamera(mapped, callback, handler);
+    }
+
+    public static void openCameraSafe(
+            CameraManager manager,
+            String cameraId,
+            Executor executor,
+            CameraDevice.StateCallback callback) throws CameraAccessException {
+        if (manager == null) return;
+        String mapped = StarlightFeatureCompat.mapCameraIdForColorOs(cameraId);
+        if (cameraId != null && !cameraId.equals(mapped)) {
+            sRoleIdRemapCount.incrementAndGet();
+        }
+        sLastCameraId = mapped;
+        manager.openCamera(mapped, executor, callback);
+    }
+
+    public static CameraCharacteristics getCameraCharacteristicsSafe(
+            CameraManager manager, String cameraId) throws CameraAccessException {
+        if (manager == null) {
+            throw new IllegalArgumentException("CameraManager is null");
+        }
+        String mapped = StarlightFeatureCompat.mapCameraIdForColorOs(cameraId);
+        if (cameraId != null && !cameraId.equals(mapped)) {
+            sRoleIdRemapCount.incrementAndGet();
+        }
+        try {
+            return manager.getCameraCharacteristics(mapped);
+        } catch (IllegalArgumentException badId) {
+            if (!"0".equals(mapped)) {
+                StarlightLogger.w("HAL", "getCameraCharacteristicsSafe id=" + cameraId
+                        + " (mapped=" + mapped + ") rejected; falling back to 0");
+                sRoleIdRemapCount.incrementAndGet();
+                return manager.getCameraCharacteristics("0");
+            }
+            throw badId;
+        }
+    }
+
+    public static int getRoleIdRemapCount() {
+        return sRoleIdRemapCount.get();
+    }
+
+    public static int getHighSpeedUpgrades() {
+        return sHighSpeedUpgrades.get();
+    }
+
+    public static int getSatBlockedCount() {
+        return sSatBlockedCount.get();
+    }
+
+    public static int getHiResKeyGuardCount() {
+        return sHiResKeyGuardCount.get();
+    }
+
+    public static String getTelemetrySummary() {
+        return "remaps=" + sRoleIdRemapCount.get()
+                + " hsUpgrades=" + sHighSpeedUpgrades.get()
+                + " satBlocked=" + sSatBlockedCount.get()
+                + " hiResGuards=" + sHiResKeyGuardCount.get()
+                + " lastCam=" + sLastCameraId
+                + " fps=" + sNegotiatedFps;
+    }
+
+    /**
+     * Proven sweet/sweetin 108 MP / 64 MP CamX CaptureRequest guard (hires108-probe ground truth):
+     * On ColorOS 17 sweet CamX HAL, setting CaptureRequest.JPEG_QUALITY or CONTROL_AF_MODE on a
+     * 12000x9000 / 9248x6936 Ultra HD request throws UnsupportedOperationException ("Expected native
+     * type 1, but got 0"). Skips those two keys in MODE_HIGH_RES (175) and catches any Android 17
+     * native-type mismatch on all modes cleanly.
+     */
+    @SuppressWarnings("unchecked")
+    public static <T> void setCaptureRequestKeySafe(
+            CaptureRequest.Builder builder, CaptureRequest.Key<T> key, T value) {
+        if (builder == null || key == null) return;
+        int modeId = StarlightGlass.getCurrentModeId();
+        if (modeId == MODE_HIGH_RES) {
+            Context ctx = sAppCtx;
+            boolean guardHighRes = ctx == null
+                    || StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_HIRES_GUARD, true);
+            if (guardHighRes) {
+                String kName = key.getName();
+                if (CaptureRequest.JPEG_QUALITY.equals(key)
+                        || CaptureRequest.CONTROL_AF_MODE.equals(key)
+                        || "android.jpeg.quality".equals(kName)
+                        || "android.control.afMode".equals(kName)) {
+                    sHiResKeyGuardCount.incrementAndGet();
+                    return;
+                }
+            }
+        }
+        try {
+            builder.set(key, value);
+        } catch (UnsupportedOperationException | IllegalArgumentException e) {
+            sHiResKeyGuardCount.incrementAndGet();
+            StarlightLogger.w("HAL", "Skipped incompatible CaptureRequest key "
+                    + key.getName() + " in mode=" + modeId + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Safe CamcorderProfile.hasProfile wrapper ensuring 4K, 1080p, 720p, and High-Speed profiles
+     * remain discoverable on sweet/sweetin ColorOS 17 for both main wide and remapped aux lenses.
+     */
+    public static boolean hasCamcorderProfileSafe(int cameraId, int quality) {
+        int mappedId = cameraId;
+        try {
+            mappedId = Integer.parseInt(StarlightFeatureCompat.mapCameraIdForColorOs(String.valueOf(cameraId)));
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (android.media.CamcorderProfile.hasProfile(mappedId, quality)) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        // Standard CamcorderProfile quality constants:
+        // QUALITY_720P=5, QUALITY_1080P=6, QUALITY_2160P=8,
+        // QUALITY_HIGH_SPEED_720P=2003, QUALITY_HIGH_SPEED_1080P=2004, QUALITY_HIGH_SPEED_2160P=2005
+        if (mappedId == 0) {
+            if (quality == 5 || quality == 6 || quality == 8 || quality == 2003 || quality == 2004) {
+                return true;
+            }
+            if (quality == 2005 && StarlightGlass.is4k60Unlocked()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static int getNegotiatedFps() {
         return sNegotiatedFps;
     }
@@ -111,6 +267,11 @@ public final class StarlightHalGuard {
 
     private static boolean isStandardVideoMode(int modeId) {
         return modeId == MODE_VIDEO || modeId == MODE_PRO_VIDEO;
+    }
+
+    private static boolean isShortOrVlogMode(int modeId) {
+        return modeId == MODE_FUN || modeId == MODE_LIVE || modeId == MODE_MI_LIVE
+                || modeId == MODE_VV || modeId == MODE_VLOG_PRO;
     }
 
     /**
@@ -159,15 +320,27 @@ public final class StarlightHalGuard {
      * Exact List<?> return type matching CameraCharacteristics.getAllVendorKeys(Class) smali descriptor.
      */
     public static List<?> getAllVendorKeysSafe(CameraCharacteristics cc, Class<?> keyClass) {
-        if (cc == null || keyClass == null) return Collections.emptyList();
+        return getAllVendorKeysSafeArrayList(cc, keyClass);
+    }
+
+    /**
+     * Exact ArrayList<?> return type matching Android 17 removed
+     * CameraCharacteristics.getNativeCopy().getAllVendorKeys(Class)Ljava/util/ArrayList;.
+     */
+    @SuppressWarnings("unchecked")
+    public static ArrayList<?> getAllVendorKeysSafeArrayList(CameraCharacteristics cc, Class<?> keyClass) {
+        if (cc == null || keyClass == null) return new ArrayList<>();
         try {
             Method getNative = cc.getClass().getMethod("getNativeCopy");
             Object nativeMeta = getNative.invoke(cc);
             if (nativeMeta != null) {
                 Method getAll = nativeMeta.getClass().getMethod("getAllVendorKeys", Class.class);
                 Object res = getAll.invoke(nativeMeta, keyClass);
+                if (res instanceof ArrayList) {
+                    return (ArrayList<?>) res;
+                }
                 if (res instanceof List) {
-                    return (List<?>) res;
+                    return new ArrayList<>((List<?>) res);
                 }
             }
         } catch (Throwable t) {
@@ -183,7 +356,7 @@ public final class StarlightHalGuard {
             }
         } catch (Throwable ignored) {
         }
-        return Collections.emptyList();
+        return new ArrayList<>();
     }
 
     public static void onVideoFpsSelected(String fpsText) {
@@ -268,7 +441,11 @@ public final class StarlightHalGuard {
 
     /**
      * Direct smali hook for CameraDevice.createCaptureSession(SessionConfiguration).
-     * Blocks crashing SAT op-mode 0x9002 -> 0x9005 and enables graceful SESSION_REGULAR fallback.
+     * - Blocks crashing SAT op-mode 0x9002 -> 0x9005
+     * - Auto-upgrades standard Video (162/180) targeting 1080p120 / 720p240 to SESSION_HIGH_SPEED
+     *   when hardware supports the high-speed FPS range and enforces Android 17's <= 2 surface limit
+     * - Strips MIVI/ZSL vendor op-modes for Night (173), Ultra HD (175), Short Video & Vlog on V14 HAL
+     * - Falls back cleanly to SESSION_REGULAR on any HAL rejection (eliminates "Cannot connect to camera")
      */
     public static void createCaptureSessionSafe(CameraDevice device, SessionConfiguration config)
             throws CameraAccessException {
@@ -283,39 +460,105 @@ public final class StarlightHalGuard {
         int origOp = config.getSessionType();
         List<OutputConfiguration> outputs = config.getOutputConfigurations();
         int outCount = outputs == null ? 0 : outputs.size();
-        int safeOp = sanitizeOpMode(modeId, origOp, outCount);
+        int targetMax = resolveTargetMaxFpsForCurrentResolution(sAppCtx);
+
+        boolean wantHighSpeed = isStandardVideoMode(modeId)
+                && (sSelectedVideoFps >= 90 || targetMax >= 120)
+                && sSelectedVideoFps >= 60
+                && isAutoHighSpeedEnabled()
+                && "0".equals(camId)
+                && Math.min(sLastVideoWidth, sLastVideoHeight) <= 1088
+                && outCount >= 2;
+
+        int safeOp;
+        if (wantHighSpeed) {
+            int hsTarget = Math.min(targetMax, Math.min(sLastVideoWidth, sLastVideoHeight) <= 800 ? 240 : 120);
+            Range<Integer> hsCheck = findBestHighSpeedFpsRange(camId, hsTarget, sLastVideoWidth, sLastVideoHeight);
+            if (hsCheck != null && hsCheck.getUpper() > 60) {
+                safeOp = SessionConfiguration.SESSION_HIGH_SPEED;
+                sActiveHighSpeedVideo = true;
+                sNegotiatedFps = hsCheck.getUpper();
+                sHighSpeedUpgrades.incrementAndGet();
+            } else {
+                sActiveHighSpeedVideo = false;
+                safeOp = sanitizeOpMode(modeId, origOp, outCount);
+            }
+        } else {
+            sActiveHighSpeedVideo = false;
+            safeOp = sanitizeOpMode(modeId, origOp, outCount);
+        }
+
+        List<OutputConfiguration> targetOutputs = outputs;
+        boolean trimmedOutputs = false;
+        if (safeOp == SessionConfiguration.SESSION_HIGH_SPEED && outputs != null && outputs.size() > 2) {
+            targetOutputs = selectHighSpeedOutputs(outputs);
+            trimmedOutputs = true;
+        }
 
         SessionConfiguration targetConfig = config;
-        if (safeOp != origOp && outputs != null) {
+        if ((safeOp != origOp || trimmedOutputs) && targetOutputs != null) {
             StarlightLogger.i("HAL", "createCaptureSessionSafe cam=" + camId
-                    + " mode=" + modeId + " sanitized op 0x" + Integer.toHexString(origOp)
-                    + " -> 0x" + Integer.toHexString(safeOp));
+                    + " mode=" + modeId + "(" + StarlightGlass.currentModeName() + ")"
+                    + " op 0x" + Integer.toHexString(origOp) + " -> 0x" + Integer.toHexString(safeOp)
+                    + " outputs=" + targetOutputs.size() + "/" + outCount
+                    + " hs=" + sActiveHighSpeedVideo + " negFps=" + sNegotiatedFps);
             SessionConfiguration rebuilt = new SessionConfiguration(
-                    safeOp, outputs, config.getExecutor(), config.getStateCallback());
-            if (config.getInputConfiguration() != null) {
+                    safeOp, targetOutputs, config.getExecutor(), config.getStateCallback());
+            if (!trimmedOutputs && config.getInputConfiguration() != null) {
                 rebuilt.setInputConfiguration(config.getInputConfiguration());
             }
-            if (config.getSessionParameters() != null) {
-                rebuilt.setSessionParameters(config.getSessionParameters());
+            if (config.getSessionParameters() != null
+                    && (safeOp == SessionConfiguration.SESSION_HIGH_SPEED || safeOp == OP_MODE_SAFE_NORMAL)) {
+                try {
+                    rebuilt.setSessionParameters(config.getSessionParameters());
+                } catch (Throwable ignored) {
+                }
             }
             targetConfig = rebuilt;
         }
 
         try {
             device.createCaptureSession(targetConfig);
+            if (sActiveHighSpeedVideo) {
+                StarlightGlass.status("High-Speed Video Session active (" + sNegotiatedFps + "fps)");
+            }
         } catch (CameraAccessException | IllegalArgumentException | UnsupportedOperationException primaryErr) {
-            if (targetConfig.getSessionType() != SessionConfiguration.SESSION_REGULAR && outputs != null) {
+            boolean wasHs = sActiveHighSpeedVideo;
+            sActiveHighSpeedVideo = false;
+            if (outputs != null && (targetConfig.getSessionType() != SessionConfiguration.SESSION_REGULAR || trimmedOutputs)) {
                 StarlightLogger.w("HAL", "createCaptureSessionSafe op=0x"
                         + Integer.toHexString(targetConfig.getSessionType())
-                        + " failed (" + primaryErr.getMessage() + "); retrying SESSION_REGULAR");
+                        + " mode=" + modeId + " failed (" + primaryErr.getMessage() + "); retrying SESSION_REGULAR");
                 SessionConfiguration fallback = new SessionConfiguration(
                         SessionConfiguration.SESSION_REGULAR, outputs,
                         config.getExecutor(), config.getStateCallback());
                 device.createCaptureSession(fallback);
+                if (isStandardVideoMode(modeId)) {
+                    sNegotiatedFps = wasHs ? 60 : Math.min(sSelectedVideoFps, 30);
+                }
             } else {
                 throw primaryErr;
             }
         }
+    }
+
+    /**
+     * Android 17 safe CameraCaptureSession.setRepeatingRequest bridge:
+     * When a session was auto-upgraded to CameraConstrainedHighSpeedCaptureSession,
+     * standard setRepeatingRequest() throws UnsupportedOperationException on Android 17.
+     * Transparently converts it to setRepeatingBurst(createHighSpeedRequestList(...)).
+     */
+    public static int setRepeatingRequestSafe(
+            CameraCaptureSession session,
+            CaptureRequest request,
+            CameraCaptureSession.CaptureCallback listener,
+            Handler handler) throws CameraAccessException {
+        if (session == null || request == null) return -1;
+        if (session instanceof CameraConstrainedHighSpeedCaptureSession) {
+            List<CaptureRequest> burst = createHighSpeedRequestList(session, request);
+            return session.setRepeatingBurst(burst, listener, handler);
+        }
+        return session.setRepeatingRequest(request, listener, handler);
     }
 
     @SuppressWarnings("unchecked")
@@ -354,13 +597,12 @@ public final class StarlightHalGuard {
             Range<Integer> hsCheck = findBestHighSpeedFpsRange(camId, hsTarget, sLastVideoWidth, sLastVideoHeight);
             if (hsCheck != null && hsCheck.getUpper() > 60) {
                 if (origOutputs.size() > 2) {
-                    activeOutputs = new ArrayList<>(2);
-                    activeOutputs.add(origOutputs.get(0));
-                    activeOutputs.add(origOutputs.get(1));
+                    activeOutputs = selectHighSpeedOutputs(origOutputs);
                 }
                 finalOpMode = SessionConfiguration.SESSION_HIGH_SPEED;
                 sActiveHighSpeedVideo = true;
                 sNegotiatedFps = hsCheck.getUpper();
+                sHighSpeedUpgrades.incrementAndGet();
             } else {
                 sActiveHighSpeedVideo = false;
                 finalOpMode = sanitizeOpMode(modeId, opMode, outCount);
@@ -368,6 +610,9 @@ public final class StarlightHalGuard {
         } else {
             sActiveHighSpeedVideo = false;
             finalOpMode = sanitizeOpMode(modeId, opMode, outCount);
+            if (finalOpMode == SessionConfiguration.SESSION_HIGH_SPEED && origOutputs.size() > 2) {
+                activeOutputs = selectHighSpeedOutputs(origOutputs);
+            }
         }
 
         Executor executor = handler == null
@@ -413,16 +658,66 @@ public final class StarlightHalGuard {
     }
 
     /**
-     * Never allows SAT op-mode 0x9002 on sweet/sweetin (known crash on MIUI V14 vendor HAL);
-     * preserves safe 0x9005 or falls back to SESSION_REGULAR for guarded modes.
+     * Selects up to 2 surfaces for CameraConstrainedHighSpeedCaptureSession, preferring preview
+     * and MediaRecorder/codec surfaces over ImageReader/JPEG/RAW outputs so high-speed video
+     * recording never drops its recorder surface when MIUI passes 3+ outputs.
      */
-    private static int sanitizeOpMode(int modeId, int origOpMode, int outputCount) {
+    static List<OutputConfiguration> selectHighSpeedOutputs(List<OutputConfiguration> outputs) {
+        if (outputs == null || outputs.size() <= 2) {
+            return outputs;
+        }
+        List<OutputConfiguration> preferred = new ArrayList<>(2);
+        List<OutputConfiguration> fallback = new ArrayList<>(outputs.size());
+        for (OutputConfiguration cfg : outputs) {
+            if (cfg == null) continue;
+            if (isImageReaderOutput(cfg)) {
+                fallback.add(cfg);
+            } else {
+                preferred.add(cfg);
+            }
+        }
+        List<OutputConfiguration> selected = new ArrayList<>(2);
+        for (OutputConfiguration cfg : preferred) {
+            if (selected.size() < 2) selected.add(cfg);
+        }
+        for (OutputConfiguration cfg : fallback) {
+            if (selected.size() < 2) selected.add(cfg);
+        }
+        return selected.isEmpty() ? outputs.subList(0, 2) : selected;
+    }
+
+    private static boolean isImageReaderOutput(OutputConfiguration cfg) {
+        try {
+            android.view.Surface surface = cfg.getSurface();
+            if (surface == null) return false;
+            String desc = surface.toString();
+            if (desc == null) return false;
+            String lower = desc.toLowerCase(java.util.Locale.US);
+            return lower.contains("imagereader")
+                    || lower.contains("jpeg")
+                    || lower.contains("raw")
+                    || lower.contains("yuv_image");
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Never allows SAT op-mode 0x9002 on sweet/sweetin (known crash on MIUI V14 vendor HAL);
+     * strips incompatible MIVI/ZSL vendor op-modes (>= 0x8000) for Night (173), Ultra HD (175),
+     * Slow Motion (172), Short Video, Vlog, and Document on ColorOS 17 V14 HAL.
+     */
+    public static int sanitizeOpMode(int modeId, int origOpMode, int outputCount) {
         Context ctx = sAppCtx;
         boolean guardHighRes = ctx == null || StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_HIRES_GUARD, true);
         boolean guard4k60 = ctx == null || StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_4K60_GUARD, true);
 
         if (origOpMode == OP_MODE_SAT_UNSAFE) {
+            sSatBlockedCount.incrementAndGet();
             return OP_MODE_SAFE_NORMAL;
+        }
+        if (modeId == MODE_NIGHT && !StarlightFeatureCompat.hasMiviVendorLibs() && origOpMode >= 0x8000) {
+            return SessionConfiguration.SESSION_REGULAR;
         }
         if (modeId == MODE_HIGH_RES && guardHighRes && origOpMode >= 0x8000) {
             return SessionConfiguration.SESSION_REGULAR;
@@ -431,10 +726,21 @@ public final class StarlightHalGuard {
                 && guard4k60 && origOpMode >= 0x8000 && origOpMode != OP_MODE_SAFE_NORMAL) {
             return SessionConfiguration.SESSION_REGULAR;
         }
+        if ((isShortOrVlogMode(modeId) || modeId == MODE_DOCUMENT) && origOpMode >= 0x8000) {
+            return SessionConfiguration.SESSION_REGULAR;
+        }
         if (modeId == MODE_SLOW_MOTION && origOpMode >= 0x8000) {
-            return outputCount <= 2 ? SessionConfiguration.SESSION_HIGH_SPEED : SessionConfiguration.SESSION_REGULAR;
+            return outputCount >= 2 ? SessionConfiguration.SESSION_HIGH_SPEED : SessionConfiguration.SESSION_REGULAR;
         }
         return origOpMode;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static Object adjustFpsRangeObj(Object requested) {
+        if (requested instanceof Range) {
+            return adjustFpsRange((Range<Integer>) requested);
+        }
+        return requested;
     }
 
     public static Range<Integer> adjustFpsRange(Range<Integer> requested) {

@@ -91,10 +91,15 @@ public final class FeatureParser {
         sBooleanMap.put("support_camera_burst_shoot", Boolean.TRUE);
         sBooleanMap.put("support_camera_square_mode", Boolean.TRUE);
         sBooleanMap.put("support_camera_night", Boolean.TRUE);
+        sBooleanMap.put("support_super_night_in_capture_mode", Boolean.TRUE);
         sBooleanMap.put("support_camera_portrait", Boolean.TRUE);
         sBooleanMap.put("support_camera_panorama", Boolean.TRUE);
         sBooleanMap.put("support_camera_document_mode", Boolean.TRUE);
+        sBooleanMap.put("support_document_mode2", Boolean.FALSE);
         sBooleanMap.put("support_camera_long_exposure", Boolean.TRUE);
+        sBooleanMap.put("support_camera_dual_video", Boolean.TRUE);
+        sBooleanMap.put("support_camera_vlog", Boolean.TRUE);
+        sBooleanMap.put("support_camera_short_video", Boolean.TRUE);
         sBooleanMap.put("support_ultra_pixel_photography", Boolean.TRUE);
         sBooleanMap.put("support_super_resolution", Boolean.TRUE);
         sBooleanMap.put("support_front_bokeh", Boolean.TRUE);
@@ -104,17 +109,30 @@ public final class FeatureParser {
         sBooleanMap.put("support_chroma_flash", Boolean.TRUE);
         sBooleanMap.put("support_object_track", Boolean.TRUE);
         sBooleanMap.put("camera_supported_asd", Boolean.TRUE);
+        sBooleanMap.put("support_camera_ai_scene", Boolean.TRUE);
+        sBooleanMap.put("support_ai_enhanced_video", Boolean.TRUE);
+        sBooleanMap.put("support_mivi2", Boolean.FALSE);
+        sBooleanMap.put("support_dynamic_feature", Boolean.FALSE);
 
-        // Aux lenses & zoom (0=wide, 1=front, 2=depth, 3=macro, 4/5=UW)
+        // Aux lenses & zoom (0=wide, 1=front, 2=depth, 3=macro, 7=UW, 8=logical bokeh)
         sBooleanMap.put("support_camera_ultra_wide", Boolean.TRUE);
+        sBooleanMap.put("support_ultra_wide_in_video", Boolean.TRUE);
         sBooleanMap.put("support_camera_macro_mode", Boolean.TRUE);
+        sBooleanMap.put("support_standalone_macro", Boolean.TRUE);
+        sBooleanMap.put("support_macro_in_video", Boolean.TRUE);
         sBooleanMap.put("is_support_optical_zoom", Boolean.TRUE);
         sBooleanMap.put("is_support_sat_zoom", Boolean.FALSE);
         sBooleanMap.put("support_camera_aux_sensor", Boolean.TRUE);
-        sIntMap.put("camera_aux_count", 5);
+        sIntMap.put("camera_aux_count", 6);
+        sStrMap.put("rear_ultra_pixel_photography", "64MP:9248x6936;108MP:12000x9000");
 
-        // Beauty & filters
+        // Beauty, Portrait & filters
         sBooleanMap.put("support_camera_skin_beauty", Boolean.TRUE);
+        sBooleanMap.put("support_portrait_beauty", Boolean.TRUE);
+        sBooleanMap.put("support_portrait_lighting", Boolean.TRUE);
+        sBooleanMap.put("support_video_beauty", Boolean.TRUE);
+        sBooleanMap.put("support_video_filter", Boolean.TRUE);
+        sBooleanMap.put("support_video_bokeh", Boolean.TRUE);
         sBooleanMap.put("support_camera_shader_effect", Boolean.TRUE);
         sBooleanMap.put("support_camera_press_snapshot_mode", Boolean.TRUE);
         sBooleanMap.put("support_camera_boost_brightness", Boolean.TRUE);
@@ -122,19 +140,27 @@ public final class FeatureParser {
 
         // Video capabilities (4K60, 1080p120, 720p240)
         sBooleanMap.put("support_camera_4k_quality", Boolean.TRUE);
+        sBooleanMap.put("support_camera_4k_60fps", Boolean.TRUE);
+        sBooleanMap.put("support_camera_4k60", Boolean.TRUE);
         sBooleanMap.put("support_camera_video_60fps", Boolean.TRUE);
         sBooleanMap.put("support_camera_video_120fps", Boolean.TRUE);
+        sBooleanMap.put("support_camera_video_240fps", Boolean.TRUE);
         sBooleanMap.put("support_camera_hfr", Boolean.TRUE);
         sBooleanMap.put("support_camera_slow_motion", Boolean.TRUE);
         sBooleanMap.put("support_camera_pro_video", Boolean.TRUE);
         sBooleanMap.put("support_camera_movie_solid", Boolean.TRUE);
         sBooleanMap.put("support_camera_audio_focus", Boolean.TRUE);
+        sBooleanMap.put("support_camera_video_tag", Boolean.TRUE);
+        sBooleanMap.put("support_camera_subtitle", Boolean.TRUE);
 
         // Numeric parameters
         sIntMap.put("camera_burst_shoot_count", 100);
         sIntMap.put("camera_exposure_compensation_steps_num", 12);
         sFloatMap.put("camera_exposure_compensation_step", 0.333333f);
         sIntMap.put("support_camera_video_max_fps", 240);
+        sIntMap.put("support_slow_motion_max_fps", 240);
+        sStrMap.put("supported_video_qualities",
+                "720p30,720p60,720p120,720p240,1080p30,1080p60,1080p120,4k30,4k60");
     }
 
     private static void loadMountedXml() {

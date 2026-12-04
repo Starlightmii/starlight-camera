@@ -152,9 +152,84 @@ def patch_contains_target(text: str):
     return pat.sub(_repl, text), count
 
 
-def patch_vendor_keys_and_highspeed(text: str):
-    """2. Android 17 getAllVendorKeys, createHighSpeedRequestList & SessionConfiguration SAT guards."""
+def patch_vendor_keys_and_highspeed(text: str, norm_path: str = ""):
+    """
+    2. Android 17 Camera2 HAL & Slow-Motion Compatibility Shims:
+       - Replaces removed CaptureRequest.getNativeCopy() high-speed request builders
+         (fixes Android 17 Slow-Mo "Cannot connect to the camera, try again" NoSuchMethodError!)
+       - Replaces removed CameraCharacteristics.getNativeCopy().getAllVendorKeys() -> ArrayList
+       - Guards CameraCharacteristics.getAllVendorKeys & createHighSpeedRequestList
+       - Sanitizes CameraDevice.createCaptureSession(SessionConfiguration) (SAT 0x9002, Night, UltraHD, SlowMo, ShortVideo, Vlog)
+       - Remaps Xiaomi role camera IDs (21=UW, 22/24=Macro, 20/60=Wide) in CameraManager openCamera / getCameraCharacteristics
+       - Bridges CamcorderProfile.hasProfile(II)Z so 4K/1080p/720p/HFR profiles are visible on sweet/sweetin
+    """
     total = 0
+
+    # 2a. Android 17 removed CaptureRequest.getNativeCopy() inside (CaptureRequest)List high-speed builders
+    if "CaptureRequest;->getNativeCopy()" in text and "STARLIGHT_A17_HIGHSPEED_NATIVE" not in text:
+        cls_m = re.search(r"^\.class\s+[^\n]*?(L[^;\s]+;)", text, re.MULTILINE)
+        cls_desc = cls_m.group(1) if cls_m else None
+        sess_field_m = re.search(
+            r"^\.field\s+[^\n]*?\s+([A-Za-z0-9_$]+):Landroid/hardware/camera2/CameraCaptureSession;",
+            text,
+            re.MULTILINE,
+        )
+        sess_field = sess_field_m.group(1) if sess_field_m else None
+
+        hs_method_pat = re.compile(
+            r"(^\.method\s+[^\n]*\(Landroid/hardware/camera2/CaptureRequest;\)Ljava/util/List;[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_hs_native(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            if "CaptureRequest;->getNativeCopy()" not in body or " static " in header:
+                return m.group(0)
+            ann_block = _extract_method_annotations(body)
+            total += 1
+            if cls_desc and sess_field:
+                load_sess = f"    iget-object v0, p0, {cls_desc}->{sess_field}:Landroid/hardware/camera2/CameraCaptureSession;\n"
+            else:
+                load_sess = "    const/4 v0, 0x0\n"
+            new_body = (
+                "    .locals 1\n"
+                f"{ann_block}"
+                "    # STARLIGHT_A17_HIGHSPEED_NATIVE\n"
+                f"{load_sess}"
+                f"    invoke-static {{v0, p1}}, {SL_HAL}->createHighSpeedRequestList(Landroid/hardware/camera2/CameraCaptureSession;Landroid/hardware/camera2/CaptureRequest;)Ljava/util/List;\n"
+                "    move-result-object v0\n"
+                "    return-object v0\n"
+            )
+            return header + new_body + footer
+
+        text = hs_method_pat.sub(_repl_hs_native, text)
+
+    # 2b. Android 17 removed CameraCharacteristics.getNativeCopy().getAllVendorKeys(Class)ArrayList
+    if "CameraCharacteristics;->getNativeCopy()" in text and "getAllVendorKeys(Ljava/lang/Class;)Ljava/util/ArrayList;" in text:
+        native_vk_pat = re.compile(
+            r"invoke-virtual\s+\{([vp]\d+)\},\s*Landroid/hardware/camera2/CameraCharacteristics;->getNativeCopy\(\)Landroid/hardware/camera2/impl/CameraMetadataNative;\s+"
+            r"move-result-object\s+([vp]\d+)\s+"
+            r"(?:const/4\s+[vp]\d+,\s*0x[0-7]\s+)?"
+            r"((?:const-class\s+[vp]\d+,\s*L[^;]+;\s+)*)"
+            r"(?:const/4\s+[vp]\d+,\s*0x[0-7]\s+)?"
+            r"invoke-virtual\s+\{\2,\s*([vp]\d+)\},\s*Landroid/hardware/camera2/impl/CameraMetadataNative;->getAllVendorKeys\(Ljava/lang/Class;\)Ljava/util/ArrayList;\s+"
+            r"move-result-object\s+([vp]\d+)",
+            re.DOTALL,
+        )
+
+        def _repl_native_vk(m):
+            nonlocal total
+            cc_reg, cls_block, key_cls_reg, out_reg = m.group(1), m.group(3), m.group(4), m.group(5)
+            total += 1
+            return (
+                f"{cls_block}"
+                f"    # STARLIGHT_A17_NATIVE_VENDOR_KEYS\n"
+                f"    invoke-static {{{cc_reg}, {key_cls_reg}}}, {SL_HAL}->getAllVendorKeysSafeArrayList(Landroid/hardware/camera2/CameraCharacteristics;Ljava/lang/Class;)Ljava/util/ArrayList;\n"
+                f"    move-result-object {out_reg}"
+            )
+
+        text = native_vk_pat.sub(_repl_native_vk, text)
 
     if "CameraCharacteristics;->getAllVendorKeys(Ljava/lang/Class;)Ljava/util/List;" in text:
         pat_vk = re.compile(
@@ -194,6 +269,94 @@ def patch_vendor_keys_and_highspeed(text: str):
             return f"invoke-static{rng} {m.group(2)}, {SL_HAL}->createCaptureSessionSafe(Landroid/hardware/camera2/CameraDevice;Landroid/hardware/camera2/params/SessionConfiguration;)V"
 
         text = pat_cs.sub(_repl_cs, text)
+
+    # 2c. Remap Xiaomi role camera IDs (21=UW, 22/24=Macro, 20/60=Wide) at CameraManager openCamera & getCameraCharacteristics
+    if "Landroid/hardware/camera2/CameraManager;->openCamera(" in text:
+        pat_oc1 = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CameraManager;->openCamera\(Ljava/lang/String;Landroid/hardware/camera2/CameraDevice\$StateCallback;Landroid/os/Handler;\)V"
+        )
+        pat_oc2 = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CameraManager;->openCamera\(Ljava/lang/String;Ljava/util/concurrent/Executor;Landroid/hardware/camera2/CameraDevice\$StateCallback;\)V"
+        )
+
+        def _repl_oc1(m):
+            nonlocal total
+            total += 1
+            rng = m.group(1) or ""
+            return f"invoke-static{rng} {m.group(2)}, {SL_HAL}->openCameraSafe(Landroid/hardware/camera2/CameraManager;Ljava/lang/String;Landroid/hardware/camera2/CameraDevice$StateCallback;Landroid/os/Handler;)V"
+
+        def _repl_oc2(m):
+            nonlocal total
+            total += 1
+            rng = m.group(1) or ""
+            return f"invoke-static{rng} {m.group(2)}, {SL_HAL}->openCameraSafe(Landroid/hardware/camera2/CameraManager;Ljava/lang/String;Ljava/util/concurrent/Executor;Landroid/hardware/camera2/CameraDevice$StateCallback;)V"
+
+        text = pat_oc1.sub(_repl_oc1, text)
+        text = pat_oc2.sub(_repl_oc2, text)
+
+    if "Landroid/hardware/camera2/CameraManager;->getCameraCharacteristics(Ljava/lang/String;)Landroid/hardware/camera2/CameraCharacteristics;" in text:
+        pat_gcc = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CameraManager;->getCameraCharacteristics\(Ljava/lang/String;\)Landroid/hardware/camera2/CameraCharacteristics;"
+        )
+
+        def _repl_gcc(m):
+            nonlocal total
+            total += 1
+            rng = m.group(1) or ""
+            return f"invoke-static{rng} {m.group(2)}, {SL_HAL}->getCameraCharacteristicsSafe(Landroid/hardware/camera2/CameraManager;Ljava/lang/String;)Landroid/hardware/camera2/CameraCharacteristics;"
+
+        text = pat_gcc.sub(_repl_gcc, text)
+
+    # 2d. Android 17 safe setRepeatingRequest bridge (auto-converts to setRepeatingBurst on ConstrainedHighSpeed sessions)
+    if "Landroid/hardware/camera2/CameraCaptureSession;->setRepeatingRequest(Landroid/hardware/camera2/CaptureRequest;Landroid/hardware/camera2/CameraCaptureSession$CaptureCallback;Landroid/os/Handler;)I" in text:
+        pat_srr = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CameraCaptureSession;->setRepeatingRequest\(Landroid/hardware/camera2/CaptureRequest;Landroid/hardware/camera2/CameraCaptureSession\$CaptureCallback;Landroid/os/Handler;\)I"
+        )
+
+        def _repl_srr(m):
+            nonlocal total
+            total += 1
+            rng = m.group(1) or ""
+            return f"invoke-static{rng} {m.group(2)}, {SL_HAL}->setRepeatingRequestSafe(Landroid/hardware/camera2/CameraCaptureSession;Landroid/hardware/camera2/CaptureRequest;Landroid/hardware/camera2/CameraCaptureSession$CaptureCallback;Landroid/os/Handler;)I"
+
+        text = pat_srr.sub(_repl_srr, text)
+
+    # 2e. Bridge CamcorderProfile.hasProfile(II)Z so 4K/1080p/720p/HFR video options are visible
+    if "Landroid/media/CamcorderProfile;->hasProfile(II)Z" in text:
+        pat_cp = re.compile(
+            r"invoke-static(/range)?\s+(\{[^}]+\}),\s*Landroid/media/CamcorderProfile;->hasProfile\(II\)Z"
+        )
+
+        def _repl_cp(m):
+            nonlocal total
+            total += 1
+            rng = m.group(1) or ""
+            return f"invoke-static{rng} {m.group(2)}, {SL_HAL}->hasCamcorderProfileSafe(II)Z"
+
+        text = pat_cp.sub(_repl_cp, text)
+
+    # 2f. Guard CaptureRequest.Builder.set(Key, Object) against ColorOS 17 CamX 108MP/64MP
+    #     UnsupportedOperationException (Expected native type 1, but got 0 on JPEG_QUALITY/CONTROL_AF_MODE)
+    if (
+        "com/starlight/camera/" not in norm_path
+        and "Landroid/hardware/camera2/CaptureRequest$Builder;->set(Landroid/hardware/camera2/CaptureRequest$Key;Ljava/lang/Object;)V" in text
+    ):
+        pat_cr_set = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CaptureRequest\$Builder;->set\(Landroid/hardware/camera2/CaptureRequest\$Key;Ljava/lang/Object;\)V"
+        )
+
+        def _repl_cr_set(m):
+            nonlocal total
+            total += 1
+            rng = m.group(1) or ""
+            return (
+                f"invoke-static{rng} {m.group(2)}, {SL_HAL}->setCaptureRequestKeySafe("
+                f"Landroid/hardware/camera2/CaptureRequest$Builder;"
+                f"Landroid/hardware/camera2/CaptureRequest$Key;"
+                f"Ljava/lang/Object;)V"
+            )
+
+        text = pat_cr_set.sub(_repl_cr_set, text)
 
     return text, total
 
@@ -435,30 +598,84 @@ W7_ANNOTATION_KEY_RE = re.compile(
 )
 
 W7_MANAGED_ANNOTATION_SUBSTRS = (
+    # Core & Night / Ultra HD
     "supernight",
-    "ultrawide",
-    "uwcamera",
-    "macro",
-    "standalonemacro",
-    "opticalzoom",
-    "panorama",
-    "document",
-    "slowmotion",
-    "fastmotion",
-    "provideo",
-    "longexposure",
-    "slowshutter",
+    "mivi2",
+    "mivinight",
     "ultrapixel",
     "highres",
     "pixel64",
     "pixel108",
     "superresolution",
-    "moremode",
-    "beauty",
+    # Multi-lens sensor switcher (0.6x / 1x / 2x / Macro) — SAT strictly blocked
+    "ultrawide",
+    "uwcamera",
+    "macro",
+    "standalonemacro",
+    "opticalzoom",
+    "multicamera",
+    "auxsensor",
+    "backdual",
     "supportsat",
     "satzoom",
     "sat_zoom",
     "liveshot",
+    # Video 4K60 / 1080p120 / 720p240 & v6.1 Video extras
+    "4k60",
+    "4k_60",
+    "uhd60",
+    "video60",
+    "fps60",
+    "60fps",
+    "video120",
+    "fps120",
+    "120fps",
+    "video240",
+    "fps240",
+    "240fps",
+    "hfr",
+    "moviesolid",
+    "audiofocus",
+    "videobeauty",
+    "videofilter",
+    "videobokeh",
+    "macroinvideo",
+    "ultrawideinvideo",
+    "videotag",
+    "subtitle",
+    "provideo",
+    "slowmotion",
+    "fastmotion",
+    # Photo AI Scene, Portrait & Beauty pencil icon, Filters
+    "aiscene",
+    "ai_scene",
+    "supportedasd",
+    "aienhanced",
+    "aicamera",
+    "beauty",
+    "portraitbeauty",
+    "portraitlighting",
+    "portraitfilter",
+    "skinbeauty",
+    "makeup",
+    "shadereffect",
+    "bokeh",
+    # Documents, Panorama, Long Exposure, Short Video, Vlog, More drawer
+    "panorama",
+    "document",
+    "docmode2",
+    "mediaeditor",
+    "dynamicfeature",
+    "needdownload",
+    "longexposure",
+    "slowshutter",
+    "moremode",
+    "shortvideo",
+    "funmode",
+    "milive",
+    "vlog",
+    "subvv",
+    # MIVI-guarded modes
     "supermoon",
     "clonemode",
     "dollyzoom",
@@ -485,15 +702,22 @@ MANAGED_MODULE_ENTRY_TOKENS = (
     "highres",
     "more",
     "edit",
+    # Short Video entries (Fun paired ON; colliding MiLive/Live/VideoShort deduplicated cleanly in StarlightFeatureCompat)
     "fun",
     "shortvideo",
+    "videoshort",
     "milive",
+    "livemoduleentry",
+    # Vlog entries (paired ON with offline dynamic-feature bypass)
+    "vlog",
+    "subvv",
+    "vvmoduleentry",
     "wideselfie",
     "polaroid",
     "watermark",
     "dualvideo",
     "dualcam",
-    # MIVI-guarded entries (routed to isMiviModeEnabled -> false unless MIVI libs/toggle)
+    # MIVI-guarded entries
     "supermoon",
     "moonmodule",
     "clone",
@@ -504,8 +728,6 @@ MANAGED_MODULE_ENTRY_TOKENS = (
     "movie",
     "street",
     "ambilight",
-    "vlog",
-    "subvv",
     "dream",
     "timefreeze",
     "timebackflow",
@@ -768,30 +990,68 @@ def patch_module_entry_support(text: str, file_name: str, discovered_entries: li
     return text, count
 
 
+def _expand_smali_regs(reg_spec: str):
+    """Expand either `{v0, v1, v2}` or `{v0 .. v4}` register lists into explicit register names."""
+    spec = reg_spec.strip()
+    if ".." in spec:
+        parts = [p.strip() for p in spec.split("..")]
+        if len(parts) == 2 and parts[0][0] == parts[1][0]:
+            prefix = parts[0][0]
+            try:
+                lo, hi = int(parts[0][1:]), int(parts[1][1:])
+                return [f"{prefix}{i}" for i in range(lo, hi + 1)]
+            except ValueError:
+                return []
+        return []
+    return [r.strip() for r in spec.split(",") if r.strip()]
+
+
 def patch_candy_lut(text: str):
-    """3. Guard CandySDK.setLutBitmap against Android 17 libMiFilterSDK SIGSEGV."""
+    """
+    3. Guard CandySDK.setLutBitmap against Android 17 libMiFilterSDK SIGSEGV (SEGV_ACCERR).
+    Correctly handles Dalvik 64-bit `long` register pairs (J occupies 2 slots) and both
+    regular `{...}` and `/range {vA .. vB}` invocations for 2-arg and 3-arg signatures.
+    """
     if "setLutBitmap(JLandroid/graphics/Bitmap;" not in text or "STARLIGHT_LUT_GUARD" in text:
         return text, 0
     pat = re.compile(
-        r"^([ \t]*)(invoke-(?:virtual|static|direct|interface)\s+\{([^}]+)\},\s*(L[^;]+;->setLutBitmap\(JLandroid/graphics/Bitmap;I?\)V))",
+        r"^([ \t]*)(invoke-(?:virtual|static|direct|interface)(?:/range)?\s+\{([^}]+)\},\s*(L[^;]+;->setLutBitmap\(JLandroid/graphics/Bitmap;(I)?\)V))",
         re.MULTILINE,
     )
     count = 0
 
     def _repl(m):
         nonlocal count
-        indent, full_invoke, reg_list = m.group(1), m.group(2), m.group(3)
-        regs = [r.strip() for r in reg_list.split(",")]
-        is_static = full_invoke.startswith("invoke-static")
-        bmp_idx = 2 if is_static else 3
-        if len(regs) <= bmp_idx:
-            return m.group(0)
-        bmp_reg = regs[bmp_idx]
+        indent, full_invoke, reg_list, has_size = m.group(1), m.group(2), m.group(3), m.group(4)
+        regs = _expand_smali_regs(reg_list)
+        if has_size:
+            # Instance: {this, j_lo, j_hi, bmp, size} (5); Static: {j_lo, j_hi, bmp, size} (4)
+            if len(regs) < 4:
+                return m.group(0)
+            bmp_reg = regs[-2]
+            size_reg = regs[-1]
+            # Check if bmp_reg & size_reg are low regs (<16) for 2-arg invoke-static; fallback to 1-arg range
+            try:
+                bmp_num = int(bmp_reg[1:])
+                size_num = int(size_reg[1:])
+            except ValueError:
+                bmp_num, size_num = 99, 99
+            if bmp_num < 16 and size_num < 16:
+                prep_call = f"invoke-static {{{bmp_reg}, {size_reg}}}, {SL_FILTER}->prepareNativeLut(Landroid/graphics/Bitmap;I)Landroid/graphics/Bitmap;"
+            else:
+                prep_call = f"invoke-static/range {{{bmp_reg} .. {bmp_reg}}}, {SL_FILTER}->prepareNativeLut(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;"
+        else:
+            # Instance: {this, j_lo, j_hi, bmp} (4); Static: {j_lo, j_hi, bmp} (3)
+            if len(regs) < 3:
+                return m.group(0)
+            bmp_reg = regs[-1]
+            prep_call = f"invoke-static/range {{{bmp_reg} .. {bmp_reg}}}, {SL_FILTER}->prepareNativeLut(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;"
+
         count += 1
         lbl = f":sl_lut_skip_{count}"
         return (
             f"{indent}# STARLIGHT_LUT_GUARD\n"
-            f"{indent}invoke-static/range {{{bmp_reg} .. {bmp_reg}}}, {SL_FILTER}->prepareNativeLut(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;\n"
+            f"{indent}{prep_call}\n"
             f"{indent}move-result-object {bmp_reg}\n"
             f"{indent}if-eqz {bmp_reg}, {lbl}\n"
             f"{indent}{full_invoke}\n"
@@ -1017,6 +1277,726 @@ def patch_media_recorder_pro_video(text: str):
     return text, total
 
 
+def patch_vendor_tag_fallback_bridge(text: str, file_name: str):
+    """
+    13a. VendorTagHelper / Missing V14 Vendor-Tag Fallback Bridge:
+    Redirects CameraCharacteristics.get(CameraCharacteristics$Key) inside VendorTagHelper
+    (and R8-obfuscated vendor-tag reader classes) through StarlightFeatureCompat.getVendorTagSafe()
+    so missing Xiaomi V14 HAL vendor tags (AI Scene, Beauty, Ultra-Wide, Macro, Aperture)
+    receive safe sweet/sweetin ColorOS 17 fallback values instead of null.
+    """
+    cc_get_sig = "Landroid/hardware/camera2/CameraCharacteristics;->get(Landroid/hardware/camera2/CameraCharacteristics$Key;)Ljava/lang/Object;"
+    if cc_get_sig not in text or "STARLIGHT_VENDOR_TAG_BRIDGE" in text:
+        return text, 0
+
+    is_vendor_tag_cls = (
+        "VendorTag" in file_name
+        or "VendorTagHelper" in text
+        or '"com.xiaomi.' in text
+        or '"xiaomi.' in text
+        or '"org.quic.camera' in text
+        or "getValueSafely" in text
+        or "getValueQuietly" in text
+    )
+    if not is_vendor_tag_cls:
+        return text, 0
+
+    pat_get = re.compile(
+        r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CameraCharacteristics;->get\(Landroid/hardware/camera2/CameraCharacteristics\$Key;\)Ljava/lang/Object;"
+    )
+    count = 0
+
+    def _repl_get(m):
+        nonlocal count
+        count += 1
+        rng = m.group(1) or ""
+        return (
+            f"# STARLIGHT_VENDOR_TAG_BRIDGE\n"
+            f"    invoke-static{rng} {m.group(2)}, {SL_COMPAT}->getVendorTagSafe(Landroid/hardware/camera2/CameraCharacteristics;Landroid/hardware/camera2/CameraCharacteristics$Key;)Ljava/lang/Object;"
+        )
+
+    return pat_get.sub(_repl_get, text), count
+
+
+def patch_multi_lens_container_bridge(text: str):
+    """
+    13. Multi-Lens Sensor Switcher Bridge (Photo, Video, Night, Pro 0.6x / 1x / 2x / Macro):
+    Bridges Leica v6.4 Camera2DataContainer getters (both unobfuscated names and R8-obfuscated
+    role-ID getters referencing 0x15/0x16/0x18/0x3c) so ColorOS 17 public numeric IDs (0, 3, 4/5)
+    resolve cleanly instead of returning -1 when Xiaomi role IDs 21/22/24 are absent.
+    """
+    if "STARLIGHT_LENS_ID_BRIDGE" in text:
+        return text, 0
+
+    target_methods = {
+        "getUltraWideCameraId": "resolveUltraWideCameraId",
+        "getStandaloneMacroCameraId": "resolveStandaloneMacroCameraId",
+        "getMainBackCameraId": "resolveMainBackCameraId",
+        "getAuxCameraId": "resolveUltraWideCameraId",
+    }
+    count = 0
+
+    def _wrap_int_returns(body: str, helper: str):
+        changed = False
+
+        def _ret_repl(rm):
+            nonlocal changed, count
+            changed = True
+            count += 1
+            indent, reg = rm.group(1), rm.group(2)
+            return (
+                f"{indent}# STARLIGHT_LENS_ID_BRIDGE\n"
+                f"{indent}invoke-static/range {{{reg} .. {reg}}}, {SL_COMPAT}->{helper}(I)I\n"
+                f"{indent}move-result {reg}\n"
+                f"{indent}return {reg}"
+            )
+
+        new_body = re.sub(r"^([ \t]*)return\s+([vp]\d+)\b", _ret_repl, body, flags=re.MULTILINE)
+        return new_body, changed
+
+    # 13.1 Exact unobfuscated Camera2DataContainer getters
+    if any(f" {m}()I" in text for m in target_methods):
+        method_pat = re.compile(
+            r"(^\.method\s+[^\n]*\s+(" + "|".join(target_methods.keys()) + r")\(\)I[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_lens(m):
+            header, mname, body, footer = m.group(1), m.group(2), m.group(3), m.group(4)
+            if " abstract " in header or " native " in header:
+                return m.group(0)
+            new_body, changed = _wrap_int_returns(body, target_methods[mname])
+            return header + new_body + footer if changed else m.group(0)
+
+        text = method_pat.sub(_repl_lens, text)
+
+    # 13.2 R8-obfuscated Camera2DataContainer fallback (signature + role-ID constant anchors)
+    if count == 0:
+        role_hits = sum(1 for tok in ("0x15", "0x16", "0x18", "0x3c") if tok in text)
+        is_container_cls = (
+            "Camera2DataContainer" in text
+            or ("getCameraIdList()[Ljava/lang/String;" in text and role_hits >= 2)
+        )
+        if is_container_cls:
+            r8_int_pat = re.compile(
+                r"(^\.method\s+public\s+(?:final\s+)?[A-Za-z0-9_$]+\(\)I[ \t]*\n)(.*?)(^\.end method)",
+                re.MULTILINE | re.DOTALL,
+            )
+
+            def _repl_r8_lens(m):
+                header, body, footer = m.group(1), m.group(2), m.group(3)
+                if " abstract " in header or " native " in header or "STARLIGHT_LENS_ID_BRIDGE" in body:
+                    return m.group(0)
+                helper = None
+                if "0x15" in body or '"ultra_wide"' in body:
+                    helper = "resolveUltraWideCameraId"
+                elif "0x18" in body or "0x16" in body or '"macro"' in body:
+                    helper = "resolveStandaloneMacroCameraId"
+                elif "0x3c" in body or "0x14" in body or '"main_back"' in body:
+                    helper = "resolveMainBackCameraId"
+                if not helper:
+                    return m.group(0)
+                new_body, changed = _wrap_int_returns(body, helper)
+                return header + new_body + footer if changed else m.group(0)
+
+            text = r8_int_pat.sub(_repl_r8_lens, text)
+
+    return text, count
+
+
+def patch_video_fps_and_fov_pipeline(text: str, file_name: str):
+    """
+    14. Full Video FPS Matrix (4K30/60, 1080p30/60/120, 720p30/60/120/240) + v6.1 Video Extras:
+      - Hooks CONTROL_AE_TARGET_FPS_RANGE CaptureRequest.Builder.set() -> StarlightHalGuard.adjustFpsRangeObj()
+      - Hooks Video Quality/FPS component setComponentValue(ILjava/lang/String;)V -> onVideoFpsSelected()
+        and unlocks 4K60 / 60fps / 120fps / High-FPS capability checks inside video quality components
+      - Hooks VideoModule.updateVideoStabilization -> StarlightHalGuard.resolveVideoEis() for 1x Wide FOV
+    """
+    total = 0
+
+    # 14a. CONTROL_AE_TARGET_FPS_RANGE -> adjustFpsRangeObj(Object)Object (100% ART verifier safe)
+    if "CONTROL_AE_TARGET_FPS_RANGE" in text and "STARLIGHT_AE_FPS_HOOK" not in text:
+        ae_pat = re.compile(
+            r"(sget-object\s+([vp]\d+),\s*Landroid/hardware/camera2/CaptureRequest;->CONTROL_AE_TARGET_FPS_RANGE:Landroid/hardware/camera2/CaptureRequest\$Key;\s+)"
+            r"(?:const/4\s+[vp]\d+,\s*0x[0-7]\s+)?"
+            r"((?:invoke-virtual\s+\{([vp]\d+),\s*\2,\s*([vp]\d+)\},\s*Landroid/hardware/camera2/CaptureRequest\$Builder;->set\(Landroid/hardware/camera2/CaptureRequest\$Key;Ljava/lang/Object;\)V"
+            r"|invoke-static\s+\{([vp]\d+),\s*\2,\s*([vp]\d+)\},\s*Lcom/starlight/camera/StarlightHalGuard;->setCaptureRequestKeySafe\(Landroid/hardware/camera2/CaptureRequest\$Builder;Landroid/hardware/camera2/CaptureRequest\$Key;Ljava/lang/Object;\)V))"
+        )
+
+        def _repl_ae(m):
+            nonlocal total
+            total += 1
+            val_reg = m.group(5) or m.group(7)
+            return (
+                f"{m.group(1)}"
+                f"    # STARLIGHT_AE_FPS_HOOK\n"
+                f"    invoke-static/range {{{val_reg} .. {val_reg}}}, {SL_HAL}->adjustFpsRangeObj(Ljava/lang/Object;)Ljava/lang/Object;\n"
+                f"    move-result-object {val_reg}\n"
+                f"    {m.group(3)}"
+            )
+
+        text = ae_pat.sub(_repl_ae, text)
+
+    # 14b. Video Quality / FPS selector component (unobfuscated + R8-obfuscated fallbacks)
+    is_vid_quality_cls = (
+        "ComponentConfigVideoQuality" in file_name
+        or '"pref_camera_video_quality"' in text
+        or ('"6,60"' in text and '"8,60"' in text)
+        or ('"5,60"' in text and '"6,60"' in text)
+        or ('0x63c' in text and '0x83c' in text)
+        or ('0x678' in text and '0x5f0' in text)
+    )
+    if is_vid_quality_cls:
+        if "STARLIGHT_VIDEO_FPS_SEL" not in text:
+            if "setComponentValue(ILjava/lang/String;)V" in text:
+                text, c = inject_at_method_entry(
+                    text,
+                    r"setComponentValue\(ILjava/lang/String;\)V",
+                    f"    invoke-static/range {{p2 .. p2}}, {SL_HAL}->onVideoFpsSelected(Ljava/lang/String;)V",
+                    0,
+                    "STARLIGHT_VIDEO_FPS_SEL",
+                )
+                total += c
+            # R8-obfuscated subclass methods (e.g. v(ILjava/lang/String;)V calling super.setComponentValue)
+            if "STARLIGHT_VIDEO_FPS_SEL" not in text:
+                r8_set_pat = re.compile(
+                    r"(^\.method\s+[^\n]*\b[A-Za-z0-9_$]+\(ILjava/lang/String;\)V[ \t]*\n)(.*?)(^\.end method)",
+                    re.MULTILINE | re.DOTALL,
+                )
+
+                def _repl_r8_set(m):
+                    nonlocal total
+                    header, body, footer = m.group(1), m.group(2), m.group(3)
+                    if " abstract " in header or " native " in header or " static " in header:
+                        return m.group(0)
+                    if "invoke-super" not in body or "setComponentValue(ILjava/lang/String;)V" not in body:
+                        return m.group(0)
+                    lines = body.splitlines(keepends=True)
+                    insert_idx = 0
+                    in_ann = False
+                    for idx, line in enumerate(lines):
+                        s = line.strip()
+                        if s.startswith(".annotation"):
+                            in_ann = True
+                            insert_idx = idx + 1
+                            continue
+                        if in_ann:
+                            insert_idx = idx + 1
+                            if s == ".end annotation":
+                                in_ann = False
+                            continue
+                        if s == "" or s.startswith((".locals", ".registers", ".param", ".end param", ".prologue")):
+                            insert_idx = idx + 1
+                            continue
+                        break
+                    lines.insert(
+                        insert_idx,
+                        f"    # STARLIGHT_VIDEO_FPS_SEL\n"
+                        f"    invoke-static/range {{p2 .. p2}}, {SL_HAL}->onVideoFpsSelected(Ljava/lang/String;)V\n",
+                    )
+                    total += 1
+                    return header + "".join(lines) + footer
+
+                text = r8_set_pat.sub(_repl_r8_set, text)
+
+        if "STARLIGHT_VIDEO_4K60_UNLOCK" not in text:
+            fps_gate_pat = re.compile(
+                r"(^\.method\s+[^\n]*\b(?:isSupport4k60|isSupportVideo60fps|isSupport1080p60|isSupportHighFps|isSupportFps60|isSupport4K60|isSupport120fps|isSupport240fps)\([^)]*\)Z[ \t]*\n)(.*?)(^\.end method)",
+                re.MULTILINE | re.DOTALL,
+            )
+
+            def _repl_vid_fps(m):
+                nonlocal total
+                header, body, footer = m.group(1), m.group(2), m.group(3)
+                if " abstract " in header or " native " in header:
+                    return m.group(0)
+                ann_block = _extract_method_annotations(body)
+                total += 1
+                new_body = (
+                    "    .locals 1\n"
+                    f"{ann_block}"
+                    "    # STARLIGHT_VIDEO_4K60_UNLOCK\n"
+                    f"    invoke-static {{}}, {SL_GLASS}->is4k60Unlocked()Z\n"
+                    "    move-result v0\n"
+                    "    return v0\n"
+                )
+                return header + new_body + footer
+
+            text = fps_gate_pat.sub(_repl_vid_fps, text)
+
+            # R8-obfuscated video FPS capability gate fallback (e.g. s(IILea/c;)Z checking 0x83c/0x63c/0x678/0x5f0 or CamcorderProfile)
+            if "STARLIGHT_VIDEO_4K60_UNLOCK" not in text:
+                r8_fps_pat = re.compile(
+                    r"(^\.method\s+[^\n]*\([^)]*\)Z[ \t]*\n)(.*?)(^\.end method)",
+                    re.MULTILINE | re.DOTALL,
+                )
+
+                def _repl_r8_vid_fps(m):
+                    nonlocal total
+                    header, body, footer = m.group(1), m.group(2), m.group(3)
+                    if " abstract " in header or " native " in header:
+                        return m.group(0)
+                    if "iput" in body or "sput" in body:
+                        return m.group(0)
+                    hex_hits = sum(1 for tok in ("0x83c", "0x63c", "0x53c", "0x678", "0x5f0") if tok in body)
+                    has_cap_anchor = (
+                        hex_hits >= 2
+                        or "CamcorderProfile;->hasProfile" in body
+                        or "getHighSpeedVideoSizes" in body
+                        or '"4k60"' in body.lower()
+                        or '"60fps"' in body.lower()
+                    )
+                    if not has_cap_anchor:
+                        return m.group(0)
+                    ann_block = _extract_method_annotations(body)
+                    total += 1
+                    new_body = (
+                        "    .locals 1\n"
+                        f"{ann_block}"
+                        "    # STARLIGHT_VIDEO_4K60_UNLOCK\n"
+                        f"    invoke-static {{}}, {SL_GLASS}->is4k60Unlocked()Z\n"
+                        "    move-result v0\n"
+                        "    return v0\n"
+                    )
+                    return header + new_body + footer
+
+                text = r8_fps_pat.sub(_repl_r8_vid_fps, text)
+
+    # 14c. VideoModule.updateVideoStabilization -> StarlightHalGuard.resolveVideoEis(Z)Z
+    if (file_name == "VideoModule.smali" or "updateVideoStabilization(" in text) and "STARLIGHT_VIDEO_FOV_EIS" not in text:
+        eis_pat = re.compile(
+            r"(^\.method\s+[^\n]*\bupdateVideoStabilization\((L[^;]+;)?Z\)V[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_eis(m):
+            nonlocal total
+            header, obj_arg, body, footer = m.group(1), m.group(2), m.group(3), m.group(4)
+            if " abstract " in header or " native " in header:
+                return m.group(0)
+            z_reg = "p2" if obj_arg else "p1"
+            snippet = (
+                f"    invoke-static/range {{{z_reg} .. {z_reg}}}, {SL_HAL}->resolveVideoEis(Z)Z\n"
+                f"    move-result {z_reg}"
+            )
+            lines = body.splitlines(keepends=True)
+            insert_idx = 0
+            in_ann = False
+            for idx, line in enumerate(lines):
+                s = line.strip()
+                if s.startswith(".annotation"):
+                    in_ann = True
+                    insert_idx = idx + 1
+                    continue
+                if in_ann:
+                    insert_idx = idx + 1
+                    if s == ".end annotation":
+                        in_ann = False
+                    continue
+                if s == "" or s.startswith((".locals", ".registers", ".param", ".end param", ".prologue")):
+                    insert_idx = idx + 1
+                    continue
+                break
+            lines.insert(insert_idx, f"    # STARLIGHT_VIDEO_FOV_EIS\n{snippet}\n")
+            total += 1
+            return header + "".join(lines) + footer
+
+        text = eis_pat.sub(_repl_eis, text)
+
+    return text, total
+
+
+def patch_beauty_ai_and_obfu_res(text: str, file_name: str, norm_path: str):
+    """
+    15. Photo/Portrait/Video Beauty Pencil Icon, Photo AI Camera & obfu_res Crash Guard:
+      - Unlocks Beauty/Shine/Portrait/Filter/VideoBeauty checks in ComponentRunningShine,
+        TypeElementsBeauty, FragmentBeauty, and Portrait beauty components.
+      - Unlocks AI Scene capability checks in ComponentConfigAi / AiScene components.
+      - Guards obfu_res/ AssetManager.open() calls in drawable loaders against FileNotFoundException
+        (strictly skips u8/c.smali to preserve ART verification!).
+    """
+    total = 0
+
+    # 15a. Photo / Portrait / Video Beauty & Filter pencil icon unlock (unobfuscated + R8 content-anchor fallback)
+    beauty_targets = (
+        "ComponentRunningShine.smali",
+        "TypeElementsBeauty.smali",
+        "FragmentBeauty.smali",
+        "ComponentRunningPortrait",
+        "ComponentConfigBeauty",
+    )
+    is_beauty_cls = (
+        any(t in file_name for t in beauty_targets)
+        or '"pref_beautify_' in text
+        or '"shine_type"' in text
+        or '"TYPE_SHINE_' in text
+        or '"pref_camera_face_beauty' in text
+    )
+    if is_beauty_cls and "STARLIGHT_BEAUTY_UNLOCK" not in text:
+        bty_pat = re.compile(
+            r"(^\.method\s+public\s+(?:final\s+)?(?:isSupportBeauty|isBeautySupported|isSupportMakeups|"
+            r"isSupportSkinColor|isSupportBeautyBody|isSupportVideoBeauty|isSupportFrontBeauty|"
+            r"isSupportRearBeauty|isSupportPortraitBeauty|isSupportPortraitLighting|"
+            r"isSupportPortraitFilter|isSupportFilter|isSupportShine)\(\)Z[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _inject_beauty_guard(header: str, body: str, footer: str):
+            nonlocal total
+            body = bump_locals(body, 1)
+            total += 1
+            lbl = f":sl_bty_orig_{total}"
+            snippet = (
+                f"    # STARLIGHT_BEAUTY_UNLOCK\n"
+                f"    invoke-static {{}}, {SL_FILTER}->isBeautyUnlockEnabled()Z\n"
+                f"    move-result v0\n"
+                f"    if-eqz v0, {lbl}\n"
+                f"    const/4 v0, 0x1\n"
+                f"    return v0\n"
+                f"    {lbl}\n"
+            )
+            lines = body.splitlines(keepends=True)
+            insert_idx = 0
+            in_ann = False
+            for idx, line in enumerate(lines):
+                s = line.strip()
+                if s.startswith(".annotation"):
+                    in_ann = True
+                    insert_idx = idx + 1
+                    continue
+                if in_ann:
+                    insert_idx = idx + 1
+                    if s == ".end annotation":
+                        in_ann = False
+                    continue
+                if s == "" or s.startswith((".locals", ".registers", ".param", ".end param", ".prologue")):
+                    insert_idx = idx + 1
+                    continue
+                break
+            lines.insert(insert_idx, snippet)
+            return header + "".join(lines) + footer
+
+        def _repl_bty(m):
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            if " abstract " in header or " native " in header:
+                return m.group(0)
+            return _inject_beauty_guard(header, body, footer)
+
+        text = bty_pat.sub(_repl_bty, text)
+
+        # R8-obfuscated Beauty/Portrait/Filter ()Z capability check fallback
+        if "STARLIGHT_BEAUTY_UNLOCK" not in text:
+            r8_bty_pat = re.compile(
+                r"(^\.method\s+public\s+(?:final\s+)?[A-Za-z0-9_$]+\(\)Z[ \t]*\n)(.*?)(^\.end method)",
+                re.MULTILINE | re.DOTALL,
+            )
+
+            def _repl_r8_bty(m):
+                header, body, footer = m.group(1), m.group(2), m.group(3)
+                if " abstract " in header or " native " in header or "iput" in body or "sput" in body:
+                    return m.group(0)
+                if any(
+                    tok in body
+                    for tok in (
+                        '"pref_beautify_',
+                        '"shine_type"',
+                        '"portrait_beauty"',
+                        '"skin_beauty"',
+                        '"support_camera_skin_beauty"',
+                        "FeatureParser;->getBoolean",
+                    )
+                ):
+                    return _inject_beauty_guard(header, body, footer)
+                return m.group(0)
+
+            text = r8_bty_pat.sub(_repl_r8_bty, text)
+
+    # 15b. Photo AI Camera (ASD) unlock (unobfuscated + R8 content-anchor fallback)
+    is_ai_cls = (
+        "ComponentConfigAi" in file_name
+        or "AiScene" in file_name
+        or '"pref_camera_ai_scene_mode_key"' in text
+        or '"pref_camera_ai_scene"' in text
+    )
+    if is_ai_cls and "STARLIGHT_AI_SCENE_UNLOCK" not in text:
+        ai_pat = re.compile(
+            r"(^\.method\s+public\s+(?:final\s+)?(?:isSupportAiScene|isAiSceneSupported|isSupportAiEnhancedVideo|isSupportAsd)\(\)Z[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_ai(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            if " abstract " in header or " native " in header:
+                return m.group(0)
+            ann_block = _extract_method_annotations(body)
+            total += 1
+            new_body = (
+                "    .locals 1\n"
+                f"{ann_block}"
+                "    # STARLIGHT_AI_SCENE_UNLOCK\n"
+                '    const-string v0, "ai_scene"\n'
+                f"    invoke-static {{v0}}, {SL_COMPAT}->isSweetModeEnabled(Ljava/lang/String;)Z\n"
+                "    move-result v0\n"
+                "    return v0\n"
+            )
+            return header + new_body + footer
+
+        text = ai_pat.sub(_repl_ai, text)
+
+        # R8-obfuscated AI Scene ()Z support gate fallback
+        if "STARLIGHT_AI_SCENE_UNLOCK" not in text:
+            r8_ai_pat = re.compile(
+                r"(^\.method\s+public\s+(?:final\s+)?[A-Za-z0-9_$]+\(\)Z[ \t]*\n)(.*?)(^\.end method)",
+                re.MULTILINE | re.DOTALL,
+            )
+
+            def _repl_r8_ai(m):
+                header, body, footer = m.group(1), m.group(2), m.group(3)
+                if " abstract " in header or " native " in header or "iput" in body or "sput" in body:
+                    return m.group(0)
+                if any(
+                    tok in body
+                    for tok in (
+                        '"pref_camera_ai_scene_mode_key"',
+                        '"support_camera_ai"',
+                        "FeatureParser;->getBoolean",
+                    )
+                ):
+                    return _repl_ai(m)
+                return m.group(0)
+
+            text = r8_ai_pat.sub(_repl_r8_ai, text)
+
+    # 15c. obfu_res/ missing filter-thumbnail FileNotFoundException guard (NEVER touch u8/c.smali!)
+    if (
+        not norm_path.endswith("/u8/c.smali")
+        and '"obfu_res' in text
+        and "Landroid/content/res/AssetManager;->open(Ljava/lang/String;)Ljava/io/InputStream;" in text
+        and "STARLIGHT_OBFU_RES_GUARD" not in text
+    ):
+        # Guard any static Drawable loader calling AssetManager.open(String) on obfu_res assets
+        open_pat = re.compile(
+            r"^([ \t]*)(invoke-virtual\s+\{([vp]\d+),\s*([vp]\d+)\},\s*Landroid/content/res/AssetManager;->open\(Ljava/lang/String;\)Ljava/io/InputStream;\s*\n[ \t]*move-result-object\s+([vp]\d+))",
+            re.MULTILINE,
+        )
+        # Only wrap inside methods that return Drawable and take (Resources, int, ...)
+        m_pat = re.compile(
+            r"(^\.method\s+public\s+static\s+(?:final\s+)?[A-Za-z0-9_$]+\(Landroid/content/res/Resources;I[^)]*\)Landroid/graphics/drawable/Drawable;[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_obfu_method(mm):
+            nonlocal total
+            header, body, footer = mm.group(1), mm.group(2), mm.group(3)
+            if "AssetManager;->open(Ljava/lang/String;)Ljava/io/InputStream;" not in body:
+                return mm.group(0)
+            body = bump_locals(body, 3)
+
+            def _wrap_open(om):
+                nonlocal total
+                indent, open_stmt = om.group(1), om.group(2)
+                total += 1
+                lbl_s = f":try_start_sl_obfu_{total}"
+                lbl_e = f":try_end_sl_obfu_{total}"
+                lbl_c = f":catch_sl_obfu_{total}"
+                lbl_ok = f":cond_sl_obfu_ok_{total}"
+                return (
+                    f"{indent}# STARLIGHT_OBFU_RES_GUARD\n"
+                    f"{indent}{lbl_s}\n"
+                    f"{indent}{open_stmt}\n"
+                    f"{indent}{lbl_e}\n"
+                    f"{indent}.catch Ljava/lang/Throwable; {{{lbl_s} .. {lbl_e}}} {lbl_c}\n"
+                    f"{indent}goto {lbl_ok}\n"
+                    f"{indent}{lbl_c}\n"
+                    f"{indent}move-object/from16 v0, p0\n"
+                    f"{indent}move/from16 v1, p1\n"
+                    f"{indent}const/4 v2, 0x0\n"
+                    f"{indent}invoke-static {{v0, v1, v2}}, {SL_FILTER}->safeFallbackDrawable(Landroid/content/res/Resources;ILandroid/content/res/Resources$Theme;)Landroid/graphics/drawable/Drawable;\n"
+                    f"{indent}move-result-object v0\n"
+                    f"{indent}return-object v0\n"
+                    f"{indent}{lbl_ok}"
+                )
+
+            new_body = open_pat.sub(_wrap_open, body, count=1)
+            return header + new_body + footer
+
+        text = m_pat.sub(_repl_obfu_method, text)
+
+    return text, total
+
+
+def patch_camera_snap_watchdog(text: str, file_name: str):
+    """
+    16. Night & Ultra HD Shutter Freeze Watchdog:
+    Hooks CameraSnapView.setClickEnable(Z)V -> StarlightGlass.onShutterClickStateChanged(View, boolean)
+    so a shutter button stuck disabled after capture recovers automatically (zero extra locals).
+    """
+    if file_name != "CameraSnapView.smali" or "setClickEnable(Z)V" not in text:
+        return text, 0
+    return inject_at_method_entry(
+        text,
+        r"setClickEnable\(Z\)V",
+        f"    invoke-static/range {{p0 .. p1}}, {SL_GLASS}->onShutterClickStateChanged(Landroid/view/View;Z)V",
+        0,
+        "STARLIGHT_SHUTTER_WATCHDOG",
+    )
+
+
+def patch_docs_and_dynamic_feature_bypass(text: str, file_name: str):
+    """
+    17. Documents Mode ("Install Gallery Editor" Bypass) & Vlog Offline Dynamic-Feature Bypass:
+      - Bypasses com.miui.mediaeditor package/install availability checks so Documents mode
+        uses Leica v6.4's built-in on-device scanner & crop directly on ColorOS 17.
+      - Bypasses MultiFeatureManager / SplitInstall / FeatureInstall online CDN download checks
+        so Vlog and Short Video open offline cleanly without "Download failed / Network error".
+    """
+    total = 0
+
+    # 17a. Documents Mode: bypass com.miui.mediaeditor installed/available checks
+    if '"com.miui.mediaeditor"' in text and "STARLIGHT_MEDIAEDITOR_BYPASS" not in text:
+        me_pat = re.compile(
+            r"(^\.method\s+[^\n]*\b(?:isMediaEditor\w*|isSupportMediaEditor\w*|hasMediaEditor\w*|isInstallMediaEditor\w*|checkMediaEditor\w*|isGalleryEditor\w*)\([^)]*\)Z[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_me(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            if " abstract " in header or " native " in header:
+                return m.group(0)
+            ann_block = _extract_method_annotations(body)
+            total += 1
+            new_body = (
+                "    .locals 1\n"
+                f"{ann_block}"
+                "    # STARLIGHT_MEDIAEDITOR_BYPASS\n"
+                f"    invoke-static {{}}, {SL_COMPAT}->isMediaEditorAvailable()Z\n"
+                "    move-result v0\n"
+                "    return v0\n"
+            )
+            return header + new_body + footer
+
+        text = me_pat.sub(_repl_me, text)
+
+        # Fallback: any boolean method directly querying PackageManager for "com.miui.mediaeditor"
+        if "STARLIGHT_MEDIAEDITOR_BYPASS" not in text:
+            pm_pat = re.compile(
+                r"(^\.method\s+[^\n]*\([^)]*\)Z[ \t]*\n)(.*?)(^\.end method)",
+                re.MULTILINE | re.DOTALL,
+            )
+
+            def _repl_pm_me(m):
+                nonlocal total
+                header, body, footer = m.group(1), m.group(2), m.group(3)
+                if " abstract " in header or " native " in header:
+                    return m.group(0)
+                if '"com.miui.mediaeditor"' not in body:
+                    return m.group(0)
+                if "getPackageInfo" not in body and "getApplicationInfo" not in body and "getLaunchIntentForPackage" not in body:
+                    return m.group(0)
+                ann_block = _extract_method_annotations(body)
+                total += 1
+                new_body = (
+                    "    .locals 1\n"
+                    f"{ann_block}"
+                    "    # STARLIGHT_MEDIAEDITOR_BYPASS\n"
+                    f"    invoke-static {{}}, {SL_COMPAT}->isMediaEditorAvailable()Z\n"
+                    "    move-result v0\n"
+                    "    return v0\n"
+                )
+                return header + new_body + footer
+
+            text = pm_pat.sub(_repl_pm_me, text)
+
+    # 17b. Vlog / Short Video / Dynamic Feature offline install bypass (unobfuscated + R8 string-anchor fallback)
+    is_feat_mgr = (
+        any(tok in file_name for tok in ("MultiFeatureManager", "FeatureInstall", "DynamicFeature", "SplitInstall"))
+        or "hasFeatureInstalled(Ljava/lang/String;)Z" in text
+        or "isFeatureInstalled(Ljava/lang/String;)Z" in text
+        or '"com.xiaomi.camera.vlog"' in text
+        or '"install_dynamic_feature"' in text
+        or "SplitInstallManager" in text
+    )
+    if is_feat_mgr and "STARLIGHT_DYNAMIC_FEATURE_BYPASS" not in text:
+        inst_pat = re.compile(
+            r"(^\.method\s+[^\n]*\b(?:hasFeatureInstalled|isFeatureInstalled|isFeatureDownloaded|isModuleInstalled)\(Ljava/lang/String;\)Z[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_inst(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            if " abstract " in header or " native " in header:
+                return m.group(0)
+            ann_block = _extract_method_annotations(body)
+            str_reg = "p0" if " static " in header else "p1"
+            total += 1
+            new_body = (
+                "    .locals 1\n"
+                f"{ann_block}"
+                "    # STARLIGHT_DYNAMIC_FEATURE_BYPASS\n"
+                f"    invoke-static/range {{{str_reg} .. {str_reg}}}, {SL_COMPAT}->isDynamicFeatureInstalled(Ljava/lang/String;)Z\n"
+                "    move-result v0\n"
+                "    return v0\n"
+            )
+            return header + new_body + footer
+
+        text = inst_pat.sub(_repl_inst, text)
+
+        need_dl_pat = re.compile(
+            r"(^\.method\s+[^\n]*\b(?:needDownload|isNeedDownload|isFeatureNeedDownload)\([^)]*\)Z[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_need_dl(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            if " abstract " in header or " native " in header:
+                return m.group(0)
+            ann_block = _extract_method_annotations(body)
+            total += 1
+            new_body = (
+                "    .locals 1\n"
+                f"{ann_block}"
+                "    # STARLIGHT_DYNAMIC_FEATURE_BYPASS\n"
+                f"    invoke-static {{}}, {SL_COMPAT}->shouldSkipDynamicFeatureDownload()Z\n"
+                "    move-result v0\n"
+                "    xor-int/lit8 v0, v0, 0x1\n"
+                "    return v0\n"
+            )
+            return header + new_body + footer
+
+        text = need_dl_pat.sub(_repl_need_dl, text)
+
+        # R8-obfuscated dynamic-feature install check fallback
+        if "STARLIGHT_DYNAMIC_FEATURE_BYPASS" not in text:
+            r8_feat_pat = re.compile(
+                r"(^\.method\s+[^\n]*\b[A-Za-z0-9_$]+\(Ljava/lang/String;\)Z[ \t]*\n)(.*?)(^\.end method)",
+                re.MULTILINE | re.DOTALL,
+            )
+
+            def _repl_r8_inst(m):
+                header, body, footer = m.group(1), m.group(2), m.group(3)
+                if " abstract " in header or " native " in header:
+                    return m.group(0)
+                if any(
+                    tok in body
+                    for tok in (
+                        "getInstalledModules",
+                        "SplitInstallManager",
+                        '"com.xiaomi.camera.vlog"',
+                        '"install_dynamic_feature"',
+                    )
+                ):
+                    return _repl_inst(m)
+                return m.group(0)
+
+            text = r8_feat_pat.sub(_repl_r8_inst, text)
+
+    return text, total
+
+
 def main():
     ap = argparse.ArgumentParser(description="Pure Stock-UI Leica Camera v6.4 smali patcher")
     ap.add_argument("decode_dir", help="Apktool decoded directory containing smali* folders")
@@ -1028,15 +2008,21 @@ def main():
         sys.exit(2)
 
     smali_files = list(iter_smali_files(decode_dir))
-    print(f"[patch_leica_64] Scanning {len(smali_files)} smali files (Pure Stock UI + ColorOS 17 Compat)...")
+    print(f"[patch_leica_64] Scanning {len(smali_files)} smali files (Pure Stock UI + ColorOS 17 Full Fix)...")
 
     stats = {
         "containsTarget_a17": 0,
         "vendorKeys_highSpeed_sat": 0,
+        "vendorTag_fallback_bridge": 0,
         "a17_res_mgr_throw_guard": 0,
         "coloros_feature_compat": 0,
         "w7_mode_gates": 0,
         "module_entry_support": 0,
+        "multi_lens_container_bridge": 0,
+        "video_fps_and_fov_pipeline": 0,
+        "beauty_ai_and_obfu_res": 0,
+        "shutter_freeze_watchdog": 0,
+        "docs_and_vlog_bypass": 0,
         "candySdk_lut_guard": 0,
         "activity_base": 0,
         "base_module": 0,
@@ -1049,6 +2035,7 @@ def main():
     discovered_module_entries = []
     modified_files = 0
     modified_dex_dirs = set()
+    activity_base_already_patched = False
 
     def record_modified(file_path: Path):
         nonlocal modified_files
@@ -1062,7 +2049,8 @@ def main():
 
     for p in smali_files:
         norm = p.as_posix()
-        if "/com/starlight/camera/" in norm or "/miui/util/" in norm or "/com/miui/" in norm:
+        # Only skip our own injected com.starlight.camera shims; scan base APK /com/miui/ helpers too!
+        if "/com/starlight/camera/" in norm:
             continue
         try:
             orig = p.read_text(encoding="utf-8", errors="replace")
@@ -1073,8 +2061,11 @@ def main():
         cur, c = patch_contains_target(cur)
         stats["containsTarget_a17"] += c
 
-        cur, c = patch_vendor_keys_and_highspeed(cur)
+        cur, c = patch_vendor_keys_and_highspeed(cur, norm)
         stats["vendorKeys_highSpeed_sat"] += c
+
+        cur, c = patch_vendor_tag_fallback_bridge(cur, p.name)
+        stats["vendorTag_fallback_bridge"] += c
 
         cur, c = patch_a17_resources_manager_guard(cur)
         stats["a17_res_mgr_throw_guard"] += c
@@ -1088,6 +2079,21 @@ def main():
         cur, c = patch_module_entry_support(cur, p.name, discovered_module_entries)
         stats["module_entry_support"] += c
 
+        cur, c = patch_multi_lens_container_bridge(cur)
+        stats["multi_lens_container_bridge"] += c
+
+        cur, c = patch_video_fps_and_fov_pipeline(cur, p.name)
+        stats["video_fps_and_fov_pipeline"] += c
+
+        cur, c = patch_beauty_ai_and_obfu_res(cur, p.name, norm)
+        stats["beauty_ai_and_obfu_res"] += c
+
+        cur, c = patch_camera_snap_watchdog(cur, p.name)
+        stats["shutter_freeze_watchdog"] += c
+
+        cur, c = patch_docs_and_dynamic_feature_bypass(cur, p.name)
+        stats["docs_and_vlog_bypass"] += c
+
         cur, c = patch_candy_lut(cur)
         stats["candySdk_lut_guard"] += c
 
@@ -1095,6 +2101,8 @@ def main():
         stats["media_recorder_pro_video"] += c
 
         if norm.endswith("/com/android/camera/ActivityBase.smali"):
+            if "STARLIGHT_ON_CREATE" in cur:
+                activity_base_already_patched = True
             cur, c = patch_activity_base(cur)
             stats["activity_base"] += c
         elif norm.endswith("/com/android/camera/module/BaseModule.smali") or p.name == "BaseModule.smali":
@@ -1137,6 +2145,8 @@ def main():
             cur = orig
 
             if stats["activity_base"] == 0 and norm.endswith("/com/android/camera/Camera.smali"):
+                if "STARLIGHT_ON_CREATE" in cur:
+                    activity_base_already_patched = True
                 cur, c = patch_activity_base(cur)
                 stats["activity_base"] += c
 
@@ -1162,6 +2172,9 @@ def main():
                     k in cur
                     for k in (
                         '"pref_video_encoder_key"',
+                        '"pref_video_encoder"',
+                        '"pref_camera_video_encoder"',
+                        '"pref_dolby_vision"',
                         '"pref_video_quality_key"',
                         '"pref_camera_video_sat_enable_key"',
                         '"pref_video_tag_key"',
@@ -1187,7 +2200,7 @@ def main():
     print(f"Modified DEX folders      : {sorted(modified_dex_dirs)}")
     print("===========================================================================\n")
 
-    if stats["activity_base"] == 0:
+    if stats["activity_base"] == 0 and not activity_base_already_patched:
         print("WARNING: Neither ActivityBase.smali nor Camera.smali was hooked — check package layout in Leica v6.4!", file=sys.stderr)
         sys.exit(1)
 

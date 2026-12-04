@@ -214,6 +214,12 @@ jobs:
             echo "KEY_PASS=starlight64" >> "$GITHUB_ENV"
           fi
 
+      - name: Run Automated Java Unit Tests & R8 Smali Regression Suite
+        run: |
+          set -euo pipefail
+          python3 leica-6.4-port/scripts/run_java_tests.py
+          python3 leica-6.4-port/scripts/verify_leica_64_port.py
+
       - name: Repackage 4K-aligned signed APK & build KSU + Recovery ZIPs
         run: |
           set -euo pipefail
@@ -256,8 +262,8 @@ jobs:
           "$BUILD_TOOLS/zipalign" -c -p 4 "$OUT_APK"
           "$BUILD_TOOLS/apksigner" verify --verbose "$OUT_APK"
           "$BUILD_TOOLS/aapt2" dump badging "$OUT_APK" | sed -n '1,3p'
-          python3 -c "import zipfile; z=zipfile.ZipFile('$OUT_KSU'); assert z.testzip() is None; names=set(z.namelist()); assert 'module.prop' in names and 'sepolicy.rule' in names and 'starlight_diag_enoent.sh' in names and 'system/product/etc/permissions/privapp-permissions-com.android.camera.xml' in names and 'system/etc/device_features/sweetin.xml' in names and 'system/priv-app/MiuiCamera/MiuiCamera.apk' in names; print('KSU ZIP verified:', len(names), 'entries')"
-          python3 -c "import zipfile; z=zipfile.ZipFile('$OUT_RECOVERY'); assert z.testzip() is None; names=set(z.namelist()); assert 'META-INF/com/google/android/update-binary' in names and 'payload/system/etc/device_features/sweetin.xml' in names and 'payload/system/priv-app/MiuiCamera/MiuiCamera.apk' in names; print('Recovery ZIP verified:', len(names), 'entries')"
+          python3 -c "import zipfile; z=zipfile.ZipFile('$OUT_KSU'); assert z.testzip() is None; names=set(z.namelist()); assert 'module.prop' in names and 'sepolicy.rule' in names and 'uninstall.sh' in names and 'starlight_diag_enoent.sh' in names and 'system/product/etc/permissions/privapp-permissions-com.android.camera.xml' in names and 'system/etc/device_features/sweetin.xml' in names and 'system/priv-app/MiuiCamera/MiuiCamera.apk' in names; print('KSU ZIP verified:', len(names), 'entries')"
+          python3 -c "import zipfile; z=zipfile.ZipFile('$OUT_RECOVERY'); assert z.testzip() is None; names=set(z.namelist()); assert 'META-INF/com/google/android/update-binary' in names and 'payload/system/etc/device_features/sweetin.xml' in names and 'payload/system/priv-app/MiuiCamera/MiuiCamera.apk' in names; ub=z.read('META-INF/com/google/android/update-binary').decode('utf-8','replace'); assert 'try_literw_ext4_unlock' in ub; print('Recovery ZIP verified:', len(names), 'entries')"
           unzip -l "$OUT_KSU"
           unzip -l "$OUT_RECOVERY"
           ls -lh dist/
@@ -316,9 +322,9 @@ jobs:
             "- **\`starlight_diag_enoent.sh\`** — 100% read-only on-device diagnostic script (also bundled inside the KSU module) testing H1 root-switched \`nsenter -r\`, F10 crash correlation, F12 \`systemui\` UID, and F3/F4 without touching SELinux enforcing." \
             "" \
             "### Key Changes & Settings Submenus" \
-            "- **ColorOS 17 ENOENT & Mode Restoration:** Single-layer KernelSU-Next mounting, automatic privileged \`/data/app\` update fallback + \`cmd package compile\` dexopt fix, bundled \`device_features\` (\`OP595DL1\`/\`ossi\`/\`sweetin\`/\`sweet\`), MIUI framework shims, \`persist.vendor.cameraid.totalnum\` fallback, SmartFOV zoom anchor fallback, and \`SessionConfiguration\` \`0x9002 -> 0x9005\` crash guard." \
-            "- **Nested General Settings Submenus:** **Live Stream & Assist Cam** (camera-only watch server + browser remote control, started only from Settings), **Photo Upscaling** (auto post-capture only, waits for stock finish, saves upscaled copy by default with optional Replace Original toggle), **System Status Overlay (HUD)** (master toggle + per-metric CPU/GPU/RAM/Temp/Battery/FPS toggles), **Shutter & UI Sounds** (9 pro acoustic packs, Stock Leica 6.4 default), and **Performance, GPU & HAL Engine** (GPU Accel, System Thread Accel, Beauty unlock, LUT crash fix)." \
-            "- **Video Settings Max FPS:** **4K Max FPS** (30/60), **1080p Max FPS** (60/90/120 High-Speed), **720p Max FPS** (60/120/240 High-Speed), Wide FOV Alignment, Bitrate Boost, and 4K60/Slow-Mo/Movie 24fps stabilization." \
+            "- **Full ColorOS 17 / Android 17 Fixes:** R8-hardened Video FPS matrix (4K30/60, 1080p30/60/120, 720p30/60/120/240) + auto High-Speed \`SessionConfiguration\` & \`setRepeatingRequestSafe\` bridge, multi-lens sensor switcher (\`CameraManager.openCamera\` + \`getCameraCharacteristics\` role-ID remapping for 0.6x/1x/Macro), \`VendorTagHelper\` fallback bridge, Photo/Portrait Filters & Beauty pencil unlock + standalone GPU 3D-LUT fallback, AI Camera (ASD), Night & Ultra HD shutter watchdog + MIVI op-mode sanitization, Slow-Mo \`getNativeCopy\` fix, Documents \`com.miui.mediaeditor\` bypass, deduplicated Short Video, and offline Vlog \`MultiFeatureManager\` bypass." \
+            "- **ColorOS 17 Mounting & Safe Uninstall:** Single-layer KernelSU-Next mounting with \`uninstall.sh\` clean rollback, automatic privileged \`/data/app\` ENOENT fallback, LiteRW ext4 RW unlock in Recovery ZIP, bundled \`device_features\` (\`OP595DL1\`/\`ossi\`/\`sweetin\`/\`sweet\`), MIUI framework shims, and \`SessionConfiguration\` \`0x9002 -> 0x9005\` crash guard (SELinux Enforcing=1)." \
+            "- **Nested General & Video Settings Submenus:** Live Stream & Assist Cam, Photo Upscaling, customizable System Status Overlay (HUD), 9 pro Shutter & UI Sound packs (Stock Leica 6.4 default), Video Max FPS / Bitrate / Wide FOV Alignment, and live HAL/Bypass Diagnostics." \
             > /tmp/release_notes.md
 
           if gh release view "$TAG" >/dev/null 2>&1; then

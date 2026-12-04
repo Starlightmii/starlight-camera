@@ -1,9 +1,12 @@
 package com.starlight.camera;
 
 import android.content.Context;
+import android.graphics.ImageFormat;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
+import android.hardware.camera2.params.StreamConfigurationMap;
 import android.util.Range;
+import android.util.Size;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -11,18 +14,19 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * ColorOS 17 / Android 17 Compatibility & Feature Restoration Layer for Redmi Note 10 Pro / Pro Max
- * (sweet / sweetin) running Xiaomi Leica Camera v6.4 HyperOS.
+ * ColorOS 17 / Android 17 Compatibility, Multi-Lens Sensor Bridge & Feature Restoration Layer
+ * for Redmi Note 10 Pro / Pro Max (sweet / sweetin) running Xiaomi Leica Camera v6.4 HyperOS.
  *
- * Resolves the exact root causes identified in the r7 ColorOS 17 logcat diagnosis:
- *  1. Resolves mounted /system/etc/device_features/{OP595DL1,ossi,sweetin,sweet}.xml even when
- *     ColorOS reports ro.product.device=OP595DL1 or ossi.
- *  2. Supplies real CameraManager.getCameraIdList() count when persist.vendor.cameraid.totalnum
- *     is empty or SELinux-denied (vendor_default_prop).
- *  3. Maps ColorOS sweetin public camera IDs (0=wide s5khm2, 1=front imx471, 2=depth gc02m1,
- *     3=macro ov5675, 4/5=UW imx355/logical) cleanly for aux lens switching (0.6x / 1x / 2x / Macro).
- *  4. Provides safe fallbacks for missing MIUI V14 vendor tags (VTNF) and SmartFOV zoom params
- *     so optional tags never drop base shooting modes or hide the lens switcher.
+ * Bridges:
+ *  1. Mounted /system/etc/device_features/{OP595DL1,ossi,sweetin,sweet}.xml + miui.util.FeatureParser.
+ *  2. Dynamic multi-lens probing & Camera2DataContainer ID bridge (0=wide, 1=front, 3=macro, 4/5=UW)
+ *     so the 0.6x / 1x / 2x / Macro sensor switcher appears and works in Photo, Video, Night, and Pro.
+ *  3. Video 4K30/60, 1080p30/60/120, 720p30/60/120/240 & v6.1 video extra capability gates.
+ *  4. Photo AI Scene (ASD), Photo/Portrait/Video Beauty & Filter capability gates.
+ *  5. Built-in Documents mode (bypasses com.miui.mediaeditor "Install Gallery Editor" prompt).
+ *  6. Non-MIVI Night & Ultra HD (64/108MP) capability routing (prevents V14 HAL freeze/hang).
+ *  7. Clean Short Video mutual-exclusion pairing (1 working mode instead of 3 broken duplicates)
+ *     and offline Vlog / dynamic-feature bypass (eliminates China CDN "Network error" prompt).
  *
  * Credits: Starlight.
  */
@@ -38,13 +42,15 @@ public final class StarlightFeatureCompat {
     };
 
     private static volatile Context sAppCtx;
-    private static volatile String[] sCachedCameraIds = new String[]{"0", "1", "2", "3", "4"};
-    private static volatile int sCameraCount = 5;
+    private static volatile String[] sCachedCameraIds = new String[]{"0", "1", "2", "3", "7", "8"};
+    private static volatile int sCameraCount = 6;
     private static volatile boolean sHasUltraWide = true;
     private static volatile boolean sHasMacro = true;
-    private static volatile String sUltraWideId = "4";
+    private static volatile String sUltraWideId = "7";
     private static volatile String sMacroId = "3";
-    private static volatile String sDetectedSummary = "0:wide, 1:front, 2:depth, 3:macro, 4:uw";
+    private static volatile int sMaxWidePhotoWidth = 9248;
+    private static volatile int sMaxWidePhotoHeight = 6936;
+    private static volatile String sDetectedSummary = "0:wide, 1:front, 2:depth, 3:macro, 7:uw, 8:logical_bokeh";
     private static volatile boolean sInitialized = false;
 
     private StarlightFeatureCompat() {
@@ -79,8 +85,9 @@ public final class StarlightFeatureCompat {
                     Integer facing = cc.get(CameraCharacteristics.LENS_FACING);
                     float[] focals = cc.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS);
                     float fl = (focals != null && focals.length > 0) ? focals[0] : -1f;
-                    if ("0".equals(id) && fl > 0f) {
-                        wideFocal = fl;
+                    if ("0".equals(id)) {
+                        if (fl > 0f) wideFocal = fl;
+                        probeMaxWideResolution(cc);
                     }
                     String role;
                     if (facing != null && facing == CameraCharacteristics.LENS_FACING_FRONT) {
@@ -93,13 +100,15 @@ public final class StarlightFeatureCompat {
                         sMacroId = id;
                     } else if ("2".equals(id)) {
                         role = "depth";
+                    } else if ("8".equals(id)) {
+                        role = "logical_bokeh";
                     } else if (fl > 0f && fl < (wideFocal * 0.72f)) {
                         role = "uw";
                         if (!foundUw) {
                             foundUw = true;
                             sUltraWideId = id;
                         }
-                    } else if ("4".equals(id) || "5".equals(id)) {
+                    } else if ("7".equals(id) || "4".equals(id) || "5".equals(id)) {
                         role = "uw/aux";
                         if (!foundUw) {
                             foundUw = true;
@@ -124,9 +133,30 @@ public final class StarlightFeatureCompat {
             StarlightLogger.i("COMPAT", "Probed ColorOS cameras count=" + sCameraCount
                     + " ids=" + Arrays.toString(ids) + " summary=[" + sDetectedSummary
                     + "] uwId=" + sUltraWideId + " macroId=" + sMacroId
+                    + " maxWide=" + sMaxWidePhotoWidth + "x" + sMaxWidePhotoHeight
                     + " featuresXml=" + getDeviceFeaturesStatus());
         } catch (Throwable t) {
             StarlightLogger.w("COMPAT", "probeCameras failed: " + t.getMessage());
+        }
+    }
+
+    private static void probeMaxWideResolution(CameraCharacteristics cc) {
+        try {
+            StreamConfigurationMap map = cc.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+            if (map == null) return;
+            Size[] sizes = map.getOutputSizes(ImageFormat.JPEG);
+            if (sizes == null) return;
+            long bestArea = 0L;
+            for (Size sz : sizes) {
+                if (sz == null) continue;
+                long area = (long) sz.getWidth() * sz.getHeight();
+                if (area > bestArea) {
+                    bestArea = area;
+                    sMaxWidePhotoWidth = sz.getWidth();
+                    sMaxWidePhotoHeight = sz.getHeight();
+                }
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -136,6 +166,99 @@ public final class StarlightFeatureCompat {
 
     public static String getDetectedCameraSummary() {
         return sDetectedSummary;
+    }
+
+    public static boolean hasUltraWideLens() {
+        return sHasUltraWide;
+    }
+
+    public static boolean hasMacroLens() {
+        return sHasMacro;
+    }
+
+    public static int getMainBackCameraIdInt() {
+        return 0;
+    }
+
+    public static int getFrontCameraIdInt() {
+        return 1;
+    }
+
+    /**
+     * Bridges Leica v6.4 Camera2DataContainer.getUltraWideCameraId() to the real probed
+     * ColorOS 17 sweet/sweetin Ultra-Wide sensor ID (public ID 7 on ColorOS 17, fallback 4/5).
+     */
+    public static int getUltraWideCameraIdInt() {
+        if (!sHasUltraWide) return -1;
+        return parseCameraIdOrDefault(sUltraWideId, 7);
+    }
+
+    /**
+     * Bridges Leica v6.4 Camera2DataContainer.getStandaloneMacroCameraId() to the real probed
+     * ColorOS 17 sweet/sweetin Macro sensor ID (typically 3 instead of Xiaomi's 22/24).
+     */
+    public static int getStandaloneMacroCameraIdInt() {
+        if (!sHasMacro) return -1;
+        return parseCameraIdOrDefault(sMacroId, 3);
+    }
+
+    public static int getAuxCameraIdInt() {
+        return getUltraWideCameraIdInt();
+    }
+
+    /**
+     * Resolves an already-returned Camera2DataContainer lens ID: preserves valid non-negative
+     * IDs from stock Xiaomi logic, and supplies our probed ColorOS ID whenever stock returns -1.
+     */
+    public static int resolveUltraWideCameraId(int origId) {
+        if (origId >= 0 && isCameraIdAvailable(String.valueOf(origId))) {
+            return origId;
+        }
+        return getUltraWideCameraIdInt();
+    }
+
+    public static int resolveStandaloneMacroCameraId(int origId) {
+        if (origId >= 0 && isCameraIdAvailable(String.valueOf(origId))) {
+            return origId;
+        }
+        return getStandaloneMacroCameraIdInt();
+    }
+
+    public static int resolveMainBackCameraId(int origId) {
+        return origId >= 0 ? origId : 0;
+    }
+
+    private static boolean isCameraIdAvailable(String candidate) {
+        String[] avail = sCachedCameraIds;
+        if (avail == null || candidate == null) return false;
+        for (String id : avail) {
+            if (candidate.equals(id)) return true;
+        }
+        return false;
+    }
+
+    private static int parseCameraIdOrDefault(String id, int defVal) {
+        try {
+            return Integer.parseInt(id);
+        } catch (Throwable ignored) {
+            return defVal;
+        }
+    }
+
+    public static int getMaxWidePhotoWidth() {
+        return sMaxWidePhotoWidth;
+    }
+
+    public static int getMaxWidePhotoHeight() {
+        return sMaxWidePhotoHeight;
+    }
+
+    public static String getRearUltraPixelConfig() {
+        String dev = getXiaomiDeviceName();
+        if ("sweet".equalsIgnoreCase(dev)) {
+            return "108MP:12000x9000";
+        }
+        return "64MP:" + sMaxWidePhotoWidth + "x" + sMaxWidePhotoHeight;
     }
 
     public static String getDeviceFeaturesStatus() {
@@ -244,9 +367,6 @@ public final class StarlightFeatureCompat {
         return defVal;
     }
 
-    /**
-     * Safe fallback for MIUI SystemProperties.get(key) / getInt(key, def) reads that fail on ColorOS 17.
-     */
     public static String interceptSystemPropString(String key, String origVal) {
         if (key == null) return origVal;
         if ("persist.vendor.cameraid.totalnum".equals(key)) {
@@ -291,8 +411,10 @@ public final class StarlightFeatureCompat {
         if ("com.xiaomi.objectTrackingConfig.zoom".equals(tagName)) {
             return deriveZoomBounds(cc);
         }
-        if ("com.xiaomi.customquality.enable".equals(tagName)) {
-            return Byte.valueOf((byte) 1);
+        if ("com.xiaomi.ai.asd.availableSceneMode".equals(tagName)
+                || "xiaomi.ai.asd.availableSceneMode".equals(tagName)) {
+            // Standard MIUI ASD scene IDs (portrait, food, night, doc, sky, macro, sunset, plant, etc.)
+            return new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 35};
         }
         if ("com.xiaomi.streetshoot.enabled".equals(tagName)
                 || "com.xiaomi.liveshot.enabled".equals(tagName)
@@ -301,6 +423,34 @@ public final class StarlightFeatureCompat {
         }
         if ("com.xiaomi.ext.control.liteGallery.status".equals(tagName)) {
             return Integer.valueOf(0);
+        }
+        if ("com.xiaomi.customquality.enable".equals(tagName)
+                || "xiaomi.ai.asd.enabled".equals(tagName)
+                || "com.xiaomi.ai.asd.enabled".equals(tagName)
+                || "xiaomi.ai.asd.available".equals(tagName)
+                || "com.xiaomi.ai.asd.available".equals(tagName)
+                || "com.xiaomi.camera.supportedfeatures.beauty".equals(tagName)
+                || "com.xiaomi.camera.supportedfeatures.videoBeauty".equals(tagName)
+                || "com.xiaomi.camera.supportedfeatures.superNight".equals(tagName)
+                || "com.xiaomi.camera.supportedfeatures.ultraWide".equals(tagName)
+                || "com.xiaomi.camera.ultraWide.supported".equals(tagName)
+                || "com.xiaomi.camera.supportedfeatures.macro".equals(tagName)
+                || "com.xiaomi.camera.macro.supported".equals(tagName)
+                || "com.xiaomi.camera.supportedfeatures.AIEnhancedVideo".equals(tagName)) {
+            return Byte.valueOf((byte) 1);
+        }
+        // Broad Xiaomi vendor-tag capability fallback (never enables SAT/streetshoot/liveshot)
+        String lower = tagName.toLowerCase(Locale.US);
+        if ((lower.startsWith("com.xiaomi.") || lower.startsWith("xiaomi."))
+                && !lower.contains("sat")
+                && !lower.contains("streetshoot")
+                && !lower.contains("liveshot")
+                && !lower.contains("mivi")) {
+            if ((lower.contains("ai.asd") || lower.contains("ultrawide") || lower.contains("macro")
+                    || lower.contains("beauty") || lower.contains("supernight"))
+                    && (lower.contains("available") || lower.contains("supported") || lower.contains("enable"))) {
+                return Byte.valueOf((byte) 1);
+            }
         }
         return null;
     }
@@ -323,7 +473,6 @@ public final class StarlightFeatureCompat {
         float[] bounds = deriveZoomBounds(cc);
         float minZoom = sHasUltraWide ? Math.min(0.6f, bounds[0]) : bounds[0];
         float maxZoom = Math.max(10.0f, bounds[1]);
-        // Standard 7-slot Xiaomi SmartFOV ratio anchor table: [minUW, 1x, 2x, 5x, maxZoom, wideBase, cropStep]
         return new float[]{minZoom, 1.0f, 2.0f, 5.0f, maxZoom, 1.0f, 0.6f};
     }
 
@@ -376,13 +525,123 @@ public final class StarlightFeatureCompat {
         return "0";
     }
 
+    // ======================== Documents, Offline Dynamic-Feature & VendorTag Bridges ========================
+
+    private static final java.util.concurrent.atomic.AtomicInteger sVendorTagFallbackHits = new java.util.concurrent.atomic.AtomicInteger(0);
+    private static final java.util.concurrent.atomic.AtomicInteger sDocsBypassHits = new java.util.concurrent.atomic.AtomicInteger(0);
+    private static final java.util.concurrent.atomic.AtomicInteger sVlogBypassHits = new java.util.concurrent.atomic.AtomicInteger(0);
+
+    /**
+     * Bypasses Xiaomi's com.miui.mediaeditor ("Install Gallery Editor") dependency check in
+     * Documents mode so built-in on-device document scanning & perspective crop work directly.
+     */
+    public static boolean isMediaEditorAvailable() {
+        sDocsBypassHits.incrementAndGet();
+        return true;
+    }
+
+    /**
+     * Bypasses Xiaomi's blocked China CDN SplitInstall / MultiFeatureManager online download
+     * check for Vlog, Short Video, Documents, and camera plugins so they open offline cleanly
+     * without "Download failed / Network error" dialogs.
+     */
+    public static boolean isDynamicFeatureInstalled(String featureName) {
+        sVlogBypassHits.incrementAndGet();
+        if (featureName == null || featureName.isEmpty()) {
+            return true;
+        }
+        StarlightLogger.i("COMPAT", "Offline dynamic-feature bypass: marking '" + featureName + "' ready");
+        return true;
+    }
+
+    public static boolean shouldSkipDynamicFeatureDownload() {
+        sVlogBypassHits.incrementAndGet();
+        return true;
+    }
+
+    /**
+     * Hook target for CameraCharacteristics.get(Key) or VendorTagHelper.getValueSafely:
+     * returns the real hardware value when present, or supplies sweet/sweetin ColorOS 17
+     * fallback values for missing Xiaomi V14 vendor tags (AI, Beauty, UW, Macro, Aperture).
+     */
+    public static Object getVendorTagSafe(CameraCharacteristics cc, CameraCharacteristics.Key<?> key) {
+        Object val = null;
+        if (cc != null && key != null) {
+            try {
+                val = cc.get(key);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (val != null) {
+            return val;
+        }
+        String tagName = key != null ? key.getName() : null;
+        Object fb = fallbackVendorTagValue(cc, tagName, null);
+        if (fb != null) {
+            sVendorTagFallbackHits.incrementAndGet();
+        }
+        return fb;
+    }
+
+    /**
+     * Post-call fallback bridge for VendorTagHelper.getValueSafely/getValueQuietly where keyObj
+     * may be a CameraCharacteristics.Key, String, or Xiaomi VendorTag wrapper.
+     */
+    public static Object getVendorTagFallback(CameraCharacteristics cc, Object keyObj, Object rawValue) {
+        if (rawValue != null) {
+            return rawValue;
+        }
+        String tagName = extractVendorTagName(keyObj);
+        if (tagName == null || tagName.isEmpty()) {
+            return null;
+        }
+        Object fb = fallbackVendorTagValue(cc, tagName, null);
+        if (fb != null) {
+            sVendorTagFallbackHits.incrementAndGet();
+        }
+        return fb;
+    }
+
+    private static String extractVendorTagName(Object keyObj) {
+        if (keyObj == null) return null;
+        if (keyObj instanceof String) return (String) keyObj;
+        if (keyObj instanceof CameraCharacteristics.Key) {
+            return ((CameraCharacteristics.Key<?>) keyObj).getName();
+        }
+        try {
+            Object name = keyObj.getClass().getMethod("getName").invoke(keyObj);
+            if (name instanceof String) return (String) name;
+        } catch (Throwable ignored) {
+        }
+        return keyObj.toString();
+    }
+
+    public static int getVendorTagFallbackHits() {
+        return sVendorTagFallbackHits.get();
+    }
+
+    public static int getDocsBypassHits() {
+        return sDocsBypassHits.get();
+    }
+
+    public static int getVlogBypassHits() {
+        return sVlogBypassHits.get();
+    }
+
+    public static String getBypassTelemetrySummary() {
+        return "vendorTagFallbacks=" + sVendorTagFallbackHits.get()
+                + " docsBypass=" + sDocsBypassHits.get()
+                + " vlogBypass=" + sVlogBypassHits.get();
+    }
+
     // ======================== w7.b Mode Gate & MIVI Runtime Router ========================
 
     private static volatile Boolean sMiviLibsPresent;
 
     /**
      * Checks whether the MIUI MIVI native image-processing libraries are present on disk.
-     * On stock ColorOS 17 MIUI V14 vendor HAL these are absent, so MIVI-only modes stay guarded.
+     * On stock ColorOS 17 MIUI V14 vendor HAL these are absent, so Night/Ultra HD route to
+     * non-MIVI Camera2 paths instead of freezing while waiting for missing libmialgoengine.so.
      */
     public static boolean hasMiviVendorLibs() {
         Boolean cached = sMiviLibsPresent;
@@ -396,8 +655,7 @@ public final class StarlightFeatureCompat {
 
     /**
      * Gate helper for hardware-backed sweet/sweetin shooting modes & capabilities.
-     * Consults miui.util.FeatureParser (backed by mounted device_features XML) and enforces
-     * hard safety invariants (SAT zoom 0x9002 is ALWAYS blocked on sweet/sweetin).
+     * Enforces hard safety invariants (SAT zoom 0x9002 is ALWAYS blocked on sweet/sweetin).
      */
     public static boolean isSweetModeEnabled(String modeKey) {
         if (modeKey == null) return false;
@@ -405,7 +663,14 @@ public final class StarlightFeatureCompat {
         if (k.contains("sat") && !k.contains("saturation")) {
             return false;
         }
-        // Check XML-backed FeatureParser override if matching key exists
+        if ("mivi2".equals(k) || "super_night_mivi".equals(k)) {
+            return hasMiviVendorLibs();
+        }
+        if ("document_mode2".equals(k) || "dynamic_feature".equals(k)
+                || "mi_live".equals(k) || "milive".equals(k) || "live".equals(k)
+                || "live_module".equals(k) || "videoshort".equals(k)) {
+            return false;
+        }
         if (miui.util.FeatureParser.hasFeature(modeKey, miui.util.FeatureParser.TYPE_BOOLEAN)) {
             return miui.util.FeatureParser.getBoolean(modeKey, true);
         }
@@ -417,6 +682,16 @@ public final class StarlightFeatureCompat {
             case "pro_video_log":
             case "pro_rec":
                 return miui.util.FeatureParser.getBoolean("support_camera_pro_video", true);
+            case "video_4k60":
+                return StarlightGlass.is4k60Unlocked();
+            case "video_60fps":
+                return miui.util.FeatureParser.getBoolean("support_camera_video_60fps", true);
+            case "video_120fps":
+                return StarlightGlass.getTarget1080pMaxFps(sAppCtx) >= 120
+                        || miui.util.FeatureParser.getBoolean("support_camera_video_120fps", true);
+            case "video_240fps":
+                return StarlightGlass.getTarget720pMaxFps(sAppCtx) >= 120
+                        || miui.util.FeatureParser.getBoolean("support_camera_video_240fps", true);
             case "slow_motion":
                 return miui.util.FeatureParser.getBoolean("support_camera_slow_motion", true);
             case "fast_motion":
@@ -429,23 +704,44 @@ public final class StarlightFeatureCompat {
             case "slow_shutter":
                 return miui.util.FeatureParser.getBoolean("support_camera_long_exposure", true);
             case "ultra_wide":
-                return miui.util.FeatureParser.getBoolean("support_camera_ultra_wide", true);
+            case "ultra_wide_video":
+                return sHasUltraWide && miui.util.FeatureParser.getBoolean("support_camera_ultra_wide", true);
             case "macro":
-                return miui.util.FeatureParser.getBoolean("support_camera_macro_mode", true);
+            case "macro_video":
+                return sHasMacro && miui.util.FeatureParser.getBoolean("support_camera_macro_mode", true);
             case "high_res":
             case "ultra_pixel":
                 return miui.util.FeatureParser.getBoolean("support_ultra_pixel_photography", true);
             case "beauty":
-                return miui.util.FeatureParser.getBoolean("support_camera_skin_beauty", true);
+            case "portrait_beauty":
+            case "portrait_lighting":
+            case "portrait_filter":
+            case "video_beauty":
+            case "video_filter":
+            case "video_bokeh":
+                return StarlightFilterEngine.isBeautyUnlockEnabled()
+                        && miui.util.FeatureParser.getBoolean("support_camera_skin_beauty", true);
+            case "ai_scene":
+            case "ai_video":
+                return miui.util.FeatureParser.getBoolean("support_camera_ai_scene", true);
             case "optical_zoom":
-                return miui.util.FeatureParser.getBoolean("is_support_optical_zoom", true);
+                return (sHasUltraWide || sHasMacro)
+                        && miui.util.FeatureParser.getBoolean("is_support_optical_zoom", true);
             case "dual_video":
                 return miui.util.FeatureParser.getBoolean("support_camera_dual_video", true);
+            case "vlog":
+                return miui.util.FeatureParser.getBoolean("support_camera_vlog", true);
+            case "short_video":
+            case "fun":
+                return miui.util.FeatureParser.getBoolean("support_camera_short_video", true);
+            case "movie_solid":
+            case "audio_focus":
+            case "video_tag":
+            case "subtitle":
             case "more_mode":
             case "wide_selfie":
             case "ai_watermark":
             case "polaroid":
-            case "fun":
                 return true;
             default:
                 return true;
@@ -454,14 +750,33 @@ public final class StarlightFeatureCompat {
 
     /**
      * Direct bridge for concrete *ModuleEntry.support()Z hooks across Leica v6.4's 47-entry loader.
-     * Routes hardware-backed sweet/sweetin modes to isSweetModeEnabled() (stock main bar + More drawer)
-     * and MIVI-dependent entries to isMiviModeEnabled() so V14 HAL never crashes.
+     *
+     * Key Short Video pairing fix:
+     * Leica v6.4 ships 3 mutually-exclusive Short Video module entries (FunModuleEntry,
+     * MiLiveModuleEntry, LiveModuleEntry/VideoShortModuleEntry) selected by e.n1(). Enabling all 3
+     * creates 3 identical colliding "Short video" icons where MiLive/Live fail on missing TikTok/CN
+     * SDKs. We strictly pair FunModuleEntry (matching e.n1() == 0) so exactly ONE clean, working
+     * Short Video mode appears, and keep Vlog enabled with offline dynamic-feature bypass.
      */
     public static boolean isModuleEntrySupported(String entryName) {
         if (entryName == null || entryName.isEmpty()) return false;
         String lower = entryName.toLowerCase(Locale.US);
 
-        // MIVI / newer-HAL dependent entries -> runtime guarded
+        // Short Video 3-way mutual exclusion: keep FunModuleEntry (e.n1()==0), block colliding MiLive/Live clones
+        if (lower.contains("milive") || lower.equals("livemoduleentry")
+                || lower.contains("videoshort") || lower.contains("shortvideo")) {
+            return false;
+        }
+        if (lower.equals("funmoduleentry") || (lower.contains("fun") && !lower.contains("function"))) {
+            return isSweetModeEnabled("short_video");
+        }
+
+        // Vlog (paired with offline dynamic-feature bypass so no network download error appears)
+        if (lower.contains("vlog") || lower.contains("subvv") || lower.equals("vvmoduleentry")) {
+            return isSweetModeEnabled("vlog");
+        }
+
+        // MIVI-dependent entries (automatically unlocked if MIVI libs exist or Experimental MIVI toggle ON)
         if (lower.contains("supermoon") || lower.contains("moonmodule")) {
             return isMiviModeEnabled("moon");
         }
@@ -483,9 +798,6 @@ public final class StarlightFeatureCompat {
         if (lower.contains("ambilight")) {
             return isMiviModeEnabled("ambilight");
         }
-        if (lower.contains("vlog") || lower.contains("subvv")) {
-            return isMiviModeEnabled("vlog");
-        }
         if (lower.contains("dream")) {
             return isMiviModeEnabled("dream");
         }
@@ -505,9 +817,6 @@ public final class StarlightFeatureCompat {
             return isSweetModeEnabled("ultra_pixel");
         }
         if (lower.contains("more") || lower.contains("edit")) return isSweetModeEnabled("more_mode");
-        if (lower.contains("fun") || lower.contains("shortvideo") || lower.contains("milive")) {
-            return isSweetModeEnabled("fun");
-        }
         if (lower.contains("wideselfie")) return isSweetModeEnabled("wide_selfie");
         if (lower.contains("polaroid")) return isSweetModeEnabled("polaroid");
         if (lower.contains("watermark")) return isSweetModeEnabled("ai_watermark");
@@ -515,12 +824,6 @@ public final class StarlightFeatureCompat {
         return true;
     }
 
-    /**
-     * Gate helper for MIVI / newer-HAL dependent modes (Moon, Clone, Dolly Zoom, Cinematic,
-     * Cinemaster, Street, Ambilight, Vlog, Dream, Time Freeze).
-     * Disabled by default on V14 vendor HAL to prevent crashes; unlocks automatically if MIVI
-     * vendor libs are installed or if the user enables Experimental MIVI Modes in Settings.
-     */
     public static boolean isMiviModeEnabled(String modeKey) {
         if (hasMiviVendorLibs()) {
             return true;
@@ -536,11 +839,10 @@ public final class StarlightFeatureCompat {
     }
 
     /**
-     * Integer gate helper for w7.b...e integer feature accessors (e.g. e.n1() == 0 enables Fun mode).
+     * Integer gate helper for w7.b...e integer feature accessors (e.g. e.n1() == 0 selects Fun Short Video).
      */
     public static int getSweetIntGate(String gateKey, int defaultValue) {
         if ("fun_mode_flag".equals(gateKey)) {
-            // FunModuleEntry checks w7.b.b.a.e.n1() == 0
             return 0;
         }
         if ("aux_count".equals(gateKey)) {
@@ -555,20 +857,89 @@ public final class StarlightFeatureCompat {
     public static boolean isFeatureAnnotationEnabled(String annotationKey, boolean defaultValue) {
         if (annotationKey == null || annotationKey.isEmpty()) return defaultValue;
         String lower = annotationKey.toLowerCase(Locale.US);
-        // Hard block SAT zoom & LiveShot on V14 HAL
+
+        // Hard safety blocks on V14 HAL (never SAT 0x9002, never MIVI2 hang, never Doc2 mediaeditor gate, never cloud split download)
         if (lower.contains("supportsat") || lower.contains("satzoom")
                 || lower.contains("sat_zoom") || lower.contains("liveshot")) {
             return false;
         }
+        if (lower.contains("mivi2") || lower.contains("mivinight") || lower.contains("supernightmivi")) {
+            return hasMiviVendorLibs();
+        }
+        if (lower.contains("documentmode2") || lower.contains("docmode2") || lower.contains("mediaeditor")) {
+            return false;
+        }
+        if (lower.contains("dynamicfeature") || lower.contains("needdownload") || lower.contains("splitinstall")) {
+            return false;
+        }
+
+        // Video FPS & v6.1 video extras
+        if (lower.contains("4k60") || lower.contains("4k_60") || lower.contains("uhd60")) {
+            return isSweetModeEnabled("video_4k60");
+        }
+        if (lower.contains("video60") || lower.contains("fps60") || lower.contains("60fps")) {
+            return isSweetModeEnabled("video_60fps");
+        }
+        if (lower.contains("video120") || lower.contains("fps120") || lower.contains("120fps") || lower.contains("hfr")) {
+            return isSweetModeEnabled("video_120fps");
+        }
+        if (lower.contains("video240") || lower.contains("fps240") || lower.contains("240fps")) {
+            return isSweetModeEnabled("video_240fps");
+        }
+        if (lower.contains("moviesolid") || lower.contains("eis") || lower.contains("stabiliz")) {
+            return isSweetModeEnabled("movie_solid");
+        }
+        if (lower.contains("audiofocus") || lower.contains("videotag") || lower.contains("subtitle")) {
+            return true;
+        }
+        if (lower.contains("videobeauty")) {
+            return isSweetModeEnabled("video_beauty");
+        }
+        if (lower.contains("videofilter") || lower.contains("videomasterfilter")) {
+            return isSweetModeEnabled("video_filter");
+        }
+        if (lower.contains("videobokeh")) {
+            return isSweetModeEnabled("video_bokeh");
+        }
+        if (lower.contains("macroinvideo") || lower.contains("videomacro")) {
+            return isSweetModeEnabled("macro_video");
+        }
+        if (lower.contains("ultrawideinvideo") || lower.contains("videoultrawide")) {
+            return isSweetModeEnabled("ultra_wide_video");
+        }
+
+        // Photo AI Scene (ASD) & Portrait/Photo Beauty + Filters
+        if (lower.contains("aiscene") || lower.contains("ai_scene") || lower.contains("supportedasd")
+                || lower.contains("aienhanced") || lower.contains("aicamera")) {
+            return isSweetModeEnabled("ai_scene");
+        }
+        if (lower.contains("portraitbeauty") || lower.contains("portraitlighting")
+                || lower.contains("portraitfilter") || lower.contains("skinbeauty")
+                || lower.contains("beauty") || lower.contains("makeup")
+                || lower.contains("shadereffect") || lower.contains("bokeh")) {
+            return isSweetModeEnabled("beauty");
+        }
+
+        // Vlog & Short Video (kept working & paired offline)
+        if (lower.contains("vlog") || lower.contains("subvv")) {
+            return isSweetModeEnabled("vlog");
+        }
+        if (lower.contains("milive")) {
+            return false;
+        }
+        if (lower.contains("shortvideo") || lower.contains("funmode")) {
+            return isSweetModeEnabled("short_video");
+        }
+
         // MIVI-only modes guarded by runtime vendor-lib check
         if (lower.contains("supermoon") || lower.contains("clonemode")
                 || lower.contains("dollyzoom") || lower.contains("cinemaster")
                 || lower.contains("ambilight") || lower.contains("timefreeze")
-                || lower.contains("film") || lower.contains("vlog")
-                || lower.contains("street") || lower.contains("dream")) {
+                || lower.contains("film") || lower.contains("street") || lower.contains("dream")) {
             return isMiviModeEnabled(annotationKey);
         }
-        // Hardware-backed sweet/sweetin capabilities & aux lenses
+
+        // Hardware-backed sweet/sweetin capabilities & multi-lens switcher
         if (lower.contains("supernight") || lower.contains("night")) {
             return isSweetModeEnabled("night");
         }
@@ -578,7 +949,8 @@ public final class StarlightFeatureCompat {
         if (lower.contains("macro")) {
             return isSweetModeEnabled("macro");
         }
-        if (lower.contains("opticalzoom")) {
+        if (lower.contains("opticalzoom") || lower.contains("multicamera") || lower.contains("auxsensor")
+                || lower.contains("backdual")) {
             return isSweetModeEnabled("optical_zoom");
         }
         if (lower.contains("panorama") || lower.contains("pano")) {
@@ -606,9 +978,6 @@ public final class StarlightFeatureCompat {
         }
         if (lower.contains("moremode")) {
             return isSweetModeEnabled("more_mode");
-        }
-        if (lower.contains("beauty")) {
-            return isSweetModeEnabled("beauty");
         }
         return miui.util.FeatureParser.getBoolean(annotationKey, defaultValue);
     }

@@ -59,6 +59,7 @@ set_perm "$MODPATH/system/priv-app/MiuiCamera/MiuiCamera.apk" 0 0 0644
 [ -f "$MODPATH/sepolicy.rule" ] && set_perm "$MODPATH/sepolicy.rule" 0 0 0644
 set_perm "$MODPATH/post-fs-data.sh" 0 0 0755
 set_perm "$MODPATH/service.sh" 0 0 0755
+[ -f "$MODPATH/uninstall.sh" ] && set_perm "$MODPATH/uninstall.sh" 0 0 0755
 [ -f "$MODPATH/starlight_diag_enoent.sh" ] && set_perm "$MODPATH/starlight_diag_enoent.sh" 0 0 0755
 
 # Label module files inside MODPATH (never modifies real /system or SELinux enforcing state)
@@ -67,6 +68,10 @@ chcon -R u:object_r:system_file:s0 "$MODPATH/system" 2>/dev/null
 
 # Clear stale /data/app update stamp so service.sh refreshes it cleanly if fallback is needed
 rm -f "$MODPATH/.data_app_installed_sha256" 2>/dev/null
+
+# Clear stale Android resource & package caches (HolyBear pattern) so SystemConfig / priv-app XMLs reload cleanly
+ui_print "- Clearing stale resource-cache & package_cache entries"
+rm -rf /data/resource-cache/* /data/system/package_cache/* 2>/dev/null || true
 
 # Fix §4 plain /data/app install bug: if com.android.camera was previously installed as a plain
 # non-privileged /data/app app (no FLAG_SYSTEM / FLAG_PRIVILEGED), uninstall it once so reboot
@@ -116,7 +121,7 @@ SYSTEM_PROP = """# Starlight Leica Camera v6.4 HyperOS · ColorOS 17 · sweet / 
 vendor.camera.aux.packagelist=com.android.camera,com.oplus.camera
 persist.vendor.camera.privapp.list=com.android.camera,com.oplus.camera
 persist.vendor.camera.expose.aux=1
-persist.vendor.cameraid.totalnum=5
+persist.vendor.cameraid.totalnum=6
 persist.camera.HAL3.enabled=1
 persist.vendor.camera.HAL3.enabled=1
 ro.miui.notch=1
@@ -352,17 +357,20 @@ for perm in \
     android.permission.ACCESS_COARSE_LOCATION \
     android.permission.READ_MEDIA_IMAGES \
     android.permission.READ_MEDIA_VIDEO \
-    android.permission.POST_NOTIFICATIONS; do
+    android.permission.POST_NOTIFICATIONS \
+    android.permission.ACCESS_LOCAL_NETWORK; do
     pm grant "$PKG" "$perm" >/dev/null 2>&1
 done
 
-# Active-only Adreno GPU load/clock mirror (zero polling when com.android.camera is closed)
+# Active-only Adreno GPU + CPU% mirror (zero polling when com.android.camera is closed; SELinux Enforcing untouched)
 GPU_BUSY="/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage"
 GPU_CLK="/sys/class/kgsl/kgsl-3d0/gpuclk"
 MIRROR_DEV="/dev/starlight_gpu_stat"
 MIRROR_TMP="/data/local/tmp/starlight_gpu_stat"
 
 (
+    PREV_CPU_TOT=0
+    PREV_CPU_IDLE=0
     while true; do
         if pidof com.android.camera >/dev/null 2>&1; then
             BUSY="0"
@@ -377,7 +385,29 @@ MIRROR_TMP="/data/local/tmp/starlight_gpu_stat"
             elif [ "$CLK" -gt 1000 ] 2>/dev/null; then
                 FREQ_MHZ=$((CLK / 1000))
             fi
-            LINE="busy=${BUSY} freq=${FREQ_MHZ}"
+            CPU_TOK=""
+            if [ -r /proc/stat ]; then
+                CPU_LINE="$(head -n 1 /proc/stat 2>/dev/null)"
+                set -- $CPU_LINE
+                if [ "$1" = "cpu" ] && [ -n "$5" ]; then
+                    U="${2:-0}"; N="${3:-0}"; S="${4:-0}"; ID="${5:-0}"
+                    IO="${6:-0}"; IR="${7:-0}"; SI="${8:-0}"
+                    CUR_TOT=$((U + N + S + ID + IO + IR + SI))
+                    CUR_IDLE=$((ID + IO))
+                    if [ "$PREV_CPU_TOT" -gt 0 ] && [ "$CUR_TOT" -gt "$PREV_CPU_TOT" ]; then
+                        DTOT=$((CUR_TOT - PREV_CPU_TOT))
+                        DIDLE=$((CUR_IDLE - PREV_CPU_IDLE))
+                        [ "$DIDLE" -lt 0 ] && DIDLE=0
+                        CPU_PCT=$(( (DTOT - DIDLE) * 100 / DTOT ))
+                        [ "$CPU_PCT" -lt 0 ] && CPU_PCT=0
+                        [ "$CPU_PCT" -gt 100 ] && CPU_PCT=100
+                        CPU_TOK=" cpu=${CPU_PCT}"
+                    fi
+                    PREV_CPU_TOT="$CUR_TOT"
+                    PREV_CPU_IDLE="$CUR_IDLE"
+                fi
+            fi
+            LINE="busy=${BUSY} freq=${FREQ_MHZ}${CPU_TOK}"
             echo "$LINE" > "$MIRROR_DEV" 2>/dev/null
             chmod 0644 "$MIRROR_DEV" 2>/dev/null
             chcon u:object_r:app_data_file:s0 "$MIRROR_DEV" 2>/dev/null
@@ -385,10 +415,21 @@ MIRROR_TMP="/data/local/tmp/starlight_gpu_stat"
             chmod 0644 "$MIRROR_TMP" 2>/dev/null
             sleep 1
         else
+            PREV_CPU_TOT=0
+            PREV_CPU_IDLE=0
             sleep 4
         fi
     done
 ) &
+"""
+
+UNINSTALL_SH = """#!/system/bin/sh
+# Starlight Leica Camera v6.4 · Clean Module Uninstall (HolyBear cache cleanup pattern)
+# Never modifies SELinux enforcing state or touches stock Oplus Camera (com.oplus.camera).
+rm -rf /data/resource-cache/* /data/system/package_cache/* 2>/dev/null || true
+rm -rf /data/local/tmp/starlight_device_features 2>/dev/null || true
+rm -f /data/local/tmp/starlight_leica_pfd.log /data/local/tmp/starlight_leica_service.log 2>/dev/null || true
+rm -f /data/local/tmp/starlight_gpu_stat /dev/starlight_gpu_stat 2>/dev/null || true
 """
 
 
@@ -499,6 +540,7 @@ def main():
         write_text_entry(zf, "sepolicy.rule", SEPOLICY_RULE)
         write_text_entry(zf, "post-fs-data.sh", POST_FS_DATA_SH, executable=True)
         write_text_entry(zf, "service.sh", SERVICE_SH, executable=True)
+        write_text_entry(zf, "uninstall.sh", UNINSTALL_SH, executable=True)
         if diag_script_text is not None:
             write_text_entry(zf, "starlight_diag_enoent.sh", diag_script_text, executable=True)
         write_text_entry(zf, "META-INF/com/google/android/update-binary", UPDATE_BINARY, executable=True)
@@ -556,6 +598,7 @@ def main():
             "sepolicy.rule",
             "post-fs-data.sh",
             "service.sh",
+            "uninstall.sh",
             "META-INF/com/google/android/update-binary",
             "META-INF/com/google/android/updater-script",
             "system/etc/permissions/privapp-permissions-com.android.camera.xml",

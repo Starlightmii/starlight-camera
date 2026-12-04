@@ -11,7 +11,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
-import android.util.Base64;
 import android.util.Log;
 import android.view.PixelCopy;
 import android.view.SurfaceView;
@@ -32,13 +31,17 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -64,13 +67,15 @@ public final class StarlightLiveService {
     private static final int NOTIFICATION_ID = 9134;
 
     private static volatile boolean sRunning = false;
-    private static volatile boolean sRtmpConnected = false;
+    private static volatile boolean sOnlineRelayConnected = false;
     private static volatile boolean sStopping = false;
     private static final AtomicInteger sStreamClients = new AtomicInteger(0);
+    private static final AtomicLong sHttpPushCount = new AtomicLong(0L);
     private static final AtomicReference<byte[]> sLatestJpeg = new AtomicReference<>();
     private static final Set<Socket> sClients = Collections.synchronizedSet(new HashSet<>());
 
     private static volatile ServerSocket sServer;
+    private static volatile ExecutorService sClientPool;
     private static volatile Thread sCaptureThread;
     private static volatile Thread sOnlinePushThread;
     private static volatile HandlerThread sCopyThread;
@@ -97,11 +102,50 @@ public final class StarlightLiveService {
     }
 
     public static boolean isRtmpConnected() {
-        return sRtmpConnected;
+        return sOnlineRelayConnected;
+    }
+
+    public static boolean isOnlineRelayConnected() {
+        return sOnlineRelayConnected;
+    }
+
+    public static long getHttpPushCount() {
+        return sHttpPushCount.get();
     }
 
     public static int getClientCount() {
         return sStreamClients.get();
+    }
+
+    /**
+     * Validates an Online Relay URL. Only real HTTP/HTTPS JPEG frame-push endpoints are supported;
+     * raw RTMP/RTMPS URLs are explicitly rejected rather than faked with a stub handshake.
+     */
+    public static boolean isValidOnlineRelayUrl(String url) {
+        if (url == null) return false;
+        String trimmed = url.trim().toLowerCase(Locale.US);
+        if (trimmed.isEmpty()) return false;
+        if (trimmed.startsWith("rtmp://") || trimmed.startsWith("rtmps://")) return false;
+        return (trimmed.startsWith("http://") || trimmed.startsWith("https://")) && trimmed.length() > 10;
+    }
+
+    /**
+     * Applies updated Settings (Basic Auth, Remote Control, credentials, relay URL) live
+     * without interrupting active LAN viewers.
+     */
+    public static void syncLiveSettings(Context context) {
+        Context ctx = context != null ? context.getApplicationContext() : sAppCtx;
+        if (ctx == null) return;
+        try {
+            SharedPreferences prefs = StarlightGlass.prefs(ctx);
+            sAuthRequired = prefs.getBoolean(StarlightGlass.KEY_AUTH, false);
+            sUsername = prefs.getString(StarlightGlass.KEY_USER, "starlight");
+            sPassword = prefs.getString(StarlightGlass.KEY_PASS, "");
+            sRemoteControlEnabled = prefs.getBoolean(StarlightGlass.KEY_REMOTE_API, true);
+            sOnlineUrl = prefs.getString(StarlightGlass.KEY_ONLINE_URL, "").trim();
+            sOnlineKey = prefs.getString(StarlightGlass.KEY_ONLINE_KEY, "").trim();
+        } catch (Throwable ignored) {
+        }
     }
 
     public static String getUrl(Context context) {
@@ -178,7 +222,7 @@ public final class StarlightLiveService {
     public static synchronized void stop(Context context) {
         sStopping = true;
         sRunning = false;
-        sRtmpConnected = false;
+        sOnlineRelayConnected = false;
         sStreamClients.set(0);
         try {
             if (sServer != null) {
@@ -186,6 +230,13 @@ public final class StarlightLiveService {
                 sServer = null;
             }
         } catch (Throwable ignored) {
+        }
+        if (sClientPool != null) {
+            try {
+                sClientPool.shutdownNow();
+            } catch (Throwable ignored) {
+            }
+            sClientPool = null;
         }
         if (sCaptureThread != null) {
             sCaptureThread.interrupt();
@@ -352,28 +403,35 @@ public final class StarlightLiveService {
     }
 
     private static void startOnlineRelayLoop() {
+        if (!isValidOnlineRelayUrl(sOnlineUrl)) {
+            sOnlineRelayConnected = false;
+            if (sOnlineUrl != null && !sOnlineUrl.isEmpty()) {
+                StarlightLogger.w("LIVE", "Unsupported Online Relay URL (use http:// or https:// JPEG push): " + sOnlineUrl);
+                toast(sAppCtx, "Online Relay supports HTTP/HTTPS JPEG push URLs only");
+            }
+            return;
+        }
         sOnlinePushThread = new Thread(() -> {
             byte[] lastSent = null;
             long frameDelay = Math.max(50L, 1000L / Math.max(5, sTargetFps));
             while (!sStopping) {
                 try {
                     String endpoint = sOnlineUrl;
-                    if (endpoint.startsWith("rtmp://") || endpoint.startsWith("rtmps://")) {
-                        runRtmpHandshakeKeepalive(endpoint);
-                    } else if (endpoint.startsWith("http://") || endpoint.startsWith("https://")) {
+                    if (isValidOnlineRelayUrl(endpoint)) {
                         byte[] jpeg = sLatestJpeg.get();
                         if (jpeg != null && jpeg != lastSent) {
                             pushHttpFrame(endpoint, jpeg);
                             lastSent = jpeg;
-                            sRtmpConnected = true;
+                            sHttpPushCount.incrementAndGet();
+                            sOnlineRelayConnected = true;
                         }
                         Thread.sleep(frameDelay);
                     } else {
-                        sRtmpConnected = false;
+                        sOnlineRelayConnected = false;
                         Thread.sleep(1500L);
                     }
                 } catch (Throwable t) {
-                    sRtmpConnected = false;
+                    sOnlineRelayConnected = false;
                     try {
                         Thread.sleep(2000L);
                     } catch (InterruptedException ignored) {
@@ -381,36 +439,9 @@ public final class StarlightLiveService {
                     }
                 }
             }
-            sRtmpConnected = false;
+            sOnlineRelayConnected = false;
         }, "starlight-online-relay");
         sOnlinePushThread.start();
-    }
-
-    private static void runRtmpHandshakeKeepalive(String rtmpUrl) throws Exception {
-        String stripped = rtmpUrl.replace("rtmps://", "").replace("rtmp://", "");
-        int slash = stripped.indexOf('/');
-        String hostPort = slash > 0 ? stripped.substring(0, slash) : stripped;
-        String host = hostPort;
-        int rtmpPort = rtmpUrl.startsWith("rtmps://") ? 443 : 1935;
-        int colon = hostPort.indexOf(':');
-        if (colon > 0) {
-            host = hostPort.substring(0, colon);
-            rtmpPort = Integer.parseInt(hostPort.substring(colon + 1));
-        }
-        try (Socket sock = new Socket()) {
-            sock.connect(new InetSocketAddress(host, rtmpPort), 5000);
-            sock.setTcpNoDelay(true);
-            OutputStream out = new BufferedOutputStream(sock.getOutputStream());
-            byte[] c0c1 = new byte[1537];
-            c0c1[0] = 0x03;
-            out.write(c0c1);
-            out.flush();
-            sRtmpConnected = true;
-            StarlightGlass.refreshLiveHud();
-            while (!sStopping && !sock.isClosed()) {
-                Thread.sleep(1000L);
-            }
-        }
     }
 
     private static void pushHttpFrame(String endpoint, byte[] jpeg) throws Exception {
@@ -439,12 +470,18 @@ public final class StarlightLiveService {
             sServer = new ServerSocket();
             sServer.setReuseAddress(true);
             sServer.bind(new InetSocketAddress(sPort));
+            sClientPool = Executors.newFixedThreadPool(8);
             Thread thread = new Thread(() -> {
                 while (!sStopping && sServer != null && !sServer.isClosed()) {
                     try {
                         final Socket socket = sServer.accept();
+                        ExecutorService pool = sClientPool;
+                        if (pool == null || pool.isShutdown()) {
+                            try { socket.close(); } catch (Throwable ignored) {}
+                            break;
+                        }
                         sClients.add(socket);
-                        new Thread(() -> handle(socket), "starlight-live-client").start();
+                        pool.execute(() -> handle(socket));
                     } catch (Throwable t) {
                         if (!sStopping) {
                             Log.w(TAG, "accept: " + t.getMessage());
@@ -513,12 +550,21 @@ public final class StarlightLiveService {
     }
 
     private static boolean authorized(String header) {
-        if (!sAuthRequired) return true;
-        if (header == null || header.length() < 6 || !header.regionMatches(true, 0, "Basic ", 0, 6)) return false;
+        return verifyBasicAuthHeader(header, sAuthRequired, sUsername, sPassword);
+    }
+
+    public static boolean verifyBasicAuthHeader(String header, boolean authRequired,
+                                                String expectedUser, String expectedPass) {
+        if (!authRequired) return true;
+        if (header == null || header.length() < 6 || !header.regionMatches(true, 0, "Basic ", 0, 6)) {
+            return false;
+        }
         try {
-            byte[] decoded = Base64.decode(header.substring(6).trim(), Base64.DEFAULT);
-            byte[] expected = (sUsername + ":" + sPassword).getBytes(StandardCharsets.UTF_8);
-            return MessageDigest.isEqual(decoded, expected);
+            byte[] decoded = Base64.getDecoder().decode(header.substring(6).trim());
+            String u = expectedUser == null ? "" : expectedUser;
+            String p = expectedPass == null ? "" : expectedPass;
+            byte[] expected = (u + ":" + p).getBytes(StandardCharsets.UTF_8);
+            return java.security.MessageDigest.isEqual(decoded, expected);
         } catch (Throwable t) {
             return false;
         }

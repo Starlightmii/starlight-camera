@@ -85,6 +85,7 @@ public final class StarlightGlass {
     public static final String KEY_REMOTE_API = "live_remote_api";
 
     // Xiaomi Leica Camera Mode IDs
+    public static final int MODE_FUN = 161;
     public static final int MODE_CAPTURE = 163;
     public static final int MODE_VIDEO = 162;
     public static final int MODE_PRO = 167;
@@ -92,13 +93,17 @@ public final class StarlightGlass {
     public static final int MODE_PORTRAIT = 171;
     public static final int MODE_SLOW_MOTION = 172;
     public static final int MODE_NIGHT = 173;
+    public static final int MODE_LIVE = 174;
     public static final int MODE_ULTRA_PIXEL = 175;
+    public static final int MODE_VV = 179;
     public static final int MODE_PRO_VIDEO = 180;
+    public static final int MODE_MI_LIVE = 183;
     public static final int MODE_DOCUMENT = 186;
     public static final int MODE_SUPER_MOON = 188;
     public static final int MODE_DUAL_VIDEO = 204;
     public static final int MODE_LONG_EXPOSURE = 205;
     public static final int MODE_MOVIE = 211;
+    public static final int MODE_VLOG_PRO = 219;
     public static final int MODE_ASSIST_CAM_FRIEND = 226;
     public static final int MODE_MOVIE_ALT = 227;
 
@@ -109,6 +114,11 @@ public final class StarlightGlass {
     private static boolean sObserversRegistered;
     private static Runnable sAutoPhotoRunnable;
     private static volatile int sCurrentModeId = MODE_CAPTURE;
+
+    // Shutter Freeze Watchdog (prevents Night / Ultra HD permanent shutter lock-up)
+    private static WeakReference<View> sLastSnapView;
+    private static Runnable sShutterWatchdogRunnable;
+    private static volatile boolean sWatchdogRestoring = false;
 
     private StarlightGlass() {
     }
@@ -133,6 +143,8 @@ public final class StarlightGlass {
         if (sCurrentModeId == MODE_MOVIE || sCurrentModeId == MODE_MOVIE_ALT) return "Movie";
         if (sCurrentModeId == MODE_SLOW_MOTION) return "Slow-Mo";
         if (sCurrentModeId == MODE_PRO_VIDEO) return "Pro Video";
+        if (sCurrentModeId == MODE_FUN || sCurrentModeId == MODE_LIVE || sCurrentModeId == MODE_MI_LIVE) return "Short Video";
+        if (sCurrentModeId == MODE_VV || sCurrentModeId == MODE_VLOG_PRO) return "Vlog";
         if (isVideoMode(sCurrentModeId)) return "Video";
         if (sCurrentModeId == MODE_PORTRAIT) return "Portrait";
         if (sCurrentModeId == MODE_NIGHT) return "Night";
@@ -315,6 +327,9 @@ public final class StarlightGlass {
         try {
             Activity current = currentActivity();
             if (current != null && current != activity) return;
+            if (activity.isFinishing() && StarlightLiveService.isRunning()) {
+                StarlightLiveService.stop(sAppContext != null ? sAppContext : activity);
+            }
             unregisterMediaObservers(sAppContext);
             StarlightStatsHud.destroy();
             StarlightProgressUi.destroy();
@@ -339,6 +354,9 @@ public final class StarlightGlass {
         sCurrentModeId = modeId;
         StarlightLogger.i("MODE", "Switched to modeId=" + modeId + " (" + currentModeName() + ")");
         if (sMain != null) {
+            if (sShutterWatchdogRunnable != null) {
+                sMain.removeCallbacks(sShutterWatchdogRunnable);
+            }
             sMain.post(() -> {
                 Activity act = activity != null ? activity : currentActivity();
                 if (act != null && !act.isFinishing()) {
@@ -346,6 +364,48 @@ public final class StarlightGlass {
                 }
             });
         }
+    }
+
+    /**
+     * Hooked from CameraSnapView.setClickEnable(Z)V: if the shutter button stays disabled
+     * after capture (e.g., Night mode or Ultra HD waiting on a missing MIVI callback),
+     * automatically restores clickability so the camera never freezes permanently.
+     */
+    public static void onShutterClickStateChanged(final View snapView, final boolean enabled) {
+        if (snapView == null || sWatchdogRestoring) return;
+        sLastSnapView = new WeakReference<>(snapView);
+        if (sMain == null) {
+            sMain = new Handler(Looper.getMainLooper());
+        }
+        if (sShutterWatchdogRunnable != null) {
+            sMain.removeCallbacks(sShutterWatchdogRunnable);
+            sShutterWatchdogRunnable = null;
+        }
+        if (enabled) {
+            return;
+        }
+        // Longer grace window for Night / Long Exposure multi-frame capture; fast 1.8s recovery for Photo/Ultra HD
+        final long timeoutMs = (sCurrentModeId == MODE_LONG_EXPOSURE) ? 5500L
+                : (sCurrentModeId == MODE_NIGHT ? 2800L : 1800L);
+        sShutterWatchdogRunnable = () -> {
+            View v = sLastSnapView == null ? null : sLastSnapView.get();
+            if (v == null || !v.isAttachedToWindow()) return;
+            try {
+                sWatchdogRestoring = true;
+                v.setClickable(true);
+                v.setEnabled(true);
+                try {
+                    v.getClass().getMethod("setClickEnable", boolean.class).invoke(v, Boolean.TRUE);
+                } catch (Throwable ignored) {
+                }
+                StarlightLogger.w("SHUTTER", "Recovered stuck disabled shutter after "
+                        + timeoutMs + "ms in mode=" + currentModeName() + " (" + sCurrentModeId + ")");
+            } catch (Throwable ignored) {
+            } finally {
+                sWatchdogRestoring = false;
+            }
+        };
+        sMain.postDelayed(sShutterWatchdogRunnable, timeoutMs);
     }
 
     public static void injectMainSettings(Object preferenceFragment) {
@@ -429,7 +489,20 @@ public final class StarlightGlass {
             }
         } catch (Throwable ignored) {
         }
-        return statusBarH + dp(ctx, 2);
+        int cutoutTop = 0;
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            try {
+                Activity act = (ctx instanceof Activity) ? (Activity) ctx : currentActivity();
+                if (act != null && act.getWindow() != null && act.getWindow().getDecorView() != null) {
+                    android.view.WindowInsets insets = act.getWindow().getDecorView().getRootWindowInsets();
+                    if (insets != null && insets.getDisplayCutout() != null) {
+                        cutoutTop = insets.getDisplayCutout().getSafeInsetTop();
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return Math.max(statusBarH, cutoutTop) + dp(ctx, 4);
     }
 
     public static void refreshToolbarVisuals() {
@@ -464,11 +537,17 @@ public final class StarlightGlass {
                 public void onChange(boolean selfChange) {
                     if (sAppContext == null) return;
                     final Context app = sAppContext;
-                    if (!prefs(app).getBoolean(KEY_AUTO, false)) return;
+                    final boolean autoUpscale = prefs(app).getBoolean(KEY_AUTO, false);
+                    final boolean standaloneLut = !autoUpscale
+                            && StarlightFilterEngine.isGpuFallbackActive(app)
+                            && StarlightFilterEngine.hasActiveLut();
+                    if (!autoUpscale && !standaloneLut) return;
                     if (sMain != null) {
                         if (sAutoPhotoRunnable != null) sMain.removeCallbacks(sAutoPhotoRunnable);
                         // Wait so Xiaomi's stock multi-frame processing & MediaStore write finish first
-                        sAutoPhotoRunnable = () -> StarlightUpscale.autoPhoto(app);
+                        sAutoPhotoRunnable = autoUpscale
+                                ? () -> StarlightUpscale.autoPhoto(app)
+                                : () -> StarlightUpscale.applyStandaloneFallbackLut(app);
                         sMain.postDelayed(sAutoPhotoRunnable, 1600L);
                     }
                 }
@@ -495,7 +574,9 @@ public final class StarlightGlass {
     private static boolean isVideoMode(int modeId) {
         return modeId == MODE_VIDEO || modeId == MODE_PRO_VIDEO
                 || modeId == MODE_FAST_MOTION || modeId == MODE_SLOW_MOTION
-                || modeId == MODE_DUAL_VIDEO || modeId == MODE_MOVIE || modeId == MODE_MOVIE_ALT;
+                || modeId == MODE_DUAL_VIDEO || modeId == MODE_MOVIE || modeId == MODE_MOVIE_ALT
+                || modeId == MODE_FUN || modeId == MODE_LIVE || modeId == MODE_MI_LIVE
+                || modeId == MODE_VV || modeId == MODE_VLOG_PRO;
     }
 
     static int dp(Context context, int value) {

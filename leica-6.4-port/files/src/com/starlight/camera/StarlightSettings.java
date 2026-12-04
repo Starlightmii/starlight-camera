@@ -284,6 +284,7 @@ final class StarlightSettings {
                         StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_REMOTE_API, true),
                         checked -> {
                             StarlightGlass.prefs(ctx).edit().putBoolean(StarlightGlass.KEY_REMOTE_API, checked).apply();
+                            StarlightLiveService.syncLiveSettings(ctx);
                             refreshAllSummaries();
                         });
 
@@ -305,11 +306,12 @@ final class StarlightSettings {
                         StarlightGlass.prefs(ctx).getBoolean(StarlightGlass.KEY_AUTH, false),
                         checked -> {
                             StarlightGlass.prefs(ctx).edit().putBoolean(StarlightGlass.KEY_AUTH, checked).apply();
+                            StarlightLiveService.syncLiveSettings(ctx);
                             this.run();
                         });
 
                 addSubmenuActionRow(ctx, list,
-                        "Online Relay Server (RTMP / HTTP)",
+                        "Online Relay Server (HTTP / HTTPS Push)",
                         onlineSummary(ctx),
                         false,
                         () -> showOnlineConfigDialog(ctx, this));
@@ -908,7 +910,7 @@ final class StarlightSettings {
     private static void showTransportDialog(final Context ctx, final Runnable onChanged) {
         final String[] labels = {
                 "Local LAN Watch Server Only (Recommended)",
-                "Online Relay Server (RTMP / HTTP Push)",
+                "Online Relay Server (HTTP / HTTPS Push)",
                 "Dual (Local LAN + Online Relay)"
         };
         final String[] vals = {"lan", "online", "dual"};
@@ -962,6 +964,7 @@ final class StarlightSettings {
                             .putString(StarlightGlass.KEY_USER, userEt.getText().toString().trim())
                             .putString(StarlightGlass.KEY_PASS, passEt.getText().toString())
                             .apply();
+                    StarlightLiveService.syncLiveSettings(ctx);
                     refreshAllSummaries();
                     if (onChanged != null) onChanged.run();
                 }, "Cancel");
@@ -972,8 +975,8 @@ final class StarlightSettings {
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
 
-        box.addView(makeFieldLabel(ctx, "RTMP / HTTP Push URL"));
-        final EditText urlEt = makeDarkInput(ctx, "https://your-server/ingest or rtmp://...",
+        box.addView(makeFieldLabel(ctx, "HTTP / HTTPS JPEG Push URL"));
+        final EditText urlEt = makeDarkInput(ctx, "https://your-server/ingest",
                 p.getString(StarlightGlass.KEY_ONLINE_URL, ""), InputType.TYPE_TEXT_VARIATION_URI);
         box.addView(urlEt);
 
@@ -986,12 +989,17 @@ final class StarlightSettings {
         box.addView(keyEt);
 
         showDarkCardDialog(ctx, "Online Relay Server",
-                "Optional remote HTTP/RTMP relay when Online or Dual transport is selected",
+                "Optional remote HTTP/HTTPS JPEG push relay when Online or Dual transport is selected",
                 box, "Save", () -> {
+                    String entered = urlEt.getText().toString().trim();
+                    if (!entered.isEmpty() && !StarlightLiveService.isValidOnlineRelayUrl(entered)) {
+                        StarlightGlass.toast(ctx, "Use an http:// or https:// JPEG push URL");
+                    }
                     p.edit()
-                            .putString(StarlightGlass.KEY_ONLINE_URL, urlEt.getText().toString().trim())
+                            .putString(StarlightGlass.KEY_ONLINE_URL, entered)
                             .putString(StarlightGlass.KEY_ONLINE_KEY, keyEt.getText().toString().trim())
                             .apply();
+                    StarlightLiveService.syncLiveSettings(ctx);
                     if (onChanged != null) onChanged.run();
                 }, "Cancel");
     }
@@ -1031,6 +1039,8 @@ final class StarlightSettings {
                 + "Video Targets: 4K" + (StarlightGlass.is4k60Unlocked(ctx) ? "60" : "30")
                 + " / 1080p" + StarlightGlass.getTarget1080pMaxFps(ctx)
                 + " / 720p" + StarlightGlass.getTarget720pMaxFps(ctx) + "\n"
+                + "HAL Telemetry: " + StarlightHalGuard.getTelemetrySummary() + "\n"
+                + "Compat Bypasses: " + StarlightFeatureCompat.getBypassTelemetrySummary() + "\n"
                 + "Log File: " + path;
 
         TextView tv = new TextView(ctx);
@@ -1113,7 +1123,7 @@ final class StarlightSettings {
 
     private static String transportSummary(Context ctx) {
         String t = StarlightGlass.prefs(ctx).getString(StarlightGlass.KEY_STREAM_TRANSPORT, "lan");
-        if ("online".equalsIgnoreCase(t)) return "Online Relay Server (RTMP / HTTP)";
+        if ("online".equalsIgnoreCase(t)) return "Online Relay Server (HTTP / HTTPS Push)";
         if ("dual".equalsIgnoreCase(t)) return "Dual (Local LAN + Online Relay)";
         return "Local LAN Only (" + StarlightLiveService.getUrl(ctx) + ")";
     }

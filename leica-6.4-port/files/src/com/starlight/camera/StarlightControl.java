@@ -108,6 +108,10 @@ public final class StarlightControl {
     private static String buildStatusJson(Activity activity) {
         SharedPreferences p = StarlightGlass.prefs(activity);
         String transport = p.getString(StarlightGlass.KEY_STREAM_TRANSPORT, "lan");
+        String lastCamId = StarlightHalGuard.getLastCameraId();
+        boolean isFront = (lastCamId != null && !lastCamId.isEmpty())
+                ? "1".equals(lastCamId)
+                : sFrontFacing;
         return String.format(
                 Locale.US,
                 "{\"ok\":true,\"base\":\"Leica6.4\",\"credits\":\"Starlight\",\"mode\":\"%s\",\"zoom\":%.2f,\"flash\":\"%s\","
@@ -119,18 +123,25 @@ public final class StarlightControl {
                 escapeJson(sLastFlash),
                 sLastEv,
                 escapeJson(sLastLeica),
-                sFrontFacing,
+                isFront,
                 sRecording,
                 StarlightLiveService.isRunning(),
                 escapeJson(transport),
                 StarlightLiveService.getClientCount(),
-                StarlightLiveService.isRtmpConnected());
+                StarlightLiveService.isOnlineRelayConnected());
     }
 
     public static void capture(final Activity activity) {
         activity.runOnUiThread(() -> {
             try {
                 if (tryInvokeModuleMethod(activity, "onShutterButtonClick", int.class, 10)) {
+                    return;
+                }
+                android.view.View shutterBtn = StarlightGlass.findViewByNameHint(
+                        activity.getWindow().getDecorView(),
+                        new String[]{"v9_shutter_button_internal", "shutter_button", "camera_shutter"});
+                if (shutterBtn != null && shutterBtn.isShown()) {
+                    shutterBtn.performClick();
                     return;
                 }
                 long now = SystemClock.uptimeMillis();
@@ -179,10 +190,24 @@ public final class StarlightControl {
                 try {
                     Object module = resolveActiveModule(activity);
                     if (module != null) {
-                        Object manager = findMethod(module.getClass(), "getZoomManager").invoke(module);
-                        if (manager != null) {
-                            Method setter = findMethod(manager.getClass(), "setZoomRatio", float.class);
-                            setter.invoke(manager, ratio);
+                        Method getZoom = findMethodOrNull(module.getClass(), "getZoomManager");
+                        if (getZoom != null) {
+                            Object manager = getZoom.invoke(module);
+                            if (manager != null) {
+                                Method setter = findMethodOrNull(manager.getClass(), "setZoomRatio", float.class);
+                                if (setter != null) {
+                                    setter.invoke(manager, ratio);
+                                    result[0] = true;
+                                }
+                            }
+                        }
+                    }
+                    if (!result[0] && activity.getWindow() != null) {
+                        android.view.View zoomToggle = StarlightGlass.findViewByNameHint(
+                                activity.getWindow().getDecorView(),
+                                new String[]{"zoom_ratio_toggle_button", "zoom_ratio_item"});
+                        if (zoomToggle != null && zoomToggle.isShown()) {
+                            zoomToggle.performClick();
                             result[0] = true;
                         }
                     }
@@ -236,9 +261,6 @@ public final class StarlightControl {
                 if (flashBtn != null && flashBtn.isShown()) {
                     flashBtn.performClick();
                     ok[0] = true;
-                } else {
-                    StarlightGlass.status("Flash: " + mode.toUpperCase(Locale.US));
-                    ok[0] = true;
                 }
             } catch (Throwable t) {
                 Log.w(TAG, "setFlash: " + t);
@@ -257,13 +279,14 @@ public final class StarlightControl {
             try {
                 Object module = resolveActiveModule(activity);
                 if (module != null) {
-                    Method setEv = findMethod(module.getClass(), "setExposureCompensation", int.class);
-                    setEv.invoke(module, ev);
-                    ok[0] = true;
+                    Method setEv = findMethodOrNull(module.getClass(), "setExposureCompensation", int.class);
+                    if (setEv != null) {
+                        setEv.invoke(module, ev);
+                        ok[0] = true;
+                    }
                 }
             } catch (Throwable t) {
-                StarlightGlass.status("EV " + (ev >= 0 ? "+" : "") + ev);
-                ok[0] = true;
+                Log.w(TAG, "setExposure: " + t);
             } finally {
                 done.countDown();
             }

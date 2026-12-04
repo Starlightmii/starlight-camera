@@ -88,25 +88,72 @@ for mpt in /system_root /system /mnt/system /product /mnt/product; do
     mount -o rw,remount "$mpt" 2>/dev/null
 done
 
-# Auto-select first writable target with enough space: prefer /system, fall back to /product
-TARGET_ROOT=""
-TARGET_KIND=""
-for cand in /system_root/system /mnt/system/system /system/system /system; do
-    if probe_writable_target "$cand"; then
-        TARGET_ROOT="$cand"
-        TARGET_KIND="system"
-        break
-    fi
-done
+try_literw_ext4_unlock() {{
+    # LiteRW-inspired ext4-only shared_blocks unlock fallback (strictly skips EROFS/squashfs/data!)
+    command -v e2fsck >/dev/null 2>&1 || return 1
+    command -v resize2fs >/dev/null 2>&1 || return 1
+    unlocked=0
+    for mpt in /system_root /system /mnt/system /product /mnt/product; do
+        line="$(awk -v m="$mpt" '$2 == m {{print $1 " " $3; exit}}' /proc/mounts 2>/dev/null)"
+        [ -n "$line" ] || continue
+        dev="${{line%% *}}"
+        fstype="${{line#* }}"
+        # Never touch EROFS, squashfs, f2fs, or non-block devices
+        [ "$fstype" = "ext4" ] || continue
+        [ -b "$dev" ] || continue
+        if command -v blkid >/dev/null 2>&1; then
+            binfo="$(blkid "$dev" 2>/dev/null)"
+            case "$binfo" in
+                *erofs*|*squashfs*) continue ;;
+                *ext4*) ;;
+                *) continue ;;
+            esac
+        fi
+        ui_print "- Attempting LiteRW ext4-only unshare_blocks unlock on $mpt ($dev)..."
+        umount "$mpt" 2>/dev/null || continue
+        if command -v blockdev >/dev/null 2>&1; then
+            blockdev --setrw "$dev" 2>/dev/null || true
+        fi
+        e2fsck -E unshare_blocks -y -f "$dev" >/dev/null 2>&1 || true
+        resize2fs "$dev" >/dev/null 2>&1 || true
+        if mount -t ext4 -o rw "$dev" "$mpt" 2>/dev/null; then
+            ui_print "- Unlocked ext4 partition $mpt as read-write"
+            unlocked=1
+        else
+            mount -t ext4 -o ro "$dev" "$mpt" 2>/dev/null || true
+        fi
+    done
+    [ "$unlocked" -eq 1 ]
+}}
 
-if [ -z "$TARGET_ROOT" ]; then
+select_writable_target() {{
+    TARGET_ROOT=""
+    TARGET_KIND=""
+    for cand in /system_root/system /mnt/system/system /system/system /system; do
+        if probe_writable_target "$cand"; then
+            TARGET_ROOT="$cand"
+            TARGET_KIND="system"
+            return 0
+        fi
+    done
     for cand in /product /mnt/product /system_root/product /mnt/system/product /system/product; do
         if probe_writable_target "$cand"; then
             TARGET_ROOT="$cand"
             TARGET_KIND="product"
-            break
+            return 0
         fi
     done
+    return 1
+}}
+
+# Auto-select first writable target with enough space: prefer /system, fall back to /product
+select_writable_target || true
+
+# If initial mount was RO, attempt LiteRW ext4-only unlock (cleanly skips EROFS partitions)
+if [ -z "$TARGET_ROOT" ]; then
+    if try_literw_ext4_unlock; then
+        select_writable_target || true
+    fi
 fi
 
 if [ -z "$TARGET_ROOT" ]; then
@@ -196,7 +243,7 @@ if [ -f "$BUILD_PROP" ] && [ -w "$BUILD_PROP" ]; then
         "vendor.camera.aux.packagelist=com.android.camera,com.oplus.camera" \\
         "persist.vendor.camera.privapp.list=com.android.camera,com.oplus.camera" \\
         "persist.vendor.camera.expose.aux=1" \\
-        "persist.vendor.cameraid.totalnum=5" \\
+        "persist.vendor.cameraid.totalnum=6" \\
         "persist.camera.HAL3.enabled=1" \\
         "persist.vendor.camera.HAL3.enabled=1" \\
         "ro.miui.notch=1"; do
@@ -206,6 +253,12 @@ if [ -f "$BUILD_PROP" ] && [ -w "$BUILD_PROP" ]; then
         fi
     done
     ui_print "- Verified ColorOS 17 aux camera properties in $BUILD_PROP"
+fi
+
+# Clear stale Android resource & package caches (HolyBear pattern) if /data is mounted
+if [ -d /data/resource-cache ] || [ -d /data/system/package_cache ]; then
+    ui_print "- Clearing stale /data/resource-cache & /data/system/package_cache..."
+    rm -rf /data/resource-cache/* /data/system/package_cache/* 2>/dev/null || true
 fi
 
 rm -rf "$TMPDIR"
