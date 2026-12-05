@@ -212,14 +212,22 @@ if [ -d "$TMPDIR/payload/system/framework" ]; then
 fi
 
 if [ -d "$TMPDIR/payload/system/product/overlay" ]; then
-    mkdir -p "$TARGET_ROOT/overlay"
+    OV_DST="$TARGET_ROOT/overlay"
+    if [ "$TARGET_KIND" = "system" ]; then
+        if [ -d "$TARGET_ROOT/product/overlay" ] && [ -w "$TARGET_ROOT/product/overlay" ]; then
+            OV_DST="$TARGET_ROOT/product/overlay"
+        elif [ -d /product/overlay ] && [ -w /product/overlay ]; then
+            OV_DST="/product/overlay"
+        fi
+    fi
+    mkdir -p "$OV_DST"
     for ov in "$TMPDIR/payload/system/product/overlay/"*.apk; do
         [ -f "$ov" ] || continue
         obase="${{ov##*/}}"
-        cp -f "$ov" "$TARGET_ROOT/overlay/$obase" 2>/dev/null
-        chown 0:0 "$TARGET_ROOT/overlay/$obase" 2>/dev/null
-        chmod 0644 "$TARGET_ROOT/overlay/$obase"
-        chcon u:object_r:system_file:s0 "$TARGET_ROOT/overlay/$obase" 2>/dev/null
+        cp -f "$ov" "$OV_DST/$obase" 2>/dev/null
+        chown 0:0 "$OV_DST/$obase" 2>/dev/null
+        chmod 0644 "$OV_DST/$obase"
+        chcon u:object_r:system_file:s0 "$OV_DST/$obase" 2>/dev/null
     done
 fi
 

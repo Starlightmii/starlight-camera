@@ -5,7 +5,11 @@ import android.content.pm.ApplicationInfo;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * In-APK Xiaomi V14 Algorithm Engine Preloader for Starlight Leica Camera v5.3 AOSP (ColorOS 17).
@@ -79,37 +83,51 @@ public final class StarlightAlgoLoader {
             }
             sInitialized = true;
             String libDir = resolveNativeLibDir(context);
+            String apkPath = resolveSourceApkPath(context);
             sNativeLibDir = libDir == null ? "" : libDir;
+            Set<String> bundledInApk = listBundledArm64Libs(apkPath);
 
             List<String> loaded = new ArrayList<>();
             List<String> failed = new ArrayList<>();
             boolean engineLoaded = false;
 
-            if (!sNativeLibDir.isEmpty()) {
-                for (String soName : PRELOAD_ORDER) {
-                    File candidate = new File(sNativeLibDir, soName);
-                    if (!candidate.isFile() || candidate.length() < 64L) {
-                        continue;
-                    }
-                    try {
+            // Topological preload: supports BOTH extracted nativeLibraryDir AND extractNativeLibs="false"
+            // (where Android's linker maps uncompressed 4K-aligned lib/arm64-v8a/*.so directly from APK!)
+            for (String soName : PRELOAD_ORDER) {
+                File candidate = sNativeLibDir.isEmpty() ? null : new File(sNativeLibDir, soName);
+                boolean hasExtracted = candidate != null && candidate.isFile() && candidate.length() >= 64L;
+                boolean hasInApk = bundledInApk.contains(soName);
+                if (!hasExtracted && !hasInApk) {
+                    continue;
+                }
+                try {
+                    if (hasExtracted) {
                         System.load(candidate.getAbsolutePath());
                         loaded.add(soName);
                         if ("libmialgoengine.so".equals(soName)) {
                             engineLoaded = true;
                             sAlgoSource = "in-apk:" + candidate.getAbsolutePath();
                         }
-                    } catch (Throwable t) {
-                        String msg = soName + "(" + t.getClass().getSimpleName() + ": " + t.getMessage() + ")";
-                        failed.add(msg);
+                    } else {
+                        String baseName = toLoadLibraryName(soName);
+                        System.loadLibrary(baseName);
+                        loaded.add(soName + "(zip)");
                         if ("libmialgoengine.so".equals(soName)) {
-                            sLastError = msg;
+                            engineLoaded = true;
+                            sAlgoSource = "apk-zip:" + soName;
                         }
-                        StarlightLogger.w("ALGO", "Preload failed for " + msg);
                     }
+                } catch (Throwable t) {
+                    String msg = soName + "(" + t.getClass().getSimpleName() + ": " + t.getMessage() + ")";
+                    failed.add(msg);
+                    if ("libmialgoengine.so".equals(soName)) {
+                        sLastError = msg;
+                    }
+                    StarlightLogger.w("ALGO", "Preload failed for " + msg);
                 }
             }
 
-            // Fallback: try System.loadLibrary("mialgoengine") in case linker maps directly from APK zip
+            // Fallback: try System.loadLibrary("mialgoengine") even if sourceDir wasn't readable
             if (!engineLoaded) {
                 try {
                     System.loadLibrary("mialgoengine");
@@ -141,10 +159,23 @@ public final class StarlightAlgoLoader {
 
             StarlightLogger.i("ALGO", "StarlightAlgoLoader init done: ready=" + engineLoaded
                     + " source=" + sAlgoSource
+                    + " bundledArm64=" + bundledInApk.size()
                     + " loaded=" + loaded.size()
                     + " failed=" + failed.size()
                     + (sLastError.isEmpty() ? "" : " lastErr=" + sLastError));
         }
+    }
+
+    static String toLoadLibraryName(String soName) {
+        if (soName == null) return "";
+        String s = soName;
+        if (s.startsWith("lib")) {
+            s = s.substring(3);
+        }
+        if (s.endsWith(".so")) {
+            s = s.substring(0, s.length() - 3);
+        }
+        return s;
     }
 
     private static String resolveNativeLibDir(Context context) {
@@ -159,6 +190,41 @@ public final class StarlightAlgoLoader {
         } catch (Throwable ignored) {
         }
         return null;
+    }
+
+    private static String resolveSourceApkPath(Context context) {
+        if (context == null) {
+            return null;
+        }
+        try {
+            ApplicationInfo info = context.getApplicationInfo();
+            if (info != null && info.sourceDir != null && !info.sourceDir.isEmpty()) {
+                return info.sourceDir;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static Set<String> listBundledArm64Libs(String apkPath) {
+        Set<String> result = new HashSet<>();
+        if (apkPath == null || apkPath.isEmpty()) {
+            return result;
+        }
+        File apkFile = new File(apkPath);
+        if (!apkFile.isFile() || !apkFile.canRead()) {
+            return result;
+        }
+        try (ZipFile zf = new ZipFile(apkFile)) {
+            for (String soName : PRELOAD_ORDER) {
+                ZipEntry e = zf.getEntry("lib/arm64-v8a/" + soName);
+                if (e != null && e.getSize() >= 64L) {
+                    result.add(soName);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return result;
     }
 
     /**

@@ -240,17 +240,18 @@ public final class StarlightV53Bridge {
     }
 
     /**
-     * Resolves ColorOS 17 sweetin Bokeh logical camera ID (public ID 8).
+     * Resolves ColorOS 17 sweetin Bokeh logical camera ID (public ID 8 if exposed, else 0).
      */
     public static int resolveBokehCameraId(int origId) {
         if (origId >= 0) return origId;
-        return 8;
+        return StarlightFeatureCompat.getBokehCameraIdInt();
     }
 
     /**
      * Strips hardcoded gallery package locks (com.miui.gallery, com.google.android.apps.photos)
-     * from photo-preview REVIEW intents so ColorOS 17 presents the standard Android chooser
-     * allowing the user to open shots in ColorOS/OnePlus Gallery or Google Photos.
+     * from photo-preview REVIEW intents and normalizes MIUI-only review actions to
+     * {@link Intent#ACTION_VIEW} with {@link Intent#FLAG_GRANT_READ_URI_PERMISSION} so ColorOS 17
+     * presents the standard Android chooser (OnePlus/ColorOS Gallery or Google Photos).
      * Non-gallery packages (e.g. service bindings) are passed through unchanged.
      */
     public static Intent applyGalleryReviewPackage(Intent intent, String pkg) {
@@ -264,8 +265,13 @@ public final class StarlightV53Bridge {
                 || "com.google.android.apps.photosgo".equals(lower)
                 || "com.miui.mediaviewer".equals(lower)) {
             sGalleryChooserHits.incrementAndGet();
-            if (Intent.ACTION_MAIN.equals(intent.getAction())) {
+            String act = intent.getAction();
+            if (Intent.ACTION_MAIN.equals(act)) {
                 intent.addCategory(Intent.CATEGORY_APP_GALLERY);
+            } else if ("com.android.camera.action.REVIEW".equals(act)
+                    || "com.android.camera.action.SPILIT_SCREEN_REVIEW".equals(act)) {
+                intent.setAction(Intent.ACTION_VIEW);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             }
             return intent;
         }
@@ -328,7 +334,9 @@ public final class StarlightV53Bridge {
                 + " algo=" + StarlightAlgoLoader.getDiagnosticsSummary()
                 + " features=" + miui.util.FeatureParser.getLoadedSource()
                 + " algoGuardHits=" + sAlgoGuardHits.get()
-                + " galleryChooserHits=" + sGalleryChooserHits.get();
+                + " galleryChooserHits=" + sGalleryChooserHits.get()
+                + " a16Hits=" + StarlightA16Compat.getCompatHits()
+                + " a16Fallbacks=" + StarlightA16Compat.getFallbackHits();
     }
 
     static void resetForTest() {

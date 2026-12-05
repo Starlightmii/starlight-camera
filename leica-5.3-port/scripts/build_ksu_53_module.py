@@ -166,37 +166,74 @@ if [ -d "$MODDIR/system/etc/device_features" ]; then
     chcon -R u:object_r:app_data_file:s0 /data/local/tmp/starlight_device_features 2>/dev/null
 fi
 
-DO_SELF_MOUNT=0
-if [ -f "$MODDIR/.force_self_mount" ]; then
-    DO_SELF_MOUNT=1
-elif [ ! -x /data/adb/ksud ] && [ ! -x /data/adb/magisk/magisk ] && [ ! -x /data/adb/apd ]; then
-    DO_SELF_MOUNT=1
+HAS_NATIVE_MNT=0
+if [ -x /data/adb/magisk/magisk ] || [ -x /data/adb/apd ]; then
+    HAS_NATIVE_MNT=1
+elif [ -x /data/adb/ksud ]; then
+    # KernelSU-Next 3.x delegates system/ mounts to an active mount metamodule (e.g. meta-overlayfs / mountify).
+    # Only defer when a mount metamodule is actually installed and enabled; otherwise auto-mount on boot #1!
+    if [ -d /data/adb/metamodule ] && [ ! -f /data/adb/metamodule/disable ] && [ ! -f /data/adb/metamodule/remove ] && [ -f /data/adb/metamodule/metamount.sh ]; then
+        HAS_NATIVE_MNT=1
+    elif [ -d /data/adb/modules/mountify ] && [ ! -f /data/adb/modules/mountify/disable ] && [ ! -f /data/adb/modules/mountify/remove ]; then
+        HAS_NATIVE_MNT=1
+    elif [ -d /data/adb/modules/meta-overlayfs ] && [ ! -f /data/adb/modules/meta-overlayfs/disable ] && [ ! -f /data/adb/modules/meta-overlayfs/remove ]; then
+        HAS_NATIVE_MNT=1
+    fi
 fi
 
+DO_SELF_MOUNT=0
+MOUNT_REASON="native_backend"
+if [ -f "$MODDIR/.force_self_mount" ]; then
+    DO_SELF_MOUNT=1
+    MOUNT_REASON="force_self_mount"
+elif [ "$HAS_NATIVE_MNT" -eq 0 ]; then
+    DO_SELF_MOUNT=1
+    MOUNT_REASON="first_boot_no_metamodule"
+fi
+
+safe_overlay_mount() {
+    src="$1"
+    dst="$2"
+    mount -t overlay KSU -o "ro,lowerdir=$src:$dst" "$dst" >> "$LOG" 2>&1
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+        mount -t overlay overlay -o "ro,noatime,lowerdir=$src:$dst" "$dst" >> "$LOG" 2>&1
+        rc=$?
+    fi
+    echo "overlay $dst rc=$rc" >> "$LOG" 2>/dev/null
+    return "$rc"
+}
+
 if [ "$DO_SELF_MOUNT" -eq 1 ]; then
-    echo "running raw-KSU pre-zygote self-mount fallback (ZERO /vendor mounts)" >> "$LOG" 2>/dev/null
+    echo "running pre-zygote single-layer auto-mount (reason=$MOUNT_REASON, ZERO /vendor mounts)" >> "$LOG" 2>/dev/null
     if [ -d "$MODDIR/system/priv-app" ] && [ ! -f /system/priv-app/MiuiCamera/MiuiCamera.apk ]; then
-        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/priv-app:/system/priv-app" /system/priv-app >> "$LOG" 2>&1
+        safe_overlay_mount "$MODDIR/system/priv-app" /system/priv-app
     fi
     if [ -d "$MODDIR/system/etc" ] && { [ ! -f /system/etc/device_features/sweetin.xml ] || [ ! -f /system/etc/permissions/privapp-permissions-com.android.camera.xml ]; }; then
-        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/etc:/system/etc" /system/etc >> "$LOG" 2>&1
+        safe_overlay_mount "$MODDIR/system/etc" /system/etc
     fi
-    if [ -d "$MODDIR/system/product/etc" ] && [ -d /product/etc ] && [ ! -f /product/etc/device_features/sweetin.xml ]; then
-        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/product/etc:/product/etc" /product/etc >> "$LOG" 2>&1
+    if [ -d "$MODDIR/system/product/etc" ] && [ -d /product/etc ] && { [ ! -f /product/etc/device_features/sweetin.xml ] || [ ! -f /product/etc/permissions/privapp-permissions-com.android.camera.xml ]; }; then
+        safe_overlay_mount "$MODDIR/system/product/etc" /product/etc
+    fi
+    if [ -d "$MODDIR/system/framework" ] && ls "$MODDIR/system/framework/"*.jar >/dev/null 2>&1; then
+        safe_overlay_mount "$MODDIR/system/framework" /system/framework
+    fi
+    if [ -d "$MODDIR/system/product/overlay" ] && [ -d /product/overlay ] && ls "$MODDIR/system/product/overlay/"*.apk >/dev/null 2>&1; then
+        safe_overlay_mount "$MODDIR/system/product/overlay" /product/overlay
     fi
 elif [ -f "$MODDIR/.mount_etc_device_features" ]; then
     echo "running targeted /system/etc + /product/etc permissions & device_features overlay" >> "$LOG" 2>/dev/null
     if [ -d "$MODDIR/system/etc" ] && { [ ! -f /system/etc/device_features/sweetin.xml ] || [ ! -f /system/etc/permissions/privapp-permissions-com.android.camera.xml ]; }; then
-        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/etc:/system/etc" /system/etc >> "$LOG" 2>&1
+        safe_overlay_mount "$MODDIR/system/etc" /system/etc
     fi
     if [ -d "$MODDIR/system/product/etc" ] && [ -d /product/etc ] && { [ ! -f /product/etc/device_features/sweetin.xml ] || [ ! -f /product/etc/permissions/privapp-permissions-com.android.camera.xml ]; }; then
-        mount -t overlay overlay -o ro,seclabel,noatime,lowerdir="$MODDIR/system/product/etc:/product/etc" /product/etc >> "$LOG" 2>&1
+        safe_overlay_mount "$MODDIR/system/product/etc" /product/etc
     fi
 else
-    echo "deferring cleanly to native KernelSU-Next/root-manager mount (single layer, zero /vendor)" >> "$LOG" 2>/dev/null
+    echo "deferring cleanly to active mount metamodule/root-manager (single layer, zero /vendor)" >> "$LOG" 2>/dev/null
 fi
 
-echo "pfd end" >> "$LOG" 2>/dev/null
+echo "pfd end (self_mount=$DO_SELF_MOUNT reason=$MOUNT_REASON)" >> "$LOG" 2>/dev/null
 """
 
 SERVICE_SH = """#!/system/bin/sh
@@ -328,6 +365,8 @@ for perm in \
     android.permission.RECORD_AUDIO \
     android.permission.ACCESS_FINE_LOCATION \
     android.permission.ACCESS_COARSE_LOCATION \
+    android.permission.READ_EXTERNAL_STORAGE \
+    android.permission.WRITE_EXTERNAL_STORAGE \
     android.permission.READ_MEDIA_IMAGES \
     android.permission.READ_MEDIA_VIDEO \
     android.permission.POST_NOTIFICATIONS \

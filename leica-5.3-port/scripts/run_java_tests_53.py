@@ -87,6 +87,7 @@ public final class Looper {
     "android/content/pm/ApplicationInfo.java": """package android.content.pm;
 public class ApplicationInfo {
     public String nativeLibraryDir;
+    public String sourceDir;
 }
 """,
     "android/content/res/AssetManager.java": """package android.content.res;
@@ -111,17 +112,23 @@ import java.util.HashSet;
 import java.util.Set;
 public class Intent {
     public static final String ACTION_MAIN = "android.intent.action.MAIN";
+    public static final String ACTION_VIEW = "android.intent.action.VIEW";
     public static final String CATEGORY_APP_GALLERY = "android.intent.category.APP_GALLERY";
+    public static final int FLAG_GRANT_READ_URI_PERMISSION = 1;
     private String action;
     private String pkg;
+    private int flags;
     private final Set<String> categories = new HashSet<>();
     public Intent() {}
     public Intent(String action) { this.action = action; }
     public String getAction() { return action; }
+    public Intent setAction(String a) { this.action = a; return this; }
     public Intent setPackage(String p) { this.pkg = p; return this; }
     public String getPackage() { return pkg; }
     public Intent addCategory(String c) { categories.add(c); return this; }
     public boolean hasCategory(String c) { return categories.contains(c); }
+    public Intent addFlags(int f) { this.flags |= f; return this; }
+    public int getFlags() { return flags; }
 }
 """,
     "android/content/Context.java": """package android.content;
@@ -284,8 +291,16 @@ import java.util.List;
 public abstract class CameraCaptureSession {
     public static abstract class StateCallback {}
     public static abstract class CaptureCallback {}
+    public boolean closed = false;
     public int setRepeatingRequest(CaptureRequest req, CaptureCallback cb, Handler h) throws CameraAccessException { return 1; }
     public int setRepeatingBurst(List<CaptureRequest> reqs, CaptureCallback cb, Handler h) throws CameraAccessException { return 2; }
+    public void close() { closed = true; }
+}
+""",
+    "android/hardware/camera2/CameraDevice.java": """package android.hardware.camera2;
+import android.hardware.camera2.params.SessionConfiguration;
+public abstract class CameraDevice {
+    public abstract void createCaptureSession(SessionConfiguration config) throws CameraAccessException;
 }
 """,
     "android/hardware/camera2/CameraConstrainedHighSpeedCaptureSession.java": """package android.hardware.camera2;
@@ -363,6 +378,14 @@ public class StarlightLeica53UnitTest {
         }
     }
 
+    private static final class MockCameraDevice extends android.hardware.camera2.CameraDevice {
+        SessionConfiguration lastConfig = null;
+        @Override
+        public void createCaptureSession(SessionConfiguration config) {
+            lastConfig = config;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         System.out.println("=== Starlight Leica Camera v5.3 AOSP Host-Side Java Unit Tests ===");
         byte[] sweetXmlBytes = Files.readAllBytes(Paths.get(args[0]));
@@ -403,6 +426,9 @@ public class StarlightLeica53UnitTest {
         check("StarlightAlgoLoader records runtime error cleanly",
                 StarlightAlgoLoader.getLastError().contains("createSession")
                         && StarlightAlgoLoader.getLastError().contains("test_err"));
+        check("StarlightAlgoLoader toLoadLibraryName maps extractNativeLibs=false .so names cleanly",
+                "mialgoengine".equals(StarlightAlgoLoader.toLoadLibraryName("libmialgoengine.so"))
+                        && "camera_algoup_jni.xiaomi".equals(StarlightAlgoLoader.toLoadLibraryName("libcamera_algoup_jni.xiaomi.so")));
 
         // 3. StarlightV53Bridge app-scoped OP595DL1 -> sweetin spoofing & Leica props
         StarlightV53Bridge.resetForTest();
@@ -429,8 +455,10 @@ public class StarlightLeica53UnitTest {
                 !StarlightV53Bridge.isAudioParaMangerSupported());
         check("isLeicaSupported() == true",
                 StarlightV53Bridge.isLeicaSupported());
-        check("resolveBokehCameraId(-1) == 8",
-                StarlightV53Bridge.resolveBokehCameraId(-1) == 8);
+        check("resolveBokehCameraId(-1) == 8, resolveFrontCameraId(-1) == 1, resolveSATCameraId(60) == -1",
+                StarlightV53Bridge.resolveBokehCameraId(-1) == 8
+                        && StarlightFeatureCompat.resolveFrontCameraId(-1) == 1
+                        && StarlightFeatureCompat.resolveSATCameraId(60) == -1);
         check("isParallelProcessingAllowed() guards off when algo engine absent",
                 !StarlightV53Bridge.isParallelProcessingAllowed()
                         && StarlightV53Bridge.getAlgoGuardHits() >= 1);
@@ -448,15 +476,18 @@ public class StarlightLeica53UnitTest {
         // Gallery preview chooser bridge
         android.content.Intent revMiui = new android.content.Intent("com.android.camera.action.REVIEW");
         StarlightV53Bridge.applyGalleryReviewPackage(revMiui, "com.miui.gallery");
-        android.content.Intent revPhotos = new android.content.Intent("com.android.camera.action.REVIEW");
+        android.content.Intent revPhotos = new android.content.Intent("com.android.camera.action.SPILIT_SCREEN_REVIEW");
         StarlightV53Bridge.applyGalleryReviewPackage(revPhotos, "com.google.android.apps.photos");
         android.content.Intent mainGal = new android.content.Intent(android.content.Intent.ACTION_MAIN);
         StarlightV53Bridge.applyGalleryReviewPackage(mainGal, "com.miui.gallery");
         android.content.Intent otherSvc = new android.content.Intent("com.xiaomi.action.BIND");
         StarlightV53Bridge.applyGalleryReviewPackage(otherSvc, "com.android.camera");
-        check("Gallery chooser strips com.miui.gallery & Photos, adds APP_GALLERY on MAIN, keeps non-gallery pkgs",
+        check("Gallery chooser strips package lock, normalizes REVIEW to ACTION_VIEW+READ_URI, keeps non-gallery pkgs",
                 revMiui.getPackage() == null
+                        && android.content.Intent.ACTION_VIEW.equals(revMiui.getAction())
+                        && (revMiui.getFlags() & android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0
                         && revPhotos.getPackage() == null
+                        && android.content.Intent.ACTION_VIEW.equals(revPhotos.getAction())
                         && mainGal.getPackage() == null
                         && mainGal.hasCategory(android.content.Intent.CATEGORY_APP_GALLERY)
                         && "com.android.camera".equals(otherSvc.getPackage())
@@ -501,6 +532,53 @@ public class StarlightLeica53UnitTest {
         check("LiveService rejects fake rtmp:// and accepts https://",
                 StarlightLiveService.isValidOnlineRelayUrl("https://relay.example.com/live")
                         && !StarlightLiveService.isValidOnlineRelayUrl("rtmp://a.rtmp.youtube.com/live2"));
+
+        // 5. StarlightA16Compat full Android 16/17 hidden-API compatibility suite
+        StarlightA16Compat.resetForTest();
+        StarlightA16Compat.setupGlobalVendorTagDescriptorSafe();
+        check("A16 setupGlobalVendorTagDescriptorSafe() never throws NoSuchMethodError",
+                StarlightA16Compat.getCompatHits() >= 1 && StarlightA16Compat.getFallbackHits() >= 1);
+        CaptureRequest mockReq = new CaptureRequest();
+        check("A16 CaptureRequest hidden helpers return safe defaults",
+                StarlightA16Compat.getCameraCharacteristicsNativeCopySafe(mockCc) == null
+                        && StarlightA16Compat.getCaptureRequestNativeCopySafe(mockReq) == null
+                        && "0".equals(StarlightA16Compat.getLogicalCameraIdSafe(mockReq))
+                        && StarlightA16Compat.getTargetsSafe(mockReq).isEmpty()
+                        && StarlightA16Compat.createCaptureRequestBuilderSafe(null, false, -1, "0", null) == null);
+        StarlightA16Compat.setPartOfCHSRequestListSafe(new CaptureRequest.Builder(), true);
+        MockCameraDevice mockDev = new MockCameraDevice();
+        StarlightA16Compat.createCustomCaptureSessionSafe(
+                mockDev,
+                null,
+                java.util.Collections.singletonList(
+                        new android.hardware.camera2.params.OutputConfiguration(new android.view.Surface())),
+                0x9002,
+                null,
+                new Handler());
+        check("A16 createCustomCaptureSessionSafe falls back to public SessionConfiguration (SAT 0x9002 blocked)",
+                mockDev.lastConfig != null
+                        && mockDev.lastConfig.getSessionType() == SessionConfiguration.SESSION_REGULAR);
+        StarlightA16Compat.replaceSessionCloseSafe(hsSession);
+        check("A16 replaceSessionCloseSafe falls back to public CameraCaptureSession.close()",
+                hsSession.closed);
+        StarlightA16Compat.flushCameraDeviceSafe(mockDev);
+        check("A16 SurfaceUtils & CameraMetadataNative helpers return safe defaults",
+                StarlightA16Compat.getSurfaceSizeSafe(new android.view.Surface()).getWidth() == 0
+                        && StarlightA16Compat.getSurfaceFormatSafe(new android.view.Surface()) == 0
+                        && !StarlightA16Compat.isSurfaceForHwVideoEncoderSafe(new android.view.Surface())
+                        && StarlightA16Compat.getNativeMetadataValueSafe(new Object(), new android.hardware.camera2.CaptureResult.Key<>("k", Integer.class)) == null);
+        StarlightA16Compat.setNativeMetadataRequestValueSafe(new Object(), CaptureRequest.CONTROL_AF_MODE, 1);
+        StarlightA16Compat.setNativeMetadataResultValueSafe(new Object(), new android.hardware.camera2.CaptureResult.Key<>("k", Integer.class), 1);
+        check("A16 non-Camera2 hidden framework helpers (AudioSystem, Country, Storage, Memory, UserHandle, VMRuntime)",
+                StarlightA16Compat.setAudioParametersSafe("test=1") == 0
+                        && StarlightA16Compat.getCountryIsoSafe(mockCtx).length() >= 2
+                        && !StarlightA16Compat.isMessageQueuePollingSafe(null)
+                        && StarlightA16Compat.getVolumesSafe(null).isEmpty()
+                        && StarlightA16Compat.getTotalMemorySafe() > 0L
+                        && StarlightA16Compat.myUserIdSafe() >= 0);
+        StarlightA16Compat.clearGrowthLimitSafe();
+        check("V53 diagnostics summary includes a16Hits counter",
+                StarlightV53Bridge.getV53DiagnosticsSummary().contains("a16Hits="));
 
         System.out.println("======================================================");
         System.out.println("v5.3 Java Unit Tests: " + passed + " passed, " + failed + " failed.");

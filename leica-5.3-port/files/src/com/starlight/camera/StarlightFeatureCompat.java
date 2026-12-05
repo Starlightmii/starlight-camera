@@ -229,6 +229,15 @@ public final class StarlightFeatureCompat {
         return origId >= 0 ? origId : 0;
     }
 
+    public static int resolveFrontCameraId(int origId) {
+        return origId >= 0 ? origId : 1;
+    }
+
+    public static int resolveSATCameraId(int origId) {
+        // Hard ColorOS 17 safety invariant: NEVER expose SAT logical camera (0x9002).
+        return -1;
+    }
+
     private static boolean isCameraIdAvailable(String candidate) {
         String[] avail = sCachedCameraIds;
         if (avail == null || candidate == null) return false;

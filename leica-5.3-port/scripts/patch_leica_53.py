@@ -31,12 +31,14 @@ SL_HAL = "Lcom/starlight/camera/StarlightHalGuard;"
 SL_FILTER = "Lcom/starlight/camera/StarlightFilterEngine;"
 SL_SOUNDS = "Lcom/starlight/camera/StarlightSounds;"
 SL_COMPAT = "Lcom/starlight/camera/StarlightFeatureCompat;"
+SL_A16 = "Lcom/starlight/camera/StarlightA16Compat;"
 
 MANDATORY_TIER1_HOOKS = (
     "v53_bootstrap",
     "activity_lifecycle",
     "camera_manager_remap",
     "session_config_guard",
+    "a16_compat_sweep",
 )
 
 TYPED_VENDOR_TAG_MAP = {
@@ -515,12 +517,15 @@ def patch_camera_manager_remap(text: str, cls_desc: str):
         )
         total += n
 
-    # Semantic Camera2DataContainer lens ID resolvers (UW=7, Macro=3, Main=0, Bokeh=8)
+    # Semantic Camera2DataContainer / Camera2CompatAdapterRole lens ID resolvers
+    # (UW=7, Macro=3, Main=0, Front=1, Bokeh=8, SAT=-1 hard-blocked!)
     lens_hooks = (
         (r"getUltraWideCameraId\(\)I", f"{SL_COMPAT}->resolveUltraWideCameraId(I)I", "STARLIGHT_V53_UW_ID"),
         (r"getStandaloneMacroCameraId\(\)I", f"{SL_COMPAT}->resolveStandaloneMacroCameraId(I)I", "STARLIGHT_V53_MACRO_ID"),
         (r"getMainBackCameraId\(\)I", f"{SL_COMPAT}->resolveMainBackCameraId(I)I", "STARLIGHT_V53_MAIN_ID"),
+        (r"getFrontCameraId\(\)I", f"{SL_COMPAT}->resolveFrontCameraId(I)I", "STARLIGHT_V53_FRONT_ID"),
         (r"getBokehCameraId\(\)I", f"{SL_BRIDGE}->resolveBokehCameraId(I)I", "STARLIGHT_V53_BOKEH_ID"),
+        (r"getSATCameraId\(\)I", f"{SL_COMPAT}->resolveSATCameraId(I)I", "STARLIGHT_V53_SAT_BLOCK"),
     )
     for m_regex, target, marker in lens_hooks:
         if re.search(m_regex, text) and marker not in text:
@@ -601,8 +606,12 @@ def patch_a17_camera2_guards(text: str, cls_desc: str):
         )
         total += n
 
-    # 7b. CaptureRequest.getNativeCopy() inside (CaptureRequest)List high-speed builders
-    if "CaptureRequest;->getNativeCopy()" in text and "STARLIGHT_A17_HIGHSPEED_NATIVE" not in text:
+    # 7b. CaptureRequest.getNativeCopy() / CaptureRequestCompat.getCaptureRequestNativeCopy() inside (CaptureRequest)List high-speed builders
+    has_hs_native = (
+        "CaptureRequest;->getNativeCopy()" in text
+        or "CaptureRequestCompat;->getCaptureRequestNativeCopy(" in text
+    )
+    if has_hs_native and "STARLIGHT_A17_HIGHSPEED_NATIVE" not in text:
         sess_m = re.search(
             r"^\.field\s+[^\n]*?\s+([A-Za-z0-9_$]+):Landroid/hardware/camera2/CameraCaptureSession;",
             text,
@@ -617,7 +626,10 @@ def patch_a17_camera2_guards(text: str, cls_desc: str):
         def _repl_hs(m):
             nonlocal total
             header, body, footer = m.group(1), m.group(2), m.group(3)
-            if "CaptureRequest;->getNativeCopy()" not in body or " static " in header:
+            if (
+                "CaptureRequest;->getNativeCopy()" not in body
+                and "CaptureRequestCompat;->getCaptureRequestNativeCopy(" not in body
+            ) or " static " in header:
                 return m.group(0)
             ann = extract_method_annotations(body)
             total += 1
@@ -640,15 +652,21 @@ def patch_a17_camera2_guards(text: str, cls_desc: str):
 
         text = hs_pat.sub(_repl_hs, text)
 
-    # 7c. CameraCharacteristics.getNativeCopy().getAllVendorKeys(Class)ArrayList
-    if "CameraCharacteristics;->getNativeCopy()" in text and "getAllVendorKeys(Ljava/lang/Class;)Ljava/util/ArrayList;" in text:
+    # 7c. CameraCharacteristics[.Compat].getNativeCopy().getAllVendorKeys(Class)ArrayList
+    has_cc_native = (
+        "CameraCharacteristics;->getNativeCopy()" in text
+        or "CameraCharacteristicsCompat;->getNativeCopy(" in text
+    )
+    if has_cc_native and "getAllVendorKeys(Ljava/lang/Class;)Ljava/util/ArrayList;" in text:
         nvk_pat = re.compile(
-            r"invoke-virtual\s+\{([vp]\d+)\},\s*Landroid/hardware/camera2/CameraCharacteristics;->getNativeCopy\(\)Landroid/hardware/camera2/impl/CameraMetadataNative;\s+"
+            r"invoke-(?:virtual|static)(?:/range)?\s+\{([vp]\d+)(?:\s*\.\.\s*[vp]\d+)?\},\s*"
+            r"(?:Landroid/hardware/camera2/CameraCharacteristics;|Lcom/xiaomi/compat/camera2/CameraCharacteristicsCompat;)"
+            r"->getNativeCopy\((?:Landroid/hardware/camera2/CameraCharacteristics;)?\)Landroid/hardware/camera2/impl/CameraMetadataNative;\s+"
             r"move-result-object\s+([vp]\d+)\s+"
             r"(?:const/4\s+[vp]\d+,\s*0x[0-7]\s+)?"
             r"((?:const-class\s+[vp]\d+,\s*L[^;]+;\s+)*)"
             r"(?:const/4\s+[vp]\d+,\s*0x[0-7]\s+)?"
-            r"invoke-virtual\s+\{\2,\s*([vp]\d+)\},\s*Landroid/hardware/camera2/impl/CameraMetadataNative;->getAllVendorKeys\(Ljava/lang/Class;\)Ljava/util/ArrayList;\s+"
+            r"invoke-virtual(?:/range)?\s+\{\2,\s*([vp]\d+)\},\s*Landroid/hardware/camera2/impl/CameraMetadataNative;->getAllVendorKeys\(Ljava/lang/Class;\)Ljava/util/ArrayList;\s+"
             r"move-result-object\s+([vp]\d+)",
             re.DOTALL,
         )
@@ -657,10 +675,14 @@ def patch_a17_camera2_guards(text: str, cls_desc: str):
             nonlocal total
             cc_reg, cls_blk, k_reg, out_reg = m.group(1), m.group(3), m.group(4), m.group(5)
             total += 1
+            inv = make_static_invoke(
+                [cc_reg, k_reg],
+                f"{SL_HAL}->getAllVendorKeysSafeArrayList(Landroid/hardware/camera2/CameraCharacteristics;Ljava/lang/Class;)Ljava/util/ArrayList;",
+            )
             return (
                 f"{cls_blk}"
                 f"    # STARLIGHT_A17_NATIVE_VENDOR_KEYS\n"
-                f"    invoke-static {{{cc_reg}, {k_reg}}}, {SL_HAL}->getAllVendorKeysSafeArrayList(Landroid/hardware/camera2/CameraCharacteristics;Ljava/lang/Class;)Ljava/util/ArrayList;\n"
+                f"    {inv}\n"
                 f"    move-result-object {out_reg}"
             )
 
@@ -1273,6 +1295,420 @@ def patch_gallery_chooser_bridge(text: str, cls_desc: str):
     return text, total
 
 
+# ---------------------------------------------------------------------------
+# 17. Full Android 16/17 Hidden-API Compatibility Sweep (StarlightA16Compat)
+# ---------------------------------------------------------------------------
+def patch_a16_compat_sweep(text: str, cls_desc: str):
+    if is_starlight_or_framework_class(cls_desc):
+        return text, 0
+    total = 0
+
+    # 17a. CONFIRMED CRASH FIX: CameraMetadataNative.setupGlobalVendorTagDescriptor()V
+    # (Crashes with NoSuchMethodError in Camera2CompatAdapterRole.init during attachBaseContext on A16/A17!)
+    if "CameraMetadataNative;->setupGlobalVendorTagDescriptor()V" in text:
+        pat = re.compile(
+            r"invoke-static(?:/range)?\s+\{\s*\},\s*Landroid/hardware/camera2/impl/CameraMetadataNative;->setupGlobalVendorTagDescriptor\(\)V"
+        )
+        text, n = pat.subn(
+            f"invoke-static {{}}, {SL_A16}->setupGlobalVendorTagDescriptorSafe()V",
+            text,
+        )
+        total += n
+
+    # 17b. CameraCharacteristics.getNativeCopy() -> safe reflective Object + check-cast
+    if "CameraCharacteristics;->getNativeCopy()Landroid/hardware/camera2/impl/CameraMetadataNative;" in text:
+        pat = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CameraCharacteristics;->getNativeCopy\(\)Landroid/hardware/camera2/impl/CameraMetadataNative;\s+"
+            r"move-result-object\s+([vp]\d+)"
+        )
+        text, n = pat.subn(
+            lambda m: (
+                f"invoke-static{m.group(1) or ''} {m.group(2)}, {SL_A16}->getCameraCharacteristicsNativeCopySafe(Landroid/hardware/camera2/CameraCharacteristics;)Ljava/lang/Object;\n"
+                f"    move-result-object {m.group(3)}\n"
+                f"    check-cast {m.group(3)}, Landroid/hardware/camera2/impl/CameraMetadataNative;"
+            ),
+            text,
+        )
+        total += n
+
+    # 17c. CaptureRequest hidden methods (getNativeCopy, getLogicalCameraId, getTargets, setPartOfCHSRequestList)
+    if "CaptureRequest;->getNativeCopy()Landroid/hardware/camera2/impl/CameraMetadataNative;" in text:
+        pat = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CaptureRequest;->getNativeCopy\(\)Landroid/hardware/camera2/impl/CameraMetadataNative;\s+"
+            r"move-result-object\s+([vp]\d+)"
+        )
+        text, n = pat.subn(
+            lambda m: (
+                f"invoke-static{m.group(1) or ''} {m.group(2)}, {SL_A16}->getCaptureRequestNativeCopySafe(Landroid/hardware/camera2/CaptureRequest;)Ljava/lang/Object;\n"
+                f"    move-result-object {m.group(3)}\n"
+                f"    check-cast {m.group(3)}, Landroid/hardware/camera2/impl/CameraMetadataNative;"
+            ),
+            text,
+        )
+        total += n
+
+    if "CaptureRequest;->getLogicalCameraId()Ljava/lang/String;" in text:
+        pat = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CaptureRequest;->getLogicalCameraId\(\)Ljava/lang/String;"
+        )
+        text, n = pat.subn(
+            lambda m: f"invoke-static{m.group(1) or ''} {m.group(2)}, {SL_A16}->getLogicalCameraIdSafe(Landroid/hardware/camera2/CaptureRequest;)Ljava/lang/String;",
+            text,
+        )
+        total += n
+
+    if "CaptureRequest;->getTargets()Ljava/util/Collection;" in text:
+        pat = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CaptureRequest;->getTargets\(\)Ljava/util/Collection;"
+        )
+        text, n = pat.subn(
+            lambda m: f"invoke-static{m.group(1) or ''} {m.group(2)}, {SL_A16}->getTargetsSafe(Landroid/hardware/camera2/CaptureRequest;)Ljava/util/Collection;",
+            text,
+        )
+        total += n
+
+    if "CaptureRequest$Builder;->setPartOfCHSRequestList(Z)V" in text:
+        pat = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CaptureRequest\$Builder;->setPartOfCHSRequestList\(Z\)V"
+        )
+        text, n = pat.subn(
+            lambda m: f"invoke-static{m.group(1) or ''} {m.group(2)}, {SL_A16}->setPartOfCHSRequestListSafe(Landroid/hardware/camera2/CaptureRequest$Builder;Z)V",
+            text,
+        )
+        total += n
+
+    # 17d. CameraConstructCompat.getCaptureRequestBuilder (5-arg hidden ctor changed on A14-A17)
+    if (
+        cls_desc == "Lcom/xiaomi/compat/camera2/CameraConstructCompat;"
+        and "CaptureRequest$Builder;-><init>(Landroid/hardware/camera2/impl/CameraMetadataNative;ZILjava/lang/String;Ljava/util/Set;)V" in text
+        and "STARLIGHT_A16_CR_BUILDER" not in text
+    ):
+        pat = re.compile(
+            r"(^\.method\s+[^\n]*getCaptureRequestBuilder\(Landroid/hardware/camera2/impl/CameraMetadataNative;ZILjava/lang/String;Ljava/util/Set;\)Landroid/hardware/camera2/CaptureRequest\$Builder;[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_crb(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            ann = extract_method_annotations(body)
+            total += 1
+            return (
+                header
+                + "    .locals 1\n"
+                + ann
+                + "    # STARLIGHT_A16_CR_BUILDER\n"
+                + f"    invoke-static/range {{p0 .. p4}}, {SL_A16}->createCaptureRequestBuilderSafe(Ljava/lang/Object;ZILjava/lang/String;Ljava/util/Set;)Landroid/hardware/camera2/CaptureRequest$Builder;\n"
+                + "    move-result-object v0\n"
+                + "    return-object v0\n"
+                + footer
+            )
+
+        text = pat.sub(_repl_crb, text)
+
+    # 17e. CameraDevice.createCustomCaptureSession(...) -> safe reflect + SessionConfiguration fallback
+    if "CameraDevice;->createCustomCaptureSession(" in text:
+        pat = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/CameraDevice;->createCustomCaptureSession\(Landroid/hardware/camera2/params/InputConfiguration;Ljava/util/List;ILandroid/hardware/camera2/CameraCaptureSession\$StateCallback;Landroid/os/Handler;\)V"
+        )
+        text, n = pat.subn(
+            lambda m: f"invoke-static{m.group(1) or ''} {m.group(2)}, {SL_A16}->createCustomCaptureSessionSafe(Landroid/hardware/camera2/CameraDevice;Landroid/hardware/camera2/params/InputConfiguration;Ljava/util/List;ILandroid/hardware/camera2/CameraCaptureSession$StateCallback;Landroid/os/Handler;)V",
+            text,
+        )
+        total += n
+
+    # 17f. Internal impl replaceSessionClose() & CameraDeviceImpl.flush() (also drops unsafe check-cast to impl)
+    if "->replaceSessionClose()V" in text:
+        pat_cast = re.compile(
+            r"check-cast\s+([vp]\d+),\s*Landroid/hardware/camera2/impl/(?:CameraCaptureSessionImpl|CameraConstrainedHighSpeedCaptureSessionImpl);\s+"
+            r"((?::try_start_\w+\s+)?)"
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/impl/(?:CameraCaptureSessionImpl|CameraConstrainedHighSpeedCaptureSessionImpl);->replaceSessionClose\(\)V"
+        )
+        text, n = pat_cast.subn(
+            lambda m: f"{m.group(2)}invoke-static{m.group(3) or ''} {m.group(4)}, {SL_A16}->replaceSessionCloseSafe(Ljava/lang/Object;)V",
+            text,
+        )
+        total += n
+        pat_bare = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/impl/(?:CameraCaptureSessionImpl|CameraConstrainedHighSpeedCaptureSessionImpl);->replaceSessionClose\(\)V"
+        )
+        text, n = pat_bare.subn(
+            lambda m: f"invoke-static{m.group(1) or ''} {m.group(2)}, {SL_A16}->replaceSessionCloseSafe(Ljava/lang/Object;)V",
+            text,
+        )
+        total += n
+
+    if "CameraDeviceImpl;->flush()V" in text:
+        pat_cast = re.compile(
+            r"check-cast\s+([vp]\d+),\s*Landroid/hardware/camera2/impl/CameraDeviceImpl;\s+"
+            r"((?::try_start_\w+\s+)?)"
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/impl/CameraDeviceImpl;->flush\(\)V"
+        )
+        text, n = pat_cast.subn(
+            lambda m: f"{m.group(2)}invoke-static{m.group(3) or ''} {m.group(4)}, {SL_A16}->flushCameraDeviceSafe(Ljava/lang/Object;)V",
+            text,
+        )
+        total += n
+        pat_bare = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/impl/CameraDeviceImpl;->flush\(\)V"
+        )
+        text, n = pat_bare.subn(
+            lambda m: f"invoke-static{m.group(1) or ''} {m.group(2)}, {SL_A16}->flushCameraDeviceSafe(Ljava/lang/Object;)V",
+            text,
+        )
+        total += n
+
+    # 17g. Direct CameraMetadataNative.get / set (ExifTool, CameraStatUtils, VendorTagHelper, processors)
+    if "Landroid/hardware/camera2/impl/CameraMetadataNative;->" in text:
+        p_get = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/impl/CameraMetadataNative;->get\(Landroid/hardware/camera2/CaptureResult\$Key;\)Ljava/lang/Object;"
+        )
+        text, n = p_get.subn(
+            lambda m: f"invoke-static{m.group(1) or ''} {m.group(2)}, {SL_A16}->getNativeMetadataValueSafe(Ljava/lang/Object;Landroid/hardware/camera2/CaptureResult$Key;)Ljava/lang/Object;",
+            text,
+        )
+        total += n
+
+        p_set_req = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/impl/CameraMetadataNative;->set\(Landroid/hardware/camera2/CaptureRequest\$Key;Ljava/lang/Object;\)V"
+        )
+        text, n = p_set_req.subn(
+            lambda m: f"invoke-static{m.group(1) or ''} {m.group(2)}, {SL_A16}->setNativeMetadataRequestValueSafe(Ljava/lang/Object;Landroid/hardware/camera2/CaptureRequest$Key;Ljava/lang/Object;)V",
+            text,
+        )
+        total += n
+
+        p_set_res = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/camera2/impl/CameraMetadataNative;->set\(Landroid/hardware/camera2/CaptureResult\$Key;Ljava/lang/Object;\)V"
+        )
+        text, n = p_set_res.subn(
+            lambda m: f"invoke-static{m.group(1) or ''} {m.group(2)}, {SL_A16}->setNativeMetadataResultValueSafe(Ljava/lang/Object;Landroid/hardware/camera2/CaptureResult$Key;Ljava/lang/Object;)V",
+            text,
+        )
+        total += n
+
+    # 17h. SurfaceUtils hidden methods (89 calls across 23+ shot classes)
+    if "Landroid/hardware/camera2/utils/SurfaceUtils;->" in text:
+        for orig_sig, dst_sig in (
+            (
+                r"Landroid/hardware/camera2/utils/SurfaceUtils;->getSurfaceSize\(Landroid/view/Surface;\)Landroid/util/Size;",
+                f"{SL_A16}->getSurfaceSizeSafe(Landroid/view/Surface;)Landroid/util/Size;",
+            ),
+            (
+                r"Landroid/hardware/camera2/utils/SurfaceUtils;->getSurfaceFormat\(Landroid/view/Surface;\)I",
+                f"{SL_A16}->getSurfaceFormatSafe(Landroid/view/Surface;)I",
+            ),
+            (
+                r"Landroid/hardware/camera2/utils/SurfaceUtils;->isSurfaceForHwVideoEncoder\(Landroid/view/Surface;\)Z",
+                f"{SL_A16}->isSurfaceForHwVideoEncoderSafe(Landroid/view/Surface;)Z",
+            ),
+        ):
+            pat = re.compile(r"invoke-static(/range)?\s+(\{[^}]+\}),\s*" + orig_sig)
+            text, n = pat.subn(lambda m, _dst=dst_sig: f"invoke-static{m.group(1) or ''} {m.group(2)}, {_dst}", text)
+            total += n
+
+    # 17i. Non-Camera2 Android 16/17 hidden framework APIs (Video audio, compat wrappers, launch helpers)
+    direct_rewrites = (
+        (
+            "AudioSystem;->setParameters(Ljava/lang/String;)I",
+            r"invoke-static(/range)?\s+(\{[^}]+\}),\s*Landroid/media/AudioSystem;->setParameters\(Ljava/lang/String;\)I",
+            f"{SL_A16}->setAudioParametersSafe(Ljava/lang/String;)I",
+        ),
+        (
+            "AudioAttributes$Builder;->setInternalLegacyStreamType(I)Landroid/media/AudioAttributes$Builder;",
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/media/AudioAttributes\$Builder;->setInternalLegacyStreamType\(I\)Landroid/media/AudioAttributes\$Builder;",
+            f"{SL_A16}->setInternalLegacyStreamTypeSafe(Landroid/media/AudioAttributes$Builder;I)Landroid/media/AudioAttributes$Builder;",
+        ),
+        (
+            "ValueAnimator;->overrideDurationScale(F)V",
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/animation/ValueAnimator;->overrideDurationScale\(F\)V",
+            f"{SL_A16}->overrideDurationScaleSafe(Landroid/animation/ValueAnimator;F)V",
+        ),
+        (
+            "DisplayManager;->setTemporaryAutoBrightnessAdjustment(F)V",
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/display/DisplayManager;->setTemporaryAutoBrightnessAdjustment\(F\)V",
+            f"{SL_A16}->setTemporaryAutoBrightnessAdjustmentSafe(Landroid/hardware/display/DisplayManager;F)V",
+        ),
+        (
+            "InputManager;->injectInputEvent(Landroid/view/InputEvent;I)Z",
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/hardware/input/InputManager;->injectInputEvent\(Landroid/view/InputEvent;I\)Z",
+            f"{SL_A16}->injectInputEventSafe(Landroid/hardware/input/InputManager;Landroid/view/InputEvent;I)Z",
+        ),
+        (
+            "MessageQueue;->isPolling()Z",
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/os/MessageQueue;->isPolling\(\)Z",
+            f"{SL_A16}->isMessageQueuePollingSafe(Landroid/os/MessageQueue;)Z",
+        ),
+        (
+            "Settings$Secure;->getStringForUser(Landroid/content/ContentResolver;Ljava/lang/String;I)Ljava/lang/String;",
+            r"invoke-static(/range)?\s+(\{[^}]+\}),\s*Landroid/provider/Settings\$Secure;->getStringForUser\(Landroid/content/ContentResolver;Ljava/lang/String;I\)Ljava/lang/String;",
+            f"{SL_A16}->getSecureStringForUserSafe(Landroid/content/ContentResolver;Ljava/lang/String;I)Ljava/lang/String;",
+        ),
+        (
+            "StorageManager;->getVolumes()Ljava/util/List;",
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/os/storage/StorageManager;->getVolumes\(\)Ljava/util/List;",
+            f"{SL_A16}->getVolumesSafe(Landroid/os/storage/StorageManager;)Ljava/util/List;",
+        ),
+        (
+            "MemoryFile;->getFileDescriptor()Ljava/io/FileDescriptor;",
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/os/MemoryFile;->getFileDescriptor\(\)Ljava/io/FileDescriptor;",
+            f"{SL_A16}->getMemoryFileDescriptorSafe(Landroid/os/MemoryFile;)Ljava/io/FileDescriptor;",
+        ),
+        (
+            "Process;->getTotalMemory()J",
+            r"invoke-static(/range)?\s+(\{[^}]*\}),\s*Landroid/os/Process;->getTotalMemory\(\)J",
+            f"{SL_A16}->getTotalMemorySafe()J",
+        ),
+        (
+            "UserHandle;->myUserId()I",
+            r"invoke-static(/range)?\s+(\{[^}]*\}),\s*Landroid/os/UserHandle;->myUserId\(\)I",
+            f"{SL_A16}->myUserIdSafe()I",
+        ),
+    )
+    for needle, regex_str, dst_sig in direct_rewrites:
+        if needle in text:
+            pat = re.compile(regex_str)
+            text, n = pat.subn(lambda m, _dst=dst_sig: f"invoke-static{m.group(1) or ''} {m.group(2)}, {_dst}", text)
+            total += n
+
+    # CountryCompat.getCountryIso(Context) -> StarlightA16Compat.getCountryIsoSafe(Context)
+    if cls_desc == "Lcom/xiaomi/compat/common/CountryCompat;" and "STARLIGHT_A16_COUNTRY" not in text:
+        pat = re.compile(
+            r"(^\.method\s+[^\n]*getCountryIso\(Landroid/content/Context;\)Ljava/lang/String;[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_country(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            ann = extract_method_annotations(body)
+            total += 1
+            return (
+                header
+                + "    .locals 1\n"
+                + ann
+                + "    # STARLIGHT_A16_COUNTRY\n"
+                + f"    invoke-static/range {{p0 .. p0}}, {SL_A16}->getCountryIsoSafe(Landroid/content/Context;)Ljava/lang/String;\n"
+                + "    move-result-object v0\n"
+                + "    return-object v0\n"
+                + footer
+            )
+
+        text = pat.sub(_repl_country, text)
+
+    # VMRuntimeCompat.clearGrowthLimit() -> StarlightA16Compat.clearGrowthLimitSafe()
+    if cls_desc == "Lcom/xiaomi/compat/common/VMRuntimeCompat;" and "STARLIGHT_A16_VMRUNTIME" not in text:
+        pat = re.compile(
+            r"(^\.method\s+[^\n]*clearGrowthLimit\(\)V[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_vm(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            ann = extract_method_annotations(body)
+            total += 1
+            return (
+                header
+                + "    .locals 0\n"
+                + ann
+                + "    # STARLIGHT_A16_VMRUNTIME\n"
+                + f"    invoke-static {{}}, {SL_A16}->clearGrowthLimitSafe()V\n"
+                + "    return-void\n"
+                + footer
+            )
+
+        text = pat.sub(_repl_vm, text)
+
+    # 17j. MiuiX remaining hidden Android framework wrappers (DensityUtil.<clinit>, UserHandleCompat,
+    # ContextCompat, ActivityOptionsCompat) -> brings unguarded hidden Android methods to 0!
+    if cls_desc == "Lmiuix/autodensity/DensityUtil;" and "STARLIGHT_A16_DENSITY_CLINIT" not in text:
+        pat_du = re.compile(
+            r"(^\.method\s+[^\n]*<clinit>\(\)V[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _guard_density_clinit(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            new_body, n = re.subn(
+                r"\.catch\s+Ljava/lang/Exception;\s*(\{[^}]+\})\s*(:catch_\w+)",
+                r".catchall \1 \2",
+                body,
+            )
+            if n > 0:
+                new_body = re.sub(
+                    r"invoke-virtual\s+\{([vp]\d+)\},\s*Ljava/lang/Exception;->printStackTrace\(\)V",
+                    r"invoke-virtual {\1}, Ljava/lang/Throwable;->printStackTrace()V",
+                    new_body,
+                )
+                total += n
+                return header + "    # STARLIGHT_A16_DENSITY_CLINIT\n" + new_body + footer
+            return m.group(0)
+
+        text = pat_du.sub(_guard_density_clinit, text)
+
+    if cls_desc == "Lmiuix/core/compat/UserHandleCompat;" and "STARLIGHT_A16_USERHANDLE" not in text:
+        pat_uh = re.compile(
+            r"(^\.method\s+[^\n]*createNew\(I\)Landroid/os/UserHandle;[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_uh(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            ann = extract_method_annotations(body)
+            total += 1
+            return (
+                header
+                + "    .locals 1\n"
+                + ann
+                + "    # STARLIGHT_A16_USERHANDLE\n"
+                + f"    invoke-static/range {{p0 .. p0}}, {SL_A16}->createUserHandleSafe(I)Landroid/os/UserHandle;\n"
+                + "    move-result-object v0\n"
+                + "    return-object v0\n"
+                + footer
+            )
+
+        text = pat_uh.sub(_repl_uh, text)
+
+    if "Context;->getContentResolverForUser(Landroid/os/UserHandle;)Landroid/content/ContentResolver;" in text:
+        pat_cr = re.compile(
+            r"invoke-virtual(/range)?\s+(\{[^}]+\}),\s*Landroid/content/Context;->getContentResolverForUser\(Landroid/os/UserHandle;\)Landroid/content/ContentResolver;"
+        )
+        text, n = pat_cr.subn(
+            lambda m: f"invoke-static{m.group(1) or ''} {m.group(2)}, {SL_A16}->getContentResolverForUserSafe(Landroid/content/Context;Landroid/os/UserHandle;)Landroid/content/ContentResolver;",
+            text,
+        )
+        total += n
+
+    if cls_desc == "Lmiuix/transition/ActivityOptionsCompat;" and "STARLIGHT_A16_ACT_OPT" not in text:
+        pat_ao = re.compile(
+            r"(^\.method\s+[^\n]*(?:makeScaleUpAnimationFromRoundedView|makeScaleUpDown)\([^\n]*\)Landroid/app/ActivityOptions;[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_ao(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            ann = extract_method_annotations(body)
+            total += 1
+            return (
+                header
+                + "    .locals 1\n"
+                + ann
+                + "    # STARLIGHT_A16_ACT_OPT\n"
+                + f"    invoke-static/range {{p0 .. p5}}, {SL_A16}->makeScaleUpAnimationSafe(Landroid/view/View;Landroid/graphics/Bitmap;IIII)Landroid/app/ActivityOptions;\n"
+                + "    move-result-object v0\n"
+                + "    return-object v0\n"
+                + footer
+            )
+
+        text = pat_ao.sub(_repl_ao, text)
+
+    return text, total
+
+
 def patch_decode_tree(decode_dir: Path, report_path: Path = None, strict: bool = False):
     stats = {
         "v53_bootstrap": {"hits": 0, "files": []},
@@ -1291,6 +1727,7 @@ def patch_decode_tree(decode_dir: Path, report_path: Path = None, strict: bool =
         "mediaeditor_bypass": {"hits": 0, "files": []},
         "filter_lut_guard": {"hits": 0, "files": []},
         "gallery_chooser_bridge": {"hits": 0, "files": []},
+        "a16_compat_sweep": {"hits": 0, "files": []},
     }
 
     modified_dex_dirs = set()
@@ -1322,6 +1759,7 @@ def patch_decode_tree(decode_dir: Path, report_path: Path = None, strict: bool =
             ("mediaeditor_bypass", lambda t: patch_mediaeditor_bypass(t, cls_desc)),
             ("filter_lut_guard", lambda t: patch_filter_lut_guard(t, cls_desc)),
             ("gallery_chooser_bridge", lambda t: patch_gallery_chooser_bridge(t, cls_desc)),
+            ("a16_compat_sweep", lambda t: patch_a16_compat_sweep(t, cls_desc)),
         )
 
         file_changed = False

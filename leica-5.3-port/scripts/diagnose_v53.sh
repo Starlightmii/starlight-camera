@@ -60,6 +60,11 @@ if [ -n "$PM_PATH" ] && [ -f "$PM_PATH" ]; then
 fi
 
 echo ""
-echo "[6] Recent Starlight / V53_BOOT / ALGO / Crash Logcat:"
-logcat -d -t 400 2>/dev/null | grep -E 'Starlight|V53_BOOT|ALGO|MiCameraAlgo|AudioParaManger|FragmentBeauty|VerifyError|UnsatisfiedLinkError' | tail -n 30
+echo "[6] KernelSU-Next Boot Mount Logs:"
+[ -f /data/local/tmp/starlight_leica53_pfd.log ] && sed 's/^/  pfd: /' /data/local/tmp/starlight_leica53_pfd.log || echo "  pfd log: not present"
+[ -f /data/local/tmp/starlight_leica53_service.log ] && sed 's/^/  svc: /' /data/local/tmp/starlight_leica53_service.log || echo "  svc log: not present"
+
+echo ""
+echo "[7] Recent Starlight / V53_BOOT / A16_COMPAT / ALGO / Crash Logcat:"
+logcat -d -t 400 2>/dev/null | grep -E 'Starlight|V53_BOOT|A16_COMPAT|ALGO|MiCameraAlgo|AudioParaManger|FragmentBeauty|NoSuchMethodError|VerifyError|UnsatisfiedLinkError' | tail -n 30
 echo "========================================================="
