@@ -1,0 +1,233 @@
+package com.starlight.camera;
+
+import android.content.Context;
+import android.content.pm.ApplicationInfo;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * In-APK Xiaomi V14 Algorithm Engine Preloader for Starlight Leica Camera v5.3 AOSP (ColorOS 17).
+ *
+ * Why this exists:
+ *   On ColorOS 17 (sweetin), overlaying /vendor/lib64 in KernelSU post-fs-data.sh can freeze boot,
+ *   while omitting /vendor/lib64/libmialgoengine.so causes libcamera_algoup_jni.xiaomi.so to fail
+ *   with "open libmialgoengine.so failed!" and breaks Photo save, Portrait, Night, Beauty, and
+ *   64/108MP capture.
+ *
+ * How this solves both permanently with zero /vendor overlay:
+ *   1. All sweet V14 algo libraries are bundled uncompressed (ZIP_STORED, 4K-aligned) directly
+ *      inside the APK's lib/arm64-v8a/ directory.
+ *   2. At Application startup (before MiCameraAlgo loads libcamera_algoup_jni.xiaomi.so), this
+ *      loader preloads the dependency chain in topological order from ApplicationInfo.nativeLibraryDir.
+ *   3. Because libcamera_algoup_jni.xiaomi.so is ELF-redirected from "/vendor/lib64/libmialgoengine.so"
+ *      to "libmialgoengine.so", Android's linker resolves it directly to the already-loaded in-APK
+ *      library inside the app's namespace.
+ *
+ * Credits: Starlight.
+ */
+public final class StarlightAlgoLoader {
+    /**
+     * Topological load order: leaf models/shims first, libmialgoengine.so after its deps,
+     * followed by optional MIUI JNI/postproc bridge libs.
+     */
+    static final String[] PRELOAD_ORDER = {
+            "libgui_shim_miuicamera.so",
+            "libdmabufheap.so",
+            "libion.so",
+            "lib_sr_models.so",
+            "libsdk_sr.so",
+            "librelight_only.so",
+            "libbeauty_face_interface.so",
+            "libmialgo_ie_capture.so",
+            "libmiai_portraitsupernight.so",
+            "libmialgoengine.so",
+            "libmicampostproc_client.so",
+            "libcamera_mianode_jni.xiaomi.so",
+            "libcamera_algoup_jni.xiaomi.so"
+    };
+
+    private static final String[] SYSTEM_ALGO_CANDIDATES = {
+            "/vendor/lib64/libmialgoengine.so",
+            "/system/vendor/lib64/libmialgoengine.so",
+            "/odm/lib64/libmialgoengine.so"
+    };
+
+    private static volatile boolean sInitialized = false;
+    private static volatile boolean sAlgoEngineReady = false;
+    private static volatile String sNativeLibDir = "";
+    private static volatile String sAlgoSource = "not-loaded";
+    private static volatile String sLastError = "";
+    private static volatile List<String> sLoadedLibs = Collections.emptyList();
+    private static volatile List<String> sFailedLibs = Collections.emptyList();
+
+    private StarlightAlgoLoader() {
+    }
+
+    /**
+     * Preloads bundled Xiaomi V14 algo engine libraries from the app's nativeLibraryDir.
+     * Safe to invoke multiple times; executes once per process.
+     */
+    public static void init(Context context) {
+        if (sInitialized) {
+            return;
+        }
+        synchronized (StarlightAlgoLoader.class) {
+            if (sInitialized) {
+                return;
+            }
+            sInitialized = true;
+            String libDir = resolveNativeLibDir(context);
+            sNativeLibDir = libDir == null ? "" : libDir;
+
+            List<String> loaded = new ArrayList<>();
+            List<String> failed = new ArrayList<>();
+            boolean engineLoaded = false;
+
+            if (!sNativeLibDir.isEmpty()) {
+                for (String soName : PRELOAD_ORDER) {
+                    File candidate = new File(sNativeLibDir, soName);
+                    if (!candidate.isFile() || candidate.length() < 64L) {
+                        continue;
+                    }
+                    try {
+                        System.load(candidate.getAbsolutePath());
+                        loaded.add(soName);
+                        if ("libmialgoengine.so".equals(soName)) {
+                            engineLoaded = true;
+                            sAlgoSource = "in-apk:" + candidate.getAbsolutePath();
+                        }
+                    } catch (Throwable t) {
+                        String msg = soName + "(" + t.getClass().getSimpleName() + ": " + t.getMessage() + ")";
+                        failed.add(msg);
+                        if ("libmialgoengine.so".equals(soName)) {
+                            sLastError = msg;
+                        }
+                        StarlightLogger.w("ALGO", "Preload failed for " + msg);
+                    }
+                }
+            }
+
+            // Fallback: try System.loadLibrary("mialgoengine") in case linker maps directly from APK zip
+            if (!engineLoaded) {
+                try {
+                    System.loadLibrary("mialgoengine");
+                    engineLoaded = true;
+                    loaded.add("libmialgoengine.so(zip)");
+                    sAlgoSource = "apk-zip:libmialgoengine.so";
+                } catch (Throwable t) {
+                    if (sLastError.isEmpty()) {
+                        sLastError = t.getClass().getSimpleName() + ": " + t.getMessage();
+                    }
+                }
+            }
+
+            // Final check: stock vendor lib on disk if device already ships it
+            if (!engineLoaded) {
+                for (String sysPath : SYSTEM_ALGO_CANDIDATES) {
+                    File f = new File(sysPath);
+                    if (f.isFile() && f.canRead() && f.length() > 1024L) {
+                        engineLoaded = true;
+                        sAlgoSource = "system:" + sysPath;
+                        break;
+                    }
+                }
+            }
+
+            sLoadedLibs = Collections.unmodifiableList(loaded);
+            sFailedLibs = Collections.unmodifiableList(failed);
+            sAlgoEngineReady = engineLoaded;
+
+            StarlightLogger.i("ALGO", "StarlightAlgoLoader init done: ready=" + engineLoaded
+                    + " source=" + sAlgoSource
+                    + " loaded=" + loaded.size()
+                    + " failed=" + failed.size()
+                    + (sLastError.isEmpty() ? "" : " lastErr=" + sLastError));
+        }
+    }
+
+    private static String resolveNativeLibDir(Context context) {
+        if (context == null) {
+            return null;
+        }
+        try {
+            ApplicationInfo info = context.getApplicationInfo();
+            if (info != null && info.nativeLibraryDir != null && !info.nativeLibraryDir.isEmpty()) {
+                return info.nativeLibraryDir;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /**
+     * Records a runtime MiCameraAlgo failure so diagnostics can surface it and callers can
+     * degrade gracefully instead of crashing the camera process.
+     */
+    public static void recordRuntimeAlgoError(String stage, Throwable error) {
+        String msg = (stage == null ? "algo" : stage) + ": "
+                + (error == null ? "unknown" : error.getClass().getSimpleName() + ": " + error.getMessage());
+        sLastError = msg;
+        StarlightLogger.w("ALGO", "Runtime algo error recorded -> " + msg);
+    }
+
+    public static boolean isAlgoEngineReady() {
+        return sAlgoEngineReady;
+    }
+
+    public static String getAlgoSource() {
+        return sAlgoSource;
+    }
+
+    public static String getNativeLibDir() {
+        return sNativeLibDir;
+    }
+
+    public static String getLastError() {
+        return sLastError;
+    }
+
+    public static int getLoadedCount() {
+        return sLoadedLibs.size();
+    }
+
+    public static int getFailedCount() {
+        return sFailedLibs.size();
+    }
+
+    public static List<String> getLoadedLibs() {
+        return sLoadedLibs;
+    }
+
+    public static List<String> getFailedLibs() {
+        return sFailedLibs;
+    }
+
+    public static String getDiagnosticsSummary() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(sAlgoEngineReady ? "READY" : "FALLBACK");
+        sb.append(" (").append(sAlgoSource).append(", loaded=").append(sLoadedLibs.size());
+        if (!sFailedLibs.isEmpty()) {
+            sb.append(", failed=").append(sFailedLibs.size());
+        }
+        sb.append(")");
+        if (!sLastError.isEmpty() && !sAlgoEngineReady) {
+            sb.append(" [").append(sLastError).append("]");
+        }
+        return sb.toString();
+    }
+
+    /** Package-private test reset helper. */
+    static void resetForTest() {
+        synchronized (StarlightAlgoLoader.class) {
+            sInitialized = false;
+            sAlgoEngineReady = false;
+            sNativeLibDir = "";
+            sAlgoSource = "not-loaded";
+            sLastError = "";
+            sLoadedLibs = Collections.emptyList();
+            sFailedLibs = Collections.emptyList();
+        }
+    }
+}

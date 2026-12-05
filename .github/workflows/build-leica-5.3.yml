@@ -1,0 +1,412 @@
+name: Build & Release Starlight Leica Camera v5.3 AOSP
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'leica-5.3-port/**'
+      - '.github/workflows/build-leica-5.3.yml'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'GitHub Release tag to create/update'
+        required: false
+        default: 'leica-5.3-starlight'
+      base_zip_url:
+        description: 'Direct download URL for MIUICamera_Port_Leica_Version_v5_3_001500_6_v3.zip'
+        required: false
+        default: 'https://ne12221-3f26ffb5addc.herokuapp.com/stream/584187?hash=de5dfd&d=true'
+      force_refresh_base:
+        description: 'Ignore cached leica-5.3-base GitHub Release and re-download from base_zip_url'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-leica-5.3-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-leica-53:
+    runs-on: ubuntu-latest
+    env:
+      APKTOOL_VERSION: '3.0.3'
+      BASE_CACHE_TAG: 'leica-5.3-base'
+      BASE_ZIP_NAME: 'MIUICamera_Port_Leica_Version_v5_3_001500_6_v3.zip'
+      DEFAULT_BASE_URL: 'https://ne12221-3f26ffb5addc.herokuapp.com/stream/584187?hash=de5dfd&d=true'
+      DEVICE_FEATURES_XML: 'leica-5.3-port/files/device_features/sweet_features.xml'
+      OUT_APK: 'dist/LeicaCamera-5.3-Starlight-signed.apk'
+      OUT_KSU: 'dist/Starlight-LeicaCamera-5.3-ColorOS17-KSU.zip'
+      OUT_RECOVERY: 'dist/Starlight-LeicaCamera-5.3-ColorOS17-Recovery.zip'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Locate Android SDK tools & download Apktool
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          ANDROID_JAR=$(ls -1 "$SDK"/platforms/android-*/android.jar | sort -V | tail -n 1)
+          BUILD_TOOLS=$(ls -1d "$SDK"/build-tools/* | sort -V | tail -n 1)
+          echo "ANDROID_JAR=$ANDROID_JAR" >> "$GITHUB_ENV"
+          echo "BUILD_TOOLS=$BUILD_TOOLS" >> "$GITHUB_ENV"
+          echo "$BUILD_TOOLS" >> "$GITHUB_PATH"
+          echo "Using android.jar: $ANDROID_JAR"
+          echo "Using build-tools: $BUILD_TOOLS"
+
+          mkdir -p build/tools build/base build/sweet_libs dist
+          curl -fL --retry 3 \
+            "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar" \
+            -o build/tools/apktool.jar
+
+      - name: Fetch & permanently cache Leica v5.3 AOSP Base ZIP
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_BASE_URL: ${{ inputs.base_zip_url }}
+          FORCE_REFRESH: ${{ inputs.force_refresh_base }}
+        run: |
+          set -euo pipefail
+          BASE_ZIP="build/base/${BASE_ZIP_NAME}"
+          MIN_BYTES=150000000
+          FETCHED_FROM_CACHE=0
+
+          if [ "${FORCE_REFRESH:-false}" != "true" ]; then
+            echo "Checking cached GitHub Release '${BASE_CACHE_TAG}' for ${BASE_ZIP_NAME}..."
+            if gh release download "${BASE_CACHE_TAG}" --pattern "${BASE_ZIP_NAME}" --dir build/base --clobber 2>/dev/null; then
+              if [ -f "$BASE_ZIP" ] && [ "$(stat -c%s "$BASE_ZIP")" -ge "$MIN_BYTES" ]; then
+                echo "Loaded cached base ZIP from GitHub Release '${BASE_CACHE_TAG}'."
+                FETCHED_FROM_CACHE=1
+              fi
+            fi
+          fi
+
+          if [ "$FETCHED_FROM_CACHE" -eq 0 ]; then
+            DL_URL="${INPUT_BASE_URL:-$DEFAULT_BASE_URL}"
+            echo "Downloading Leica v5.3 AOSP Base ZIP from upstream URL..."
+            # Note: Heroku stream endpoint ignores HTTP Range; never pass -C - or retries append bytes!
+            rm -f "$BASE_ZIP"
+            curl -fL --retry 5 --retry-delay 5 --connect-timeout 30 \
+              -A "Mozilla/5.0 (X11; Linux x86_64) StarlightCI/5.3" \
+              "$DL_URL" -o "$BASE_ZIP"
+          fi
+
+          ZIP_SIZE="$(stat -c%s "$BASE_ZIP")"
+          echo "Base ZIP size: ${ZIP_SIZE} bytes"
+          if [ "$ZIP_SIZE" -lt "$MIN_BYTES" ]; then
+            echo "ERROR: Downloaded base ZIP is too small (${ZIP_SIZE} bytes < 150 MB). Link may have expired or returned HTML."
+            exit 1
+          fi
+          python3 -c "import zipfile; z=zipfile.ZipFile('$BASE_ZIP'); assert z.testzip() is None; print('Verified valid ZIP with', len(z.namelist()), 'entries')"
+
+          # Mirror verified base ZIP into dedicated GitHub Release cache so future runs never break
+          if [ "$FETCHED_FROM_CACHE" -eq 0 ]; then
+            echo "Caching verified base ZIP to GitHub Release '${BASE_CACHE_TAG}'..."
+            if gh release view "${BASE_CACHE_TAG}" >/dev/null 2>&1; then
+              gh release upload "${BASE_CACHE_TAG}" "$BASE_ZIP" --clobber || true
+            else
+              gh release create "${BASE_CACHE_TAG}" "$BASE_ZIP" \
+                --title "Starlight Leica v5.3 AOSP Base Cache" \
+                --notes "Cached upstream base archive (MIUICamera_Port_Leica_Version_v5_3_001500_6_v3.zip) for reproducible Starlight CI builds." \
+                --prerelease || true
+            fi
+          fi
+
+      - name: Unpack v5.3 AOSP ZIP, strip /vendor overlay & verify com.android.camera v5.3
+        run: |
+          set -euo pipefail
+          python3 leica-5.3-port/scripts/unpack_v53_aosp.py \
+            --upstream-zip "build/base/${BASE_ZIP_NAME}" \
+            --out-dir build/unpacked
+
+          BASE_APK="build/unpacked/MiuiCamera_v5.3_base.apk"
+          echo "BASE_APK=$BASE_APK" >> "$GITHUB_ENV"
+
+          BADGING="$("$BUILD_TOOLS/aapt2" dump badging "$BASE_APK" | sed -n '1,5p')"
+          echo "$BADGING"
+          if ! echo "$BADGING" | grep -q "package: name='com.android.camera'"; then
+            echo "ERROR: Extracted APK is NOT com.android.camera!"
+            exit 1
+          fi
+          if ! echo "$BADGING" | grep -qE "versionName='5\.3"; then
+            echo "ERROR: Extracted APK versionName is NOT 5.3! Refusing to build wrong base."
+            exit 1
+          fi
+          cp -f build/unpacked/upstream_inventory.json dist/upstream_inventory.json
+          echo "Verified authentic Xiaomi Leica Camera v5.3 AOSP APK."
+
+      - name: Auto-fetch sweet V14 Xiaomi Algo Engine (.so) from public GitHub repos
+        run: |
+          set -euo pipefail
+          mkdir -p build/sweet_repos build/sweet_libs
+          WANT_LIBS="libmialgoengine.so lib_sr_models.so libsdk_sr.so librelight_only.so libbeauty_face_interface.so libmialgo_ie_capture.so libmiai_portraitsupernight.so libgui_shim_miuicamera.so libmicampostproc_client.so libcamera_algoup_jni.xiaomi.so libcamera_mianode_jni.xiaomi.so"
+
+          harvest_from_repo() {
+            local url="$1"
+            local branch="$2"
+            local dir="$3"
+            echo "Fetching sweet V14 libs from ${url} (${branch})..."
+            rm -rf "$dir"
+            if git clone --depth 1 --filter=blob:none --branch "$branch" "$url" "$dir" 2>/dev/null; then
+              for lib in $WANT_LIBS; do
+                if [ ! -f "build/sweet_libs/$lib" ]; then
+                  FOUND="$(find "$dir" -type f -name "$lib" -path '*lib64*' | head -n 1 || true)"
+                  if [ -z "$FOUND" ]; then
+                    FOUND="$(find "$dir" -type f -name "$lib" | head -n 1 || true)"
+                  fi
+                  if [ -n "$FOUND" ] && [ -f "$FOUND" ]; then
+                    # Validate 64-bit ELF magic before accepting
+                    if python3 -c "import sys; d=open(sys.argv[1],'rb').read(20); sys.exit(0 if len(d)>=20 and d[:4]==b'\x7fELF' and d[4]==2 else 1)" "$FOUND"; then
+                      cp -f "$FOUND" "build/sweet_libs/$lib"
+                      echo "  [STAGED] $lib ($(stat -c%s "build/sweet_libs/$lib") bytes) <- $url@$branch"
+                    fi
+                  fi
+                fi
+              done
+            fi
+          }
+
+          harvest_from_repo "https://github.com/TheMuppets/proprietary_vendor_xiaomi_sweet.git" "lineage-22.2" "build/sweet_repos/muppets22" || true
+          harvest_from_repo "https://github.com/TheMuppets/proprietary_vendor_xiaomi_sweet.git" "lineage-21" "build/sweet_repos/muppets21" || true
+          harvest_from_repo "https://github.com/crdroidandroid/android_vendor_xiaomi_sweet-miuicamera.git" "15.0" "build/sweet_repos/crdroid15" || true
+          harvest_from_repo "https://github.com/crdroidandroid/android_vendor_xiaomi_sweet-miuicamera.git" "14.0" "build/sweet_repos/crdroid14" || true
+          harvest_from_repo "https://github.com/pure-soul-kk/vendor_xiaomi_miuicamera-sweet.git" "fourteen" "build/sweet_repos/puresoul" || true
+          harvest_from_repo "https://github.com/xiaomi-sm6150/proprietary_vendor_xiaomi_miuicamera-sweet.git" "lineage-21" "build/sweet_repos/sm6150" || true
+
+          ls -lh build/sweet_libs/ || true
+
+      - name: Merge & ELF-redirect sweet V14 algo libs for in-APK lib/arm64-v8a/ bundling
+        run: |
+          set -euo pipefail
+          python3 leica-5.3-port/scripts/patch_algo_elf.py \
+            --base-apk "$BASE_APK" \
+            --sweet-libs-dir build/sweet_libs \
+            --aosp-libs-dir build/unpacked/aosp_libs_arm64 \
+            --out-dir build/merged_arm64_libs
+          cp -f build/merged_arm64_libs/elf_patch_report.json dist/elf_patch_report.json
+
+      - name: Compile Starlight v5.3 Java engine, AlgoLoader, Bridge & 3-tier FeatureParser to DEX
+        run: |
+          set -euo pipefail
+          python3 leica-5.3-port/scripts/compile_v53_dex.py \
+            --android-jar "$ANDROID_JAR" \
+            --d8 "$BUILD_TOOLS/d8" \
+            --out-dir build/starlight_dex
+
+      - name: Decode Leica v5.3 DEX, run Zero-Guess Semantic Smali Patcher (--strict) & reassemble DEX
+        run: |
+          set -euo pipefail
+          java -Xmx4g -jar build/tools/apktool.jar d -r -f \
+            -o build/decoded \
+            "$BASE_APK"
+
+          python3 leica-5.3-port/scripts/patch_leica_53.py \
+            --strict \
+            --report dist/hook_report.json \
+            build/decoded
+
+          python3 leica-5.3-port/scripts/assemble_leica_53_dex.py \
+            --base-apk "$BASE_APK" \
+            --decode-dir build/decoded \
+            --apktool-jar build/tools/apktool.jar \
+            --out-dir build/patched_dex
+
+      - name: Run v5.3 Java Unit Tests & End-to-End Smali/ELF/Packager Regression Suite
+        run: |
+          set -euo pipefail
+          python3 leica-5.3-port/scripts/run_java_tests_53.py
+          python3 leica-5.3-port/scripts/verify_leica_53_port.py
+
+      - name: Prepare signing keystore
+        env:
+          STARLIGHT_KEYSTORE_BASE64: ${{ secrets.STARLIGHT_KEYSTORE_BASE64 }}
+          STARLIGHT_KS_ALIAS: ${{ secrets.STARLIGHT_KS_ALIAS }}
+          STARLIGHT_KS_PASS: ${{ secrets.STARLIGHT_KS_PASS }}
+          STARLIGHT_KEY_ALIAS: ${{ secrets.STARLIGHT_KEY_ALIAS }}
+          STARLIGHT_KEYSTORE_PASS: ${{ secrets.STARLIGHT_KEYSTORE_PASS }}
+          STARLIGHT_KEY_PASS: ${{ secrets.STARLIGHT_KEY_PASS }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/keys
+          if [ -n "${STARLIGHT_KEYSTORE_BASE64:-}" ]; then
+            echo "$STARLIGHT_KEYSTORE_BASE64" | base64 -d > build/keys/starlight.keystore
+            ALIAS_VAL="${STARLIGHT_KS_ALIAS:-${STARLIGHT_KEY_ALIAS:-starlight}}"
+            PASS_VAL="${STARLIGHT_KS_PASS:-${STARLIGHT_KEYSTORE_PASS:-starlight}}"
+            KEY_PASS_VAL="${STARLIGHT_KEY_PASS:-$PASS_VAL}"
+            echo "KEYSTORE_PATH=build/keys/starlight.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_ALIAS=${ALIAS_VAL}" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASS=${PASS_VAL}" >> "$GITHUB_ENV"
+            echo "KEY_PASS=${KEY_PASS_VAL}" >> "$GITHUB_ENV"
+          elif [ -f "debug.keystore" ]; then
+            cp debug.keystore build/keys/starlight.keystore
+            echo "KEYSTORE_PATH=build/keys/starlight.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_ALIAS=androiddebugkey" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASS=android" >> "$GITHUB_ENV"
+            echo "KEY_PASS=android" >> "$GITHUB_ENV"
+          elif [ -f "debug.keystore.base64" ]; then
+            base64 -d debug.keystore.base64 > build/keys/starlight.keystore
+            echo "KEYSTORE_PATH=build/keys/starlight.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_ALIAS=androiddebugkey" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASS=android" >> "$GITHUB_ENV"
+            echo "KEY_PASS=android" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -v \
+              -keystore build/keys/starlight.keystore \
+              -storepass starlight53 \
+              -keypass starlight53 \
+              -alias starlight \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Starlight, OU=Leica53, O=Starlight, L=Global, S=Global, C=US"
+            echo "KEYSTORE_PATH=build/keys/starlight.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_ALIAS=starlight" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASS=starlight53" >> "$GITHUB_ENV"
+            echo "KEY_PASS=starlight53" >> "$GITHUB_ENV"
+          fi
+
+      - name: Repackage 4K-aligned signed APK & build Zero-/vendor KSU-Next + Recovery ZIPs
+        run: |
+          set -euo pipefail
+          python3 leica-5.3-port/scripts/build_leica_53_apk.py \
+            --base-apk "$BASE_APK" \
+            --patched-dex-dir build/patched_dex \
+            --starlight-dex build/starlight_dex/classes.dex \
+            --native-libs-dir build/merged_arm64_libs \
+            --device-features "$DEVICE_FEATURES_XML" \
+            --out-apk "$OUT_APK" \
+            --keystore "$KEYSTORE_PATH" \
+            --ks-alias "$KEYSTORE_ALIAS" \
+            --ks-pass "$KEYSTORE_PASS" \
+            --key-pass "$KEY_PASS" \
+            --version-code 0
+
+          rm -f "${OUT_APK}.idsig"
+
+          RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
+          MOD_VER_CODE=$((53000 + RUN_NUM))
+          MOD_VER="v5.3-starlight-r${RUN_NUM}"
+
+          python3 leica-5.3-port/scripts/build_ksu_53_module.py \
+            --apk "$OUT_APK" \
+            --out-zip "$OUT_KSU" \
+            --device-features "$DEVICE_FEATURES_XML" \
+            --diag-script leica-5.3-port/scripts/diagnose_v53.sh \
+            --safe-framework-dir build/unpacked/safe_framework \
+            --safe-overlays-dir build/unpacked/safe_overlays \
+            --version "$MOD_VER" \
+            --version-code "$MOD_VER_CODE"
+
+          python3 leica-5.3-port/scripts/build_recovery_53_zip.py \
+            --apk "$OUT_APK" \
+            --out-zip "$OUT_RECOVERY" \
+            --device-features "$DEVICE_FEATURES_XML" \
+            --safe-framework-dir build/unpacked/safe_framework \
+            --safe-overlays-dir build/unpacked/safe_overlays \
+            --version "$MOD_VER"
+
+          cp -f leica-5.3-port/scripts/diagnose_v53.sh dist/starlight_diag_53.sh
+          chmod 0755 dist/starlight_diag_53.sh
+
+          "$BUILD_TOOLS/zipalign" -c -p 4 "$OUT_APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$OUT_APK"
+          "$BUILD_TOOLS/aapt2" dump badging "$OUT_APK" | sed -n '1,3p'
+          ls -lh dist/
+
+      - name: Upload KernelSU-Next ZIP artifact (unwrapped)
+        uses: actions/upload-artifact@v7
+        with:
+          name: Starlight-LeicaCamera-5.3-ColorOS17-KSU.zip
+          path: dist/Starlight-LeicaCamera-5.3-ColorOS17-KSU.zip
+          archive: false
+          retention-days: 30
+
+      - name: Upload Recovery ZIP artifact (unwrapped)
+        uses: actions/upload-artifact@v7
+        with:
+          name: Starlight-LeicaCamera-5.3-ColorOS17-Recovery.zip
+          path: dist/Starlight-LeicaCamera-5.3-ColorOS17-Recovery.zip
+          archive: false
+          retention-days: 30
+
+      - name: Upload standalone signed APK artifact (unwrapped)
+        uses: actions/upload-artifact@v7
+        with:
+          name: LeicaCamera-5.3-Starlight-signed.apk
+          path: dist/LeicaCamera-5.3-Starlight-signed.apk
+          archive: false
+          retention-days: 30
+
+      - name: Upload audit reports & diagnostic script
+        uses: actions/upload-artifact@v7
+        with:
+          name: leica-5.3-audit-reports
+          path: |
+            dist/hook_report.json
+            dist/upstream_inventory.json
+            dist/elf_patch_report.json
+            dist/starlight_diag_53.sh
+          retention-days: 30
+
+      - name: Publish GitHub Release (leica-5.3-starlight)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.release_tag || 'leica-5.3-starlight' }}"
+          SHORT_SHA="${GITHUB_SHA::7}"
+
+          printf '%s\n' \
+            "## Starlight Leica Camera v5.3 AOSP — ColorOS 17 Edition (sweet / sweetin · Android 17)" \
+            "" \
+            "**Build:** Run #${GITHUB_RUN_NUMBER} (\`${SHORT_SHA}\`) · **Base:** \`MIUICamera_Port_Leica_Version_v5_3_001500_6_v3.zip\` · **Credits:** Starlight" \
+            "" \
+            "100% pure stock Xiaomi Leica Camera v5.3 AOSP UI (Leica Authentic/Vibrant, Super Moon, Pro Color, Scan ID/Documents, Google Lens, Monet fixes) with **zero LSPosed**, **zero \`/vendor\` overlay**, and full **Starlight v6.4 Settings parity** nested under Core Camera Settings." \
+            "" \
+            "### Downloads" \
+            "- **\`Starlight-LeicaCamera-5.3-ColorOS17-KSU.zip\`** *(KernelSU-Next / KernelSU / SukiSU / APatch)* — Single-layer KSU-Next module with **ZERO \`/vendor\` overlay** (all sweet V14 algo libs bundled uncompressed inside the APK), dual \`/system/etc\` + \`/product/etc\` permissions & \`device_features\`, SELinux Enforcing=1 intact, 3-strike anti-bootloop, automatic privileged \`/data/app\` ENOENT fallback, and stock \`com.oplus.camera\` untouched." \
+            "- **\`Starlight-LeicaCamera-5.3-ColorOS17-Recovery.zip\`** *(TWRP / OrangeFox / PitchBlack)* — Direct \`/system\` or \`/product\` installer with LiteRW ext4-only unlock and zero \`/vendor\` writes." \
+            "- **\`LeicaCamera-5.3-Starlight-signed.apk\`** — 4K-aligned signed APK with in-APK sweet V14 \`libmialgoengine.so\` + ELF redirection + bundled \`assets/device_features/*.xml\`." \
+            "- **\`hook_report.json\` / \`upstream_inventory.json\` / \`elf_patch_report.json\` / \`starlight_diag_53.sh\`** — Full CI audit reports and read-only on-device diagnostics." \
+            > /tmp/release_notes_53.md
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" \
+              --title "Starlight Leica Camera v5.3 AOSP (ColorOS 17)" \
+              --notes-file /tmp/release_notes_53.md
+            gh release upload "$TAG" \
+              dist/Starlight-LeicaCamera-5.3-ColorOS17-KSU.zip \
+              dist/Starlight-LeicaCamera-5.3-ColorOS17-KSU.zip.sha256 \
+              dist/Starlight-LeicaCamera-5.3-ColorOS17-Recovery.zip \
+              dist/Starlight-LeicaCamera-5.3-ColorOS17-Recovery.zip.sha256 \
+              dist/LeicaCamera-5.3-Starlight-signed.apk \
+              dist/LeicaCamera-5.3-Starlight-signed.apk.sha256 \
+              dist/hook_report.json \
+              dist/upstream_inventory.json \
+              dist/elf_patch_report.json \
+              dist/starlight_diag_53.sh \
+              --clobber
+          else
+            gh release create "$TAG" \
+              dist/Starlight-LeicaCamera-5.3-ColorOS17-KSU.zip \
+              dist/Starlight-LeicaCamera-5.3-ColorOS17-KSU.zip.sha256 \
+              dist/Starlight-LeicaCamera-5.3-ColorOS17-Recovery.zip \
+              dist/Starlight-LeicaCamera-5.3-ColorOS17-Recovery.zip.sha256 \
+              dist/LeicaCamera-5.3-Starlight-signed.apk \
+              dist/LeicaCamera-5.3-Starlight-signed.apk.sha256 \
+              dist/hook_report.json \
+              dist/upstream_inventory.json \
+              dist/elf_patch_report.json \
+              dist/starlight_diag_53.sh \
+              --title "Starlight Leica Camera v5.3 AOSP (ColorOS 17)" \
+              --notes-file /tmp/release_notes_53.md
+          fi
