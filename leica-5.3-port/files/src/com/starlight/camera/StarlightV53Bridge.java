@@ -3,6 +3,9 @@ package com.starlight.camera;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
+import android.util.SparseIntArray;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -206,11 +209,18 @@ public final class StarlightV53Bridge {
     }
 
     /**
-     * Returns true when either in-APK sweet V14 libmialgoengine.so loaded cleanly OR stock vendor
-     * libmialgoengine.so is present on disk.
+     * Returns true when both libmialgoengine.so AND its JNI bridge (libcamera_algoup_jni.xiaomi.so)
+     * loaded cleanly. If StarlightAlgoLoader already ran and proved the JNI bridge cannot link in
+     * the current linker namespace, returns false so direct Camera2 JPEG save is used safely.
      */
     public static boolean isAlgoEngineAvailable() {
-        return StarlightAlgoLoader.isAlgoEngineReady() || StarlightFeatureCompat.hasMiviVendorLibs();
+        if (StarlightAlgoLoader.isAlgoEngineReady()) {
+            return true;
+        }
+        if (StarlightAlgoLoader.isInitialized()) {
+            return false;
+        }
+        return StarlightFeatureCompat.hasMiviVendorLibs();
     }
 
     /**
@@ -243,8 +253,114 @@ public final class StarlightV53Bridge {
      * Resolves ColorOS 17 sweetin Bokeh logical camera ID (public ID 8 if exposed, else 0).
      */
     public static int resolveBokehCameraId(int origId) {
-        if (origId >= 0) return origId;
+        if (origId >= 0 && StarlightFeatureCompat.isCameraIdAvailable(String.valueOf(origId))) {
+            return origId;
+        }
         return StarlightFeatureCompat.getBokehCameraIdInt();
+    }
+
+    /**
+     * Seeds {@code Camera2CompatAdapterRole.mCameraRoleIdMap} on ColorOS 17 where Xiaomi's
+     * {@code com.xiaomi.cameraid.role.cameraIds} vendor tag is absent (causing stock init to store
+     * only {@code -1 -> lastId} and break every role/reverse-role lookup).
+     *
+     * Maps real ColorOS 17 sweet/sweetin cameras cleanly:
+     *   role 0  -> Main Wide (0)
+     *   role 1  -> Front (1)
+     *   role 21 -> Ultra-Wide (7 or shortest-focal back lens)
+     *   role 22 -> Standalone Macro (3)
+     *   role 25 -> Bokeh Depth (2)
+     *   role 61 -> Logical Bokeh (8)
+     * Strictly NEVER populates SAT role 60 or Video SAT role 62 (0x9002 invariant).
+     */
+    public static void populateColorOsRoleMap(
+            SparseIntArray roleMap, CameraManager cameraManager, String[] cameraIds) {
+        if (roleMap == null || cameraIds == null || cameraIds.length == 0) {
+            return;
+        }
+        try {
+            // Remove bogus -1 sentinel entries left when ColorOS HAL lacks Xiaomi role vendor tags
+            roleMap.delete(-1);
+            // Enforce SAT invariant even if any vendor tag somehow populated role 60 or 62
+            roleMap.delete(60);
+            roleMap.delete(62);
+
+            boolean hasId0 = false;
+            boolean hasId1 = false;
+            boolean hasId2 = false;
+            boolean hasId3 = false;
+            boolean hasId7 = false;
+            boolean hasId8 = false;
+            int detectedMain = -1;
+            int detectedFront = -1;
+            int detectedUw = -1;
+            float wideFocal = 4.7f;
+
+            for (String idStr : cameraIds) {
+                int id;
+                try {
+                    id = Integer.parseInt(idStr);
+                } catch (Throwable ignored) {
+                    continue;
+                }
+                if (id == 0) hasId0 = true;
+                else if (id == 1) hasId1 = true;
+                else if (id == 2) hasId2 = true;
+                else if (id == 3) hasId3 = true;
+                else if (id == 7) hasId7 = true;
+                else if (id == 8) hasId8 = true;
+
+                if (cameraManager != null) {
+                    try {
+                        CameraCharacteristics cc = cameraManager.getCameraCharacteristics(idStr);
+                        Integer facing = cc != null ? cc.get(CameraCharacteristics.LENS_FACING) : null;
+                        float[] focals = cc != null ? cc.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS) : null;
+                        float fl = (focals != null && focals.length > 0) ? focals[0] : -1f;
+                        if (facing != null && facing == CameraCharacteristics.LENS_FACING_FRONT) {
+                            if (detectedFront < 0) detectedFront = id;
+                        } else if (id == 0) {
+                            detectedMain = 0;
+                            if (fl > 0f) wideFocal = fl;
+                        } else if (id != 2 && id != 3 && id != 8 && fl > 0f && fl < (wideFocal * 0.72f)) {
+                            if (detectedUw < 0) detectedUw = id;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+
+            if (roleMap.get(0, -1) < 0) {
+                int mainId = detectedMain >= 0 ? detectedMain : (hasId0 ? 0 : -1);
+                if (mainId >= 0) roleMap.put(0, mainId);
+            }
+            if (roleMap.get(1, -1) < 0) {
+                int frontId = detectedFront >= 0 ? detectedFront : (hasId1 ? 1 : -1);
+                if (frontId >= 0) roleMap.put(1, frontId);
+            }
+            if (roleMap.get(21, -1) < 0) {
+                int uwId = detectedUw >= 0 ? detectedUw : (hasId7 ? 7 : -1);
+                if (uwId >= 0) roleMap.put(21, uwId);
+            }
+            if (roleMap.get(22, -1) < 0 && hasId3) {
+                roleMap.put(22, 3);
+            }
+            if (roleMap.get(25, -1) < 0 && hasId2) {
+                roleMap.put(25, 2);
+            }
+            if (roleMap.get(61, -1) < 0 && hasId8) {
+                roleMap.put(61, 8);
+            }
+            StarlightLogger.i("V53_BOOT", "ColorOS 17 Camera2 role map seeded: "
+                    + "main=" + roleMap.get(0, -1)
+                    + " front=" + roleMap.get(1, -1)
+                    + " uw=" + roleMap.get(21, -1)
+                    + " macro=" + roleMap.get(22, -1)
+                    + " depth=" + roleMap.get(25, -1)
+                    + " bokeh=" + roleMap.get(61, -1)
+                    + " sat=-1(blocked)");
+        } catch (Throwable t) {
+            StarlightLogger.w("V53_BOOT", "populateColorOsRoleMap warning: " + t.getMessage());
+        }
     }
 
     /**

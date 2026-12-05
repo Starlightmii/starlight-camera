@@ -518,7 +518,7 @@ def patch_camera_manager_remap(text: str, cls_desc: str):
         total += n
 
     # Semantic Camera2DataContainer / Camera2CompatAdapterRole lens ID resolvers
-    # (UW=7, Macro=3, Main=0, Front=1, Bokeh=8, SAT=-1 hard-blocked!)
+    # (UW=7, Macro=3, Main=0, Front=1, Bokeh=8, SAT & VideoSAT=-1 hard-blocked!)
     lens_hooks = (
         (r"getUltraWideCameraId\(\)I", f"{SL_COMPAT}->resolveUltraWideCameraId(I)I", "STARLIGHT_V53_UW_ID"),
         (r"getStandaloneMacroCameraId\(\)I", f"{SL_COMPAT}->resolveStandaloneMacroCameraId(I)I", "STARLIGHT_V53_MACRO_ID"),
@@ -526,6 +526,7 @@ def patch_camera_manager_remap(text: str, cls_desc: str):
         (r"getFrontCameraId\(\)I", f"{SL_COMPAT}->resolveFrontCameraId(I)I", "STARLIGHT_V53_FRONT_ID"),
         (r"getBokehCameraId\(\)I", f"{SL_BRIDGE}->resolveBokehCameraId(I)I", "STARLIGHT_V53_BOKEH_ID"),
         (r"getSATCameraId\(\)I", f"{SL_COMPAT}->resolveSATCameraId(I)I", "STARLIGHT_V53_SAT_BLOCK"),
+        (r"getVideoSATCameraId\(\)I", f"{SL_COMPAT}->resolveSATCameraId(I)I", "STARLIGHT_V53_VSAT_BLOCK"),
     )
     for m_regex, target, marker in lens_hooks:
         if re.search(m_regex, text) and marker not in text:
@@ -552,6 +553,39 @@ def patch_camera_manager_remap(text: str, cls_desc: str):
                 return m.group(0)
 
             text = pat.sub(_wrap_int_ret, text)
+
+    # Seed Camera2CompatAdapterRole.mCameraRoleIdMap on ColorOS 17 (where Xiaomi role vendor tags are absent,
+    # causing stock init() to store only -1 -> lastId and break getRoleIdByActualId / aux / bokeh role lookups).
+    if (
+        cls_desc == "Lcom/android/camera/module/loader/camera2/Camera2CompatAdapterRole;"
+        and "STARLIGHT_V53_ROLE_MAP_SEED" not in text
+        and "mCameraRoleIdMap:Landroid/util/SparseIntArray;" in text
+    ):
+        pat_role_init = re.compile(
+            r"(^\.method\s+[^\n]*init\(Landroid/hardware/camera2/CameraManager;\)V[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _seed_role_map(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            # Locate the end of the cameraIdList loop right before `monitor-exit p0`
+            anchor = re.compile(
+                r"(:cond_3\s*\n)([ \t]*monitor-exit[ \t]+p0[ \t]*\n[ \t]*:try_end_3)",
+                re.MULTILINE,
+            )
+            seed_code = (
+                "    # STARLIGHT_V53_ROLE_MAP_SEED\n"
+                "    iget-object v1, p0, Lcom/android/camera/module/loader/camera2/Camera2CompatAdapterRole;->mCameraRoleIdMap:Landroid/util/SparseIntArray;\n"
+                f"    invoke-static {{v1, p1, v0}}, {SL_BRIDGE}->populateColorOsRoleMap(Landroid/util/SparseIntArray;Landroid/hardware/camera2/CameraManager;[Ljava/lang/String;)V\n"
+            )
+            new_body, n = anchor.subn(lambda am: am.group(1) + seed_code + am.group(2), body, count=1)
+            if n > 0:
+                total += n
+                return header + new_body + footer
+            return m.group(0)
+
+        text = pat_role_init.sub(_seed_role_map, text)
 
     return text, total
 
@@ -824,11 +858,11 @@ def patch_coloros_crash_guards(text: str, cls_desc: str):
 
         text = method_pat.sub(_guard_beauty_throw, text)
 
-    # 8c. MiCameraAlgo safe try/catch wrappers (real v5.3 TaskSession + init + legacy J callers)
+    # 8c. MiCameraAlgo safe try/catch wrappers (ALL 6 real v5.3 static methods + legacy J callers)
     # Keeps native in-APK libmialgoengine.so 100% active when healthy; catches UnsatisfiedLinkError / RuntimeException!
     if cls_desc == "Lcom/xiaomi/engine/MiCameraAlgo;" and "STARLIGHT_V53_ALGO_METHOD_CATCH" not in text:
         algo_method_pat = re.compile(
-            r"(^\.method\s+[^\n]*\b(createSessionByOutputConfigurations|createSessionWithSurfaces|init)\([^)]*\)(Lcom/xiaomi/engine/TaskSession;|V)[ \t]*\n)(.*?)(^\.end method)",
+            r"(^\.method\s+[^\n]*\b(createSessionByOutputConfigurations|createSessionWithSurfaces|init|deInit|getVersionCode|setMiViInfo)\([^)]*\)(Lcom/xiaomi/engine/TaskSession;|V|I|Z)[ \t]*\n)(.*?)(^\.end method)",
             re.MULTILINE | re.DOTALL,
         )
         m_counter = [0]
@@ -867,7 +901,12 @@ def patch_coloros_crash_guards(text: str, cls_desc: str):
             m_counter[0] += 1
             tag = m_counter[0]
             lines.insert(insert_idx, f"    # STARLIGHT_V53_ALGO_METHOD_CATCH\n    :try_start_sl_algom_{tag}\n")
-            ret_block = "    const/4 v0, 0x0\n    return-object v0\n" if ret_type != "V" else "    return-void\n"
+            if ret_type == "V":
+                ret_block = "    return-void\n"
+            elif ret_type in ("I", "Z"):
+                ret_block = "    const/4 v0, 0x0\n    return v0\n"
+            else:
+                ret_block = "    const/4 v0, 0x0\n    return-object v0\n"
             catch_block = (
                 f"    :try_end_sl_algom_{tag}\n"
                 f"    .catch Ljava/lang/Throwable; {{:try_start_sl_algom_{tag} .. :try_end_sl_algom_{tag}}} :catch_sl_algom_{tag}\n"
@@ -918,8 +957,9 @@ def patch_coloros_crash_guards(text: str, cls_desc: str):
 
         text = pat.sub(_wrap_algo_call_safe, text)
 
-    # 8d. Direct-Camera2-JPEG fallback gate: when in-APK libmialgoengine.so is unavailable,
-    # Camera2Module.isParallelSessionEnable() returns false so photos ALWAYS save cleanly.
+    # 8d. Direct-Camera2-JPEG fallback gate: when in-APK libmialgoengine.so / JNI bridge is unavailable,
+    # BOTH Camera2Module.isParallelSessionEnable() AND CameraSettings.isCameraParallelProcessEnable()
+    # return false so Photo, Night, Pro, and 108MP modes ALWAYS save cleanly via direct JPEG.
     if cls_desc.startswith("Lcom/android/camera/module/") and "isParallelSessionEnable()Z" in text:
         parallel_snippet = (
             f"    invoke-static {{}}, {SL_BRIDGE}->isParallelProcessingAllowed()Z\n"
@@ -937,6 +977,35 @@ def patch_coloros_crash_guards(text: str, cls_desc: str):
             "STARLIGHT_V53_PARALLEL_FALLBACK",
         )
         total += n_par
+
+    if cls_desc == "Lcom/android/camera/CameraSettings;" and "isCameraParallelProcessEnable()Z" in text:
+        settings_par_snippet = (
+            f"    invoke-static {{}}, {SL_BRIDGE}->isParallelProcessingAllowed()Z\n"
+            f"    move-result v0\n"
+            f"    if-nez v0, :sl_v53_settings_par_ok\n"
+            f"    const/4 v0, 0x0\n"
+            f"    return v0\n"
+            f"    :sl_v53_settings_par_ok"
+        )
+        text, n_spar = inject_at_method_entry(
+            text,
+            r"isCameraParallelProcessEnable\(\)Z",
+            settings_par_snippet,
+            1,
+            "STARLIGHT_V53_SETTINGS_PARALLEL_FALLBACK",
+        )
+        total += n_spar
+
+    # 8e. ImageCodec.<clinit> unguarded System.loadLibrary("camera_imagecodec_jni.xiaomi") crash guard
+    if cls_desc == "Lcom/xiaomi/media/imagecodec/ImageCodec;" and "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V" in text:
+        pat_ic = re.compile(
+            r"invoke-static(/range)?\s+(\{[^}]+\}),\s*Ljava/lang/System;->loadLibrary\(Ljava/lang/String;\)V"
+        )
+        text, n_ic = pat_ic.subn(
+            lambda m: f"invoke-static{m.group(1) or ''} {m.group(2)}, {SL_A16}->loadLibrarySafe(Ljava/lang/String;)V",
+            text,
+        )
+        total += n_ic
 
     return text, total
 
@@ -1406,6 +1475,104 @@ def patch_a16_compat_sweep(text: str, cls_desc: str):
 
         text = pat.sub(_repl_crb, text)
 
+    # 17d2. CONFIRMED A16 CRASH FIX: CameraConstructCompat.getStreamConfigurationMap(...)
+    # Stock v5.3 reflects Android 11's 15-arg StreamConfigurationMap.<init> -> NoSuchMethodException on API 36
+    # -> null map -> PictureSizeManager.initializeBase IllegalArgumentException ("list return from hal is null!").
+    if (
+        cls_desc == "Lcom/xiaomi/compat/camera2/CameraConstructCompat;"
+        and "getStreamConfigurationMap([Landroid/hardware/camera2/params/StreamConfiguration;" in text
+        and "STARLIGHT_A16_STREAM_CONFIG_MAP" not in text
+    ):
+        pat_scm = re.compile(
+            r"(^\.method\s+[^\n]*getStreamConfigurationMap\((?:\[Landroid/hardware/camera2/params/StreamConfiguration;|\[Landroid/hardware/camera2/params/StreamConfigurationDuration;){12}\[Landroid/hardware/camera2/params/HighSpeedVideoConfiguration;Landroid/hardware/camera2/params/ReprocessFormatsMap;Z\)Landroid/hardware/camera2/params/StreamConfigurationMap;[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_scm(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            ann = extract_method_annotations(body)
+            total += 1
+            obj_x14 = "Ljava/lang/Object;" * 14
+            return (
+                header
+                + "    .locals 1\n"
+                + ann
+                + "    # STARLIGHT_A16_STREAM_CONFIG_MAP\n"
+                + f"    invoke-static/range {{p0 .. p14}}, {SL_A16}->createStreamConfigurationMapSafe({obj_x14}Z)Landroid/hardware/camera2/params/StreamConfigurationMap;\n"
+                + "    move-result-object v0\n"
+                + "    return-object v0\n"
+                + footer
+            )
+
+        text = pat_scm.sub(_repl_scm, text)
+
+    # 17d3. CameraCapabilities.getStreamConfigurationMap(I) guaranteed HAL SCALER_STREAM_CONFIGURATION_MAP fallback
+    if (
+        cls_desc == "Lcom/android/camera2/CameraCapabilities;"
+        and "CameraConstructCompat;->getStreamConfigurationMap(" in text
+        and "STARLIGHT_A16_STREAM_MAP_FALLBACK" not in text
+    ):
+        pat_cap_scm = re.compile(
+            r"(invoke-static(?:/range)?\s+\{[^}]+\},\s*Lcom/xiaomi/compat/camera2/CameraConstructCompat;->getStreamConfigurationMap\([^\n]+\)Landroid/hardware/camera2/params/StreamConfigurationMap;\s+"
+            r"move-result-object\s+(v\d+)\s+)"
+            r"(iget-object\s+(v\d+),\s*(v\d+),\s*Lcom/android/camera2/CameraCapabilities;->mStreamConfigurationMap:Landroid/util/SparseArray;)",
+            re.DOTALL,
+        )
+
+        def _repl_cap_scm(m):
+            nonlocal total
+            call_and_move, res_reg, next_iget, tmp_reg, this_reg = (
+                m.group(1),
+                m.group(2),
+                m.group(3),
+                m.group(4),
+                m.group(5),
+            )
+            if int(res_reg[1:]) >= 16 or int(tmp_reg[1:]) >= 16 or int(this_reg[1:]) >= 16:
+                return m.group(0)
+            total += 1
+            return (
+                f"{call_and_move}"
+                f"    # STARLIGHT_A16_STREAM_MAP_FALLBACK\n"
+                f"    iget-object {tmp_reg}, {this_reg}, Lcom/android/camera2/CameraCapabilities;->mCharacteristics:Landroid/hardware/camera2/CameraCharacteristics;\n"
+                f"    invoke-static {{{res_reg}, {tmp_reg}}}, {SL_A16}->ensureStreamConfigurationMapSafe(Landroid/hardware/camera2/params/StreamConfigurationMap;Landroid/hardware/camera2/CameraCharacteristics;)Landroid/hardware/camera2/params/StreamConfigurationMap;\n"
+                f"    move-result-object {res_reg}\n\n"
+                f"    {next_iget}"
+            )
+
+        text = pat_cap_scm.sub(_repl_cap_scm, text)
+
+    # 17d4. ICustomCaptureResult.toTotalCaptureResult(ICustomCaptureResult, int, boolean)
+    # Stock v5.3 hardcodes 11/8-arg CaptureResultExtras and 8-arg TotalCaptureResult ctors (changed on A14–A16).
+    if (
+        cls_desc == "Lcom/xiaomi/protocol/ICustomCaptureResult;"
+        and "toTotalCaptureResult(Lcom/xiaomi/protocol/ICustomCaptureResult;IZ)Landroid/hardware/camera2/TotalCaptureResult;" in text
+        and "STARLIGHT_A16_TOTAL_CAPTURE_RESULT" not in text
+    ):
+        pat_tcr = re.compile(
+            r"(^\.method\s+[^\n]*toTotalCaptureResult\(Lcom/xiaomi/protocol/ICustomCaptureResult;IZ\)Landroid/hardware/camera2/TotalCaptureResult;[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_tcr(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            ann = extract_method_annotations(body)
+            total += 1
+            return (
+                header
+                + "    .locals 1\n"
+                + ann
+                + "    # STARLIGHT_A16_TOTAL_CAPTURE_RESULT\n"
+                + f"    invoke-static/range {{p0 .. p2}}, {SL_A16}->createTotalCaptureResultSafe(Ljava/lang/Object;IZ)Landroid/hardware/camera2/TotalCaptureResult;\n"
+                + "    move-result-object v0\n"
+                + "    return-object v0\n"
+                + footer
+            )
+
+        text = pat_tcr.sub(_repl_tcr, text)
+
     # 17e. CameraDevice.createCustomCaptureSession(...) -> safe reflect + SessionConfiguration fallback
     if "CameraDevice;->createCustomCaptureSession(" in text:
         pat = re.compile(
@@ -1705,6 +1872,103 @@ def patch_a16_compat_sweep(text: str, cls_desc: str):
             )
 
         text = pat_ao.sub(_repl_ao, text)
+
+    # 17k. ContextCompat.getDisplayId, CompatibilityUtils.getSdcardPath, MemoryCompat.memmove,
+    # and StorageStatsManagerCompat.isQuotaSupported Android 16/17 safety replacements
+    if cls_desc == "Lcom/xiaomi/compat/common/ContextCompat;" and "STARLIGHT_A16_DISPLAY_ID" not in text:
+        pat_did = re.compile(
+            r"(^\.method\s+[^\n]*getDisplayId\(Landroid/content/Context;\)I[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_did(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            ann = extract_method_annotations(body)
+            total += 1
+            return (
+                header
+                + "    .locals 1\n"
+                + ann
+                + "    # STARLIGHT_A16_DISPLAY_ID\n"
+                + f"    invoke-static/range {{p0 .. p0}}, {SL_A16}->getDisplayIdSafe(Landroid/content/Context;)I\n"
+                + "    move-result v0\n"
+                + "    return v0\n"
+                + footer
+            )
+
+        text = pat_did.sub(_repl_did, text)
+
+    if cls_desc == "Lcom/android/camera/lib/compatibility/util/CompatibilityUtils;" and "STARLIGHT_A16_SDCARD_PATH" not in text:
+        pat_sd = re.compile(
+            r"(^\.method\s+[^\n]*getSdcardPath\(Landroid/content/Context;\)Ljava/lang/String;[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_sd(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            ann = extract_method_annotations(body)
+            total += 1
+            return (
+                header
+                + "    .locals 1\n"
+                + ann
+                + "    # STARLIGHT_A16_SDCARD_PATH\n"
+                + f"    invoke-static/range {{p0 .. p0}}, {SL_A16}->getSdcardPathSafe(Landroid/content/Context;)Ljava/lang/String;\n"
+                + "    move-result-object v0\n"
+                + "    return-object v0\n"
+                + footer
+            )
+
+        text = pat_sd.sub(_repl_sd, text)
+
+    if cls_desc == "Lcom/xiaomi/compat/common/MemoryCompat;" and "STARLIGHT_A16_MEMMOVE" not in text:
+        pat_mm = re.compile(
+            r"(^\.method\s+[^\n]*memmove\(Ljava/lang/Object;ILjava/lang/Object;IJ\)V[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_mm(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            ann = extract_method_annotations(body)
+            total += 1
+            return (
+                header
+                + "    .locals 0\n"
+                + ann
+                + "    # STARLIGHT_A16_MEMMOVE\n"
+                + f"    invoke-static/range {{p0 .. p5}}, {SL_A16}->memmoveSafe(Ljava/lang/Object;ILjava/lang/Object;IJ)V\n"
+                + "    return-void\n"
+                + footer
+            )
+
+        text = pat_mm.sub(_repl_mm, text)
+
+    if cls_desc == "Lcom/xiaomi/compat/manager/StorageStatsManagerCompat;" and "STARLIGHT_A16_QUOTA" not in text:
+        pat_qs = re.compile(
+            r"(^\.method\s+[^\n]*isQuotaSupported\(Landroid/app/usage/StorageStatsManager;Ljava/util/UUID;\)Z[ \t]*\n)(.*?)(^\.end method)",
+            re.MULTILINE | re.DOTALL,
+        )
+
+        def _repl_qs(m):
+            nonlocal total
+            header, body, footer = m.group(1), m.group(2), m.group(3)
+            ann = extract_method_annotations(body)
+            total += 1
+            return (
+                header
+                + "    .locals 1\n"
+                + ann
+                + "    # STARLIGHT_A16_QUOTA\n"
+                + f"    invoke-static/range {{p0 .. p1}}, {SL_A16}->isQuotaSupportedSafe(Landroid/app/usage/StorageStatsManager;Ljava/util/UUID;)Z\n"
+                + "    move-result v0\n"
+                + "    return v0\n"
+                + footer
+            )
+
+        text = pat_qs.sub(_repl_qs, text)
 
     return text, total
 

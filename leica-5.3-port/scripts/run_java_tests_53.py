@@ -69,6 +69,23 @@ public final class Size {
     public int getHeight() { return h; }
 }
 """,
+    "android/util/SparseIntArray.java": """package android.util;
+import java.util.TreeMap;
+public class SparseIntArray {
+    private final TreeMap<Integer, Integer> map = new TreeMap<>();
+    public SparseIntArray() {}
+    public SparseIntArray(int initialCapacity) {}
+    public void put(int key, int value) { map.put(key, value); }
+    public void delete(int key) { map.remove(key); }
+    public int get(int key) { return get(key, 0); }
+    public int get(int key, int valueIfKeyNotFound) {
+        Integer v = map.get(key);
+        return v != null ? v : valueIfKeyNotFound;
+    }
+    public int indexOfKey(int key) { return map.containsKey(key) ? 0 : -1; }
+    public int size() { return map.size(); }
+}
+""",
     "android/os/Handler.java": """package android.os;
 public class Handler {
     public Handler() {}
@@ -175,6 +192,7 @@ public class Context {
     public SharedPreferences getSharedPreferences(String name, int mode) { return prefs; }
     public File getFilesDir() { return new File("/tmp"); }
     public File getExternalFilesDir(String type) { return new File("/tmp"); }
+    public Object getSystemService(String name) { return null; }
 }
 """,
     "android/media/CamcorderProfile.java": """package android.media;
@@ -209,6 +227,7 @@ public final class SessionConfiguration {
 }
 """,
     "android/hardware/camera2/CameraCharacteristics.java": """package android.hardware.camera2;
+import android.hardware.camera2.params.StreamConfigurationMap;
 import java.util.Collections;
 import java.util.List;
 public class CameraCharacteristics {
@@ -227,15 +246,36 @@ public class CameraCharacteristics {
         public NativeKey<T> getNativeKey() { return mKey; }
     }
     public static final Key<Object> CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES = new Key<>("ae_fps", Object.class);
-    public static final Key<Object> SCALER_STREAM_CONFIGURATION_MAP = new Key<>("stream_map", Object.class);
+    public static final Key<StreamConfigurationMap> SCALER_STREAM_CONFIGURATION_MAP = new Key<>("stream_map", StreamConfigurationMap.class);
     public static final Key<Integer> LENS_FACING = new Key<>("lens_facing", Integer.class);
     public static final Key<float[]> LENS_INFO_AVAILABLE_FOCAL_LENGTHS = new Key<>("focal_lengths", float[].class);
     public static final Key<float[]> LENS_INFO_AVAILABLE_APERTURES = new Key<>("apertures", float[].class);
     public static final Key<Object> CONTROL_ZOOM_RATIO_RANGE = new Key<>("zoom_range", Object.class);
-    public <T> T get(Key<T> key) { return null; }
+    private StreamConfigurationMap mockStreamMap;
+    public void setMockStreamMap(StreamConfigurationMap m) { this.mockStreamMap = m; }
+    @SuppressWarnings("unchecked")
+    public <T> T get(Key<T> key) {
+        if (key == SCALER_STREAM_CONFIGURATION_MAP) return (T) mockStreamMap;
+        return null;
+    }
     public List<Key<?>> getKeys() { return Collections.emptyList(); }
     public List<CaptureRequest.Key<?>> getAvailableCaptureRequestKeys() { return Collections.emptyList(); }
     public List<CaptureResult.Key<?>> getAvailableCaptureResultKeys() { return Collections.emptyList(); }
+}
+""",
+    "android/graphics/ImageFormat.java": """package android.graphics;
+public class ImageFormat {
+    public static final int JPEG = 256;
+    public static final int YUV_420_888 = 35;
+}
+""",
+    "android/hardware/camera2/params/StreamConfigurationMap.java": """package android.hardware.camera2.params;
+import android.util.Size;
+public final class StreamConfigurationMap {
+    private final Size[] jpegSizes;
+    public StreamConfigurationMap(Size[] jpegSizes) { this.jpegSizes = jpegSizes; }
+    public Size[] getOutputSizes(int format) { return jpegSizes; }
+    public int[] getOutputFormats() { return jpegSizes != null && jpegSizes.length > 0 ? new int[]{256} : new int[0]; }
 }
 """,
     "android/hardware/camera2/CaptureResult.java": """package android.hardware.camera2;
@@ -246,6 +286,9 @@ public class CaptureResult {
         public String getName() { return name; }
     }
 }
+""",
+    "android/hardware/camera2/TotalCaptureResult.java": """package android.hardware.camera2;
+public final class TotalCaptureResult extends CaptureResult {}
 """,
     "android/view/Surface.java": """package android.view;
 public class Surface {
@@ -386,6 +429,56 @@ public class StarlightLeica53UnitTest {
         }
     }
 
+    // Simulated Android 16 (API 36) 21-arg StreamConfigurationMap & 12-arg CaptureResultExtras & 8-arg TotalCaptureResult
+    static final class FakeStreamConfiguration {}
+    static final class FakeStreamConfigurationDuration {}
+    static final class FakeHighSpeedVideoConfiguration {}
+    static final class FakeReprocessFormatsMap {}
+    static final class FakeStreamMapA16 {
+        final FakeStreamConfiguration[] baseCfgs;
+        final FakeHighSpeedVideoConfiguration[] hsCfgs;
+        final FakeReprocessFormatsMap reprocess;
+        final boolean listHighRes;
+        final int arity;
+        // 21-arg API 35/36 constructor: base(3) + depth(3) + dynamicDepth(3) + heic(3) + jpegR(3) + heicUltraHdr(3) + hs + reprocess + listHighRes
+        public FakeStreamMapA16(
+                FakeStreamConfiguration[] c0, FakeStreamConfigurationDuration[] d0, FakeStreamConfigurationDuration[] s0,
+                FakeStreamConfiguration[] c1, FakeStreamConfigurationDuration[] d1, FakeStreamConfigurationDuration[] s1,
+                FakeStreamConfiguration[] c2, FakeStreamConfigurationDuration[] d2, FakeStreamConfigurationDuration[] s2,
+                FakeStreamConfiguration[] c3, FakeStreamConfigurationDuration[] d3, FakeStreamConfigurationDuration[] s3,
+                FakeStreamConfiguration[] jpegR, FakeStreamConfigurationDuration[] jpegRD, FakeStreamConfigurationDuration[] jpegRS,
+                FakeStreamConfiguration[] heicU, FakeStreamConfigurationDuration[] heicUD, FakeStreamConfigurationDuration[] heicUS,
+                FakeHighSpeedVideoConfiguration[] hs, FakeReprocessFormatsMap rep, boolean highRes) {
+            this.baseCfgs = c0;
+            this.hsCfgs = hs;
+            this.reprocess = rep;
+            this.listHighRes = highRes;
+            this.arity = 21;
+        }
+    }
+    static final class FakeCaptureResultExtras {
+        final int seqId;
+        final long frameNum;
+        final boolean hasReadout;
+        public FakeCaptureResultExtras(int reqId, int subId, int af, int precap, long frame, int partial, int err, String phys, long lastComp, long lastReg, long lastZsl, boolean hasReadout) {
+            this.seqId = reqId;
+            this.frameNum = frame;
+            this.hasReadout = hasReadout;
+        }
+    }
+    static final class FakeTotalCaptureResultA16 {
+        final String camId;
+        final Object meta;
+        final int sessionId;
+        final FakeCaptureResultExtras extras;
+        public FakeTotalCaptureResultA16(String camId, Object meta, CaptureRequest req, FakeCaptureResultExtras extras, List<?> partials, int sessionId, Object[] phys) {
+            this.camId = camId;
+            this.meta = meta;
+            this.extras = extras;
+            this.sessionId = sessionId;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         System.out.println("=== Starlight Leica Camera v5.3 AOSP Host-Side Java Unit Tests ===");
         byte[] sweetXmlBytes = Files.readAllBytes(Paths.get(args[0]));
@@ -426,6 +519,12 @@ public class StarlightLeica53UnitTest {
         check("StarlightAlgoLoader records runtime error cleanly",
                 StarlightAlgoLoader.getLastError().contains("createSession")
                         && StarlightAlgoLoader.getLastError().contains("test_err"));
+        StarlightAlgoLoader.recordRuntimeAlgoError("init", new UnsatisfiedLinkError("libutils.so not found"));
+        check("StarlightAlgoLoader clears algo/JNI readiness on LinkageError and reports initialized",
+                StarlightAlgoLoader.isInitialized()
+                        && !StarlightAlgoLoader.isAlgoEngineReady()
+                        && !StarlightAlgoLoader.isJniBridgeReady()
+                        && !StarlightV53Bridge.isAlgoEngineAvailable());
         check("StarlightAlgoLoader toLoadLibraryName maps extractNativeLibs=false .so names cleanly",
                 "mialgoengine".equals(StarlightAlgoLoader.toLoadLibraryName("libmialgoengine.so"))
                         && "camera_algoup_jni.xiaomi".equals(StarlightAlgoLoader.toLoadLibraryName("libcamera_algoup_jni.xiaomi.so")));
@@ -455,9 +554,29 @@ public class StarlightLeica53UnitTest {
                 !StarlightV53Bridge.isAudioParaMangerSupported());
         check("isLeicaSupported() == true",
                 StarlightV53Bridge.isLeicaSupported());
-        check("resolveBokehCameraId(-1) == 8, resolveFrontCameraId(-1) == 1, resolveSATCameraId(60) == -1",
+        // Seed real ColorOS 17 camera ID inventory & test role map seeding + invalid ID rejection
+        android.util.SparseIntArray roleMap = new android.util.SparseIntArray();
+        roleMap.put(-1, 8);
+        roleMap.put(60, 0);
+        roleMap.put(62, 0);
+        StarlightV53Bridge.populateColorOsRoleMap(roleMap, null, new String[]{"0", "1", "2", "3", "7", "8"});
+        check("populateColorOsRoleMap clears bogus -1/SAT 60/62 and seeds ColorOS 17 roles 0/1/21/22/25/61",
+                roleMap.indexOfKey(-1) < 0
+                        && roleMap.indexOfKey(60) < 0
+                        && roleMap.indexOfKey(62) < 0
+                        && roleMap.get(0, -1) == 0
+                        && roleMap.get(1, -1) == 1
+                        && roleMap.get(21, -1) == 7
+                        && roleMap.get(22, -1) == 3
+                        && roleMap.get(25, -1) == 2
+                        && roleMap.get(61, -1) == 8);
+        check("resolveBokeh/Main/Front reject invalid IDs, resolveSAT blocks 60, depth ID == 2",
                 StarlightV53Bridge.resolveBokehCameraId(-1) == 8
+                        && StarlightV53Bridge.resolveBokehCameraId(61) == 8
+                        && StarlightFeatureCompat.resolveMainBackCameraId(99) == 0
                         && StarlightFeatureCompat.resolveFrontCameraId(-1) == 1
+                        && StarlightFeatureCompat.resolveFrontCameraId(99) == 1
+                        && StarlightFeatureCompat.getBokehDepthCameraIdInt() == 2
                         && StarlightFeatureCompat.resolveSATCameraId(60) == -1);
         check("isParallelProcessingAllowed() guards off when algo engine absent",
                 !StarlightV53Bridge.isParallelProcessingAllowed()
@@ -577,6 +696,53 @@ public class StarlightLeica53UnitTest {
                         && StarlightA16Compat.getTotalMemorySafe() > 0L
                         && StarlightA16Compat.myUserIdSafe() >= 0);
         StarlightA16Compat.clearGrowthLimitSafe();
+        // Dynamic Android 16 (API 36) StreamConfigurationMap 21-arg ctor + HAL fallback
+        FakeStreamConfiguration[] fakeCfgs = new FakeStreamConfiguration[] { new FakeStreamConfiguration() };
+        FakeHighSpeedVideoConfiguration[] fakeHs = new FakeHighSpeedVideoConfiguration[] { new FakeHighSpeedVideoConfiguration() };
+        FakeReprocessFormatsMap fakeRep = new FakeReprocessFormatsMap();
+        Object builtA16Map = StarlightA16Compat.invokeDynamicStreamConfigCtor(
+                FakeStreamMapA16.class.getDeclaredConstructors(),
+                fakeCfgs, null, null, null, null, null, null, null, null, null, null, null,
+                fakeHs, fakeRep, true);
+        check("A16 dynamic StreamConfigurationMap constructs 21-arg API 36 ctor cleanly",
+                builtA16Map instanceof FakeStreamMapA16
+                        && ((FakeStreamMapA16) builtA16Map).arity == 21
+                        && ((FakeStreamMapA16) builtA16Map).baseCfgs == fakeCfgs
+                        && ((FakeStreamMapA16) builtA16Map).hsCfgs == fakeHs
+                        && ((FakeStreamMapA16) builtA16Map).reprocess == fakeRep
+                        && ((FakeStreamMapA16) builtA16Map).listHighRes);
+        android.hardware.camera2.params.StreamConfigurationMap halMap =
+                new android.hardware.camera2.params.StreamConfigurationMap(new android.util.Size[] { new android.util.Size(4000, 3000) });
+        android.hardware.camera2.params.StreamConfigurationMap emptyMap =
+                new android.hardware.camera2.params.StreamConfigurationMap(new android.util.Size[0]);
+        mockCc.setMockStreamMap(halMap);
+        check("A16 ensureStreamConfigurationMapSafe falls back to HAL SCALER_STREAM_CONFIGURATION_MAP on null or empty map",
+                StarlightA16Compat.ensureStreamConfigurationMapSafe(null, mockCc) == halMap
+                        && StarlightA16Compat.ensureStreamConfigurationMapSafe(emptyMap, mockCc) == halMap
+                        && StarlightA16Compat.ensureStreamConfigurationMapSafe(halMap, mockCc) == halMap);
+        // Dynamic Android 16 CaptureResultExtras (12-arg) + TotalCaptureResult ctor
+        Object builtExtras = StarlightA16Compat.invokeDynamicCaptureResultExtrasCtor(
+                FakeCaptureResultExtras.class.getDeclaredConstructors(), 42, 9001L);
+        Object builtTcr = StarlightA16Compat.invokeDynamicTotalCaptureResultCtor(
+                FakeTotalCaptureResultA16.class.getDeclaredConstructors(),
+                "0", new Object(), mockReq, builtExtras, 42, 9001L, 7, new Object[0]);
+        check("A16 dynamic CaptureResultExtras (12-arg) + TotalCaptureResult construction succeeds",
+                builtExtras instanceof FakeCaptureResultExtras
+                        && ((FakeCaptureResultExtras) builtExtras).seqId == 42
+                        && ((FakeCaptureResultExtras) builtExtras).frameNum == 9001L
+                        && builtTcr instanceof FakeTotalCaptureResultA16
+                        && ((FakeTotalCaptureResultA16) builtTcr).sessionId == 7);
+        byte[] srcBytes = new byte[]{10, 20, 30, 40};
+        byte[] dstBytes = new byte[4];
+        StarlightA16Compat.memmoveSafe(dstBytes, 1, srcBytes, 1, 2L);
+        StarlightA16Compat.loadLibrarySafe("nonexistent_starlight_native_lib_xyz");
+        check("A16 getDisplayIdSafe, getSdcardPathSafe, memmoveSafe, isQuotaSupportedSafe, loadLibrarySafe",
+                StarlightA16Compat.getDisplayIdSafe(null) == 0
+                        && StarlightA16Compat.getDisplayIdSafe(mockCtx) == 0
+                        && StarlightA16Compat.getSdcardPathSafe(null) == null
+                        && StarlightA16Compat.getSdcardPathSafe(mockCtx) == null
+                        && dstBytes[0] == 0 && dstBytes[1] == 20 && dstBytes[2] == 30 && dstBytes[3] == 0
+                        && !StarlightA16Compat.isQuotaSupportedSafe(null, null));
         check("V53 diagnostics summary includes a16Hits counter",
                 StarlightV53Bridge.getV53DiagnosticsSummary().contains("a16Hits="));
 

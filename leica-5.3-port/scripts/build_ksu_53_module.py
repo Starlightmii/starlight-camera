@@ -73,7 +73,7 @@ set_perm "$MODPATH/service.sh" 0 0 0755
 # Label module files inside MODPATH only (never touches real /system or SELinux enforcing)
 chcon -R u:object_r:system_file:s0 "$MODPATH/system" 2>/dev/null
 
-rm -f "$MODPATH/.data_app_installed_sha256" 2>/dev/null
+rm -f "$MODPATH/.data_app_installed_sha256" "$MODPATH/.force_self_mount" "$MODPATH/.mount_etc_device_features" 2>/dev/null
 
 ui_print "- Clearing stale resource-cache & package_cache entries"
 rm -rf /data/resource-cache/* /data/system/package_cache/* 2>/dev/null || true
@@ -306,8 +306,45 @@ if [ -f "$MOD_APK" ] && [ ! -f "$MODDIR/.no_data_app_fallback" ]; then
         fi
     else
         [ -f "$MODDIR/.use_data_app_fallback" ] && { NEED_FALLBACK=1; REASON="explicit_flag"; }
+
+        # Helper probe: verify whether /system/priv-app/MiuiCamera/MiuiCamera.apk is readable
+        # inside SystemUI's app mount namespace (avoids keeping upgraded users stuck in /data/app).
+        SYS_APK_APP_OK=0
+        if [ -f "$SYS_APK" ] && [ -n "$BB" ]; then
+            SUI_PID="$(pidof com.android.systemui 2>/dev/null | tr ' ' '\\n' | head -n 1)"
+            if [ -n "$SUI_PID" ] && [ -r "/proc/$SUI_PID/status" ]; then
+                SUI_UID="$(awk '/^Uid:/ {print $2}' "/proc/$SUI_PID/status" 2>/dev/null)"
+                if [ -n "$SUI_UID" ]; then
+                    PROBE_SYS="$("$BB" nsenter -t "$SUI_PID" -m -r "/proc/$SUI_PID/root" "$BB" setuidgid "$SUI_UID" head -c 2 "$SYS_APK" 2>/dev/null)"
+                    PROBE_SYS_RC=$?
+                    if [ "$PROBE_SYS_RC" -eq 0 ] && [ "$PROBE_SYS" = "PK" ]; then
+                        SYS_APK_APP_OK=1
+                    fi
+                fi
+            fi
+        fi
+
         case "$PM_PATH" in
-            /data/app/*) NEED_FALLBACK=1; REASON="refresh_existing_data_app" ;;
+            /data/app/*)
+                if [ "$NEED_FALLBACK" -eq 0 ] && [ "$SYS_APK_APP_OK" -eq 1 ] && printf '%s\\n' "$PKG_DUMP" | grep -q 'Hidden system packages:'; then
+                    echo "healthy /system/priv-app mount detected while on /data/app -> reverting system update for full priv-app linker namespace" >> "$LOG" 2>/dev/null
+                    REV_OUT="$(pm uninstall-system-updates "$PKG" 2>&1)"
+                    REV_RC=$?
+                    echo "pm uninstall-system-updates rc=$REV_RC out=[$REV_OUT]" >> "$LOG" 2>/dev/null
+                    if [ "$REV_RC" -eq 0 ]; then
+                        rm -f "$MODDIR/.data_app_installed_sha256" 2>/dev/null
+                        PM_PATH="$(pm path "$PKG" 2>/dev/null | sed -n '1p' | sed 's/^package://')"
+                        PKG_DUMP="$(dumpsys package "$PKG" 2>/dev/null)"
+                        echo "reverted pm path=$PM_PATH" >> "$LOG" 2>/dev/null
+                    else
+                        NEED_FALLBACK=1
+                        REASON="refresh_existing_data_app"
+                    fi
+                elif [ "$NEED_FALLBACK" -eq 0 ]; then
+                    NEED_FALLBACK=1
+                    REASON="refresh_existing_data_app"
+                fi
+                ;;
         esac
         if [ "$NEED_FALLBACK" -eq 0 ]; then
             if printf '%s\\n' "$PKG_DUMP" | grep -A 5 'Dexopt state:' | grep -q 'location is error'; then
@@ -316,15 +353,19 @@ if [ -f "$MOD_APK" ] && [ ! -f "$MODDIR/.no_data_app_fallback" ]; then
             fi
         fi
         if [ "$NEED_FALLBACK" -eq 0 ] && [ -n "$BB" ] && [ -n "$PM_PATH" ]; then
-            SUI_PID="$(pidof com.android.systemui 2>/dev/null | tr ' ' '\\n' | head -n 1)"
-            if [ -n "$SUI_PID" ] && [ -r "/proc/$SUI_PID/status" ]; then
-                SUI_UID="$(awk '/^Uid:/ {print $2}' "/proc/$SUI_PID/status" 2>/dev/null)"
-                if [ -n "$SUI_UID" ]; then
-                    PROBE_OUT="$("$BB" nsenter -t "$SUI_PID" -m -r "/proc/$SUI_PID/root" "$BB" setuidgid "$SUI_UID" head -c 2 "$PM_PATH" 2>/dev/null)"
-                    PROBE_RC=$?
-                    if [ "$PROBE_RC" -ne 0 ] || [ "$PROBE_OUT" != "PK" ]; then
-                        NEED_FALLBACK=1
-                        REASON="app_namespace_enoent"
+            if [ "$PM_PATH" = "$SYS_APK" ] && [ "$SYS_APK_APP_OK" -eq 1 ]; then
+                :
+            else
+                SUI_PID="$(pidof com.android.systemui 2>/dev/null | tr ' ' '\\n' | head -n 1)"
+                if [ -n "$SUI_PID" ] && [ -r "/proc/$SUI_PID/status" ]; then
+                    SUI_UID="$(awk '/^Uid:/ {print $2}' "/proc/$SUI_PID/status" 2>/dev/null)"
+                    if [ -n "$SUI_UID" ]; then
+                        PROBE_OUT="$("$BB" nsenter -t "$SUI_PID" -m -r "/proc/$SUI_PID/root" "$BB" setuidgid "$SUI_UID" head -c 2 "$PM_PATH" 2>/dev/null)"
+                        PROBE_RC=$?
+                        if [ "$PROBE_RC" -ne 0 ] || [ "$PROBE_OUT" != "PK" ]; then
+                            NEED_FALLBACK=1
+                            REASON="app_namespace_enoent"
+                        fi
                     fi
                 fi
             fi

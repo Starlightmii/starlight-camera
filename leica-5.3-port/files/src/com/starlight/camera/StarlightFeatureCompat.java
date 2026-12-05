@@ -207,6 +207,10 @@ public final class StarlightFeatureCompat {
         return 0;
     }
 
+    public static int getBokehDepthCameraIdInt() {
+        return isCameraIdAvailable("2") ? 2 : -1;
+    }
+
     public static int getAuxCameraIdInt() {
         return getUltraWideCameraIdInt();
     }
@@ -226,11 +230,17 @@ public final class StarlightFeatureCompat {
     }
 
     public static int resolveMainBackCameraId(int origId) {
-        return origId >= 0 ? origId : 0;
+        if (origId >= 0 && isCameraIdAvailable(String.valueOf(origId))) {
+            return origId;
+        }
+        return 0;
     }
 
     public static int resolveFrontCameraId(int origId) {
-        return origId >= 0 ? origId : 1;
+        if (origId >= 0 && isCameraIdAvailable(String.valueOf(origId))) {
+            return origId;
+        }
+        return 1;
     }
 
     public static int resolveSATCameraId(int origId) {
@@ -238,7 +248,7 @@ public final class StarlightFeatureCompat {
         return -1;
     }
 
-    private static boolean isCameraIdAvailable(String candidate) {
+    static boolean isCameraIdAvailable(String candidate) {
         String[] avail = sCachedCameraIds;
         if (avail == null || candidate == null) return false;
         for (String id : avail) {

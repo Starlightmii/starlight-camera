@@ -60,6 +60,7 @@ public final class StarlightAlgoLoader {
 
     private static volatile boolean sInitialized = false;
     private static volatile boolean sAlgoEngineReady = false;
+    private static volatile boolean sJniBridgeReady = false;
     private static volatile String sNativeLibDir = "";
     private static volatile String sAlgoSource = "not-loaded";
     private static volatile String sLastError = "";
@@ -90,6 +91,7 @@ public final class StarlightAlgoLoader {
             List<String> loaded = new ArrayList<>();
             List<String> failed = new ArrayList<>();
             boolean engineLoaded = false;
+            boolean jniBridgeLoaded = false;
 
             // Topological preload: supports BOTH extracted nativeLibraryDir AND extractNativeLibs="false"
             // (where Android's linker maps uncompressed 4K-aligned lib/arm64-v8a/*.so directly from APK!)
@@ -107,6 +109,8 @@ public final class StarlightAlgoLoader {
                         if ("libmialgoengine.so".equals(soName)) {
                             engineLoaded = true;
                             sAlgoSource = "in-apk:" + candidate.getAbsolutePath();
+                        } else if ("libcamera_algoup_jni.xiaomi.so".equals(soName)) {
+                            jniBridgeLoaded = true;
                         }
                     } else {
                         String baseName = toLoadLibraryName(soName);
@@ -115,12 +119,14 @@ public final class StarlightAlgoLoader {
                         if ("libmialgoengine.so".equals(soName)) {
                             engineLoaded = true;
                             sAlgoSource = "apk-zip:" + soName;
+                        } else if ("libcamera_algoup_jni.xiaomi.so".equals(soName)) {
+                            jniBridgeLoaded = true;
                         }
                     }
                 } catch (Throwable t) {
                     String msg = soName + "(" + t.getClass().getSimpleName() + ": " + t.getMessage() + ")";
                     failed.add(msg);
-                    if ("libmialgoengine.so".equals(soName)) {
+                    if ("libmialgoengine.so".equals(soName) || "libcamera_algoup_jni.xiaomi.so".equals(soName)) {
                         sLastError = msg;
                     }
                     StarlightLogger.w("ALGO", "Preload failed for " + msg);
@@ -153,11 +159,28 @@ public final class StarlightAlgoLoader {
                 }
             }
 
+            // Verify JNI bridge is also linkable (prevents /data/app namespace UnsatisfiedLinkError!)
+            if (engineLoaded && !jniBridgeLoaded) {
+                try {
+                    System.loadLibrary("camera_algoup_jni.xiaomi");
+                    jniBridgeLoaded = true;
+                    loaded.add("libcamera_algoup_jni.xiaomi.so(zip)");
+                } catch (Throwable t) {
+                    sLastError = "libcamera_algoup_jni.xiaomi.so(" + t.getClass().getSimpleName()
+                            + ": " + t.getMessage() + ")";
+                    failed.add(sLastError);
+                    StarlightLogger.w("ALGO", "JNI bridge unavailable -> direct-JPEG fallback active: " + sLastError);
+                }
+            }
+
             sLoadedLibs = Collections.unmodifiableList(loaded);
             sFailedLibs = Collections.unmodifiableList(failed);
-            sAlgoEngineReady = engineLoaded;
+            sJniBridgeReady = jniBridgeLoaded;
+            sAlgoEngineReady = engineLoaded && jniBridgeLoaded;
 
-            StarlightLogger.i("ALGO", "StarlightAlgoLoader init done: ready=" + engineLoaded
+            StarlightLogger.i("ALGO", "StarlightAlgoLoader init done: ready=" + sAlgoEngineReady
+                    + " engine=" + engineLoaded
+                    + " jni=" + jniBridgeLoaded
                     + " source=" + sAlgoSource
                     + " bundledArm64=" + bundledInApk.size()
                     + " loaded=" + loaded.size()
@@ -235,11 +258,23 @@ public final class StarlightAlgoLoader {
         String msg = (stage == null ? "algo" : stage) + ": "
                 + (error == null ? "unknown" : error.getClass().getSimpleName() + ": " + error.getMessage());
         sLastError = msg;
+        if (error instanceof LinkageError) {
+            sAlgoEngineReady = false;
+            sJniBridgeReady = false;
+        }
         StarlightLogger.w("ALGO", "Runtime algo error recorded -> " + msg);
     }
 
     public static boolean isAlgoEngineReady() {
         return sAlgoEngineReady;
+    }
+
+    public static boolean isJniBridgeReady() {
+        return sJniBridgeReady;
+    }
+
+    public static boolean isInitialized() {
+        return sInitialized;
     }
 
     public static String getAlgoSource() {
@@ -289,6 +324,7 @@ public final class StarlightAlgoLoader {
         synchronized (StarlightAlgoLoader.class) {
             sInitialized = false;
             sAlgoEngineReady = false;
+            sJniBridgeReady = false;
             sNativeLibDir = "";
             sAlgoSource = "not-loaded";
             sLastError = "";

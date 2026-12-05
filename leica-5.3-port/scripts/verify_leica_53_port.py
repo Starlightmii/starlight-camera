@@ -228,6 +228,11 @@ def test_semantic_smali_patcher(tmp: Path):
     const/16 v0, 0x3c
     return v0
 .end method
+.method public getVideoSATCameraId()I
+    .locals 1
+    const/16 v0, 0x3e
+    return v0
+.end method
 """,
         s2 / "com/android/camera2/MiCamera2.smali": """.class public Lcom/android/camera2/MiCamera2;
 .super Ljava/lang/Object;
@@ -278,14 +283,26 @@ def test_semantic_smali_patcher(tmp: Path):
 """,
         s1 / "com/android/camera/module/loader/camera2/Camera2CompatAdapterRole.smali": """.class public Lcom/android/camera/module/loader/camera2/Camera2CompatAdapterRole;
 .super Ljava/lang/Object;
+.field private mCameraRoleIdMap:Landroid/util/SparseIntArray;
 .method public init(Landroid/hardware/camera2/CameraManager;)V
-    .locals 0
+    .locals 3
+    monitor-enter p0
     invoke-static {}, Landroid/hardware/camera2/impl/CameraMetadataNative;->setupGlobalVendorTagDescriptor()V
+    invoke-virtual {p1}, Landroid/hardware/camera2/CameraManager;->getCameraIdList()[Ljava/lang/String;
+    move-result-object v0
+    new-instance v1, Landroid/util/SparseIntArray;
+    invoke-direct {v1}, Landroid/util/SparseIntArray;-><init>()V
+    iput-object v1, p0, Lcom/android/camera/module/loader/camera2/Camera2CompatAdapterRole;->mCameraRoleIdMap:Landroid/util/SparseIntArray;
+    :cond_3
+    monitor-exit p0
+    :try_end_3
     return-void
 .end method
 """,
         s2 / "com/android/camera2/CameraCapabilities.smali": """.class public Lcom/android/camera2/CameraCapabilities;
 .super Ljava/lang/Object;
+.field private final mCharacteristics:Landroid/hardware/camera2/CameraCharacteristics;
+.field private mStreamConfigurationMap:Landroid/util/SparseArray;
 .method public constructor <init>(Landroid/hardware/camera2/CameraCharacteristics;I)V
     .locals 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -296,6 +313,16 @@ def test_semantic_smali_patcher(tmp: Path):
     move-result-object p1
     return-void
 .end method
+.method private getStreamConfigurationMap(I)Landroid/hardware/camera2/params/StreamConfigurationMap;
+    .locals 18
+    move-object/from16 v0, p0
+    const/16 v17, 0x1
+    invoke-static/range {v3 .. v17}, Lcom/xiaomi/compat/camera2/CameraConstructCompat;->getStreamConfigurationMap([Landroid/hardware/camera2/params/StreamConfiguration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfiguration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfiguration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfiguration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/HighSpeedVideoConfiguration;Landroid/hardware/camera2/params/ReprocessFormatsMap;Z)Landroid/hardware/camera2/params/StreamConfigurationMap;
+    move-result-object v1
+    iget-object v2, v0, Lcom/android/camera2/CameraCapabilities;->mStreamConfigurationMap:Landroid/util/SparseArray;
+    invoke-virtual {v2, p1, v1}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+    return-object v1
+.end method
 """,
         s2 / "com/xiaomi/compat/camera2/CameraConstructCompat.smali": """.class public final Lcom/xiaomi/compat/camera2/CameraConstructCompat;
 .super Ljava/lang/Object;
@@ -303,6 +330,19 @@ def test_semantic_smali_patcher(tmp: Path):
     .locals 6
     new-instance v0, Landroid/hardware/camera2/CaptureRequest$Builder;
     invoke-direct/range {v0 .. v5}, Landroid/hardware/camera2/CaptureRequest$Builder;-><init>(Landroid/hardware/camera2/impl/CameraMetadataNative;ZILjava/lang/String;Ljava/util/Set;)V
+    return-object v0
+.end method
+.method public static getStreamConfigurationMap([Landroid/hardware/camera2/params/StreamConfiguration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfiguration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfiguration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfiguration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/StreamConfigurationDuration;[Landroid/hardware/camera2/params/HighSpeedVideoConfiguration;Landroid/hardware/camera2/params/ReprocessFormatsMap;Z)Landroid/hardware/camera2/params/StreamConfigurationMap;
+    .locals 1
+    const/4 v0, 0x0
+    return-object v0
+.end method
+""",
+        s2 / "com/xiaomi/protocol/ICustomCaptureResult.smali": """.class public Lcom/xiaomi/protocol/ICustomCaptureResult;
+.super Ljava/lang/Object;
+.method public static toTotalCaptureResult(Lcom/xiaomi/protocol/ICustomCaptureResult;IZ)Landroid/hardware/camera2/TotalCaptureResult;
+    .locals 1
+    const/4 v0, 0x0
     return-object v0
 .end method
 """,
@@ -360,12 +400,64 @@ def test_semantic_smali_patcher(tmp: Path):
     const/4 v0, 0x0
     return-object v0
 .end method
+.method public static deInit()V
+    .locals 0
+    return-void
+.end method
+""",
+        s2 / "com/xiaomi/media/imagecodec/ImageCodec.smali": """.class public Lcom/xiaomi/media/imagecodec/ImageCodec;
+.super Ljava/lang/Object;
+.method static constructor <clinit>()V
+    .locals 1
+    const-string v0, "camera_imagecodec_jni.xiaomi"
+    invoke-static {v0}, Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V
+    return-void
+.end method
+""",
+        s1 / "com/android/camera/CameraSettings.smali": """.class public Lcom/android/camera/CameraSettings;
+.super Ljava/lang/Object;
+.method public static isCameraParallelProcessEnable()Z
+    .locals 1
+    const/4 v0, 0x1
+    return v0
+.end method
 """,
         s1 / "com/android/camera/module/Camera2Module.smali": """.class public Lcom/android/camera/module/Camera2Module;
 .super Lcom/android/camera/module/BaseModule;
 .method public isParallelSessionEnable()Z
     .locals 1
     const/4 v0, 0x1
+    return v0
+.end method
+""",
+        s2 / "com/xiaomi/compat/common/ContextCompat.smali": """.class public final Lcom/xiaomi/compat/common/ContextCompat;
+.super Ljava/lang/Object;
+.method public static getDisplayId(Landroid/content/Context;)I
+    .locals 1
+    const/4 v0, 0x0
+    return v0
+.end method
+""",
+        s2 / "com/android/camera/lib/compatibility/util/CompatibilityUtils.smali": """.class public Lcom/android/camera/lib/compatibility/util/CompatibilityUtils;
+.super Ljava/lang/Object;
+.method public static getSdcardPath(Landroid/content/Context;)Ljava/lang/String;
+    .locals 1
+    const/4 v0, 0x0
+    return-object v0
+.end method
+""",
+        s2 / "com/xiaomi/compat/common/MemoryCompat.smali": """.class public final Lcom/xiaomi/compat/common/MemoryCompat;
+.super Ljava/lang/Object;
+.method public static memmove(Ljava/lang/Object;ILjava/lang/Object;IJ)V
+    .locals 0
+    return-void
+.end method
+""",
+        s2 / "com/xiaomi/compat/manager/StorageStatsManagerCompat.smali": """.class public final Lcom/xiaomi/compat/manager/StorageStatsManagerCompat;
+.super Ljava/lang/Object;
+.method public static isQuotaSupported(Landroid/app/usage/StorageStatsManager;Ljava/util/UUID;)Z
+    .locals 1
+    const/4 v0, 0x0
     return v0
 .end method
 """,
@@ -509,13 +601,19 @@ def test_semantic_smali_patcher(tmp: Path):
     assert "Landroid/media/AudioParaManger;" not in aia_out
     assert "STARLIGHT_V53_AUDIOPARA_GUARD" in aia_out
     algo_out = (s2 / "com/xiaomi/engine/MiCameraAlgo.smali").read_text(encoding="utf-8")
-    assert "STARLIGHT_V53_ALGO_METHOD_CATCH" in algo_out
+    assert algo_out.count("STARLIGHT_V53_ALGO_METHOD_CATCH") == 3
+    codec_out = (s2 / "com/xiaomi/media/imagecodec/ImageCodec.smali").read_text(encoding="utf-8")
+    assert "loadLibrarySafe(Ljava/lang/String;)V" in codec_out
+    assert "Ljava/lang/System;->loadLibrary(" not in codec_out
+    cs_out = (s1 / "com/android/camera/CameraSettings.smali").read_text(encoding="utf-8")
+    assert "STARLIGHT_V53_SETTINGS_PARALLEL_FALLBACK" in cs_out
     cam2_out = (s1 / "com/android/camera/module/Camera2Module.smali").read_text(encoding="utf-8")
     assert "STARLIGHT_V53_PARALLEL_FALLBACK" in cam2_out
     assert "isParallelProcessingAllowed()Z" in cam2_out
     c2dc_out = (s1 / "com/android/camera/module/loader/camera2/Camera2DataContainer.smali").read_text(encoding="utf-8")
     assert "resolveFrontCameraId(I)I" in c2dc_out and "STARLIGHT_V53_FRONT_ID" in c2dc_out
     assert "resolveSATCameraId(I)I" in c2dc_out and "STARLIGHT_V53_SAT_BLOCK" in c2dc_out
+    assert "STARLIGHT_V53_VSAT_BLOCK" in c2dc_out
     gal_out = (s1 / "com/android/camera/GalleryHelper.smali").read_text(encoding="utf-8")
     assert gal_out.count("applyGalleryReviewPackage(Landroid/content/Intent;Ljava/lang/String;)Landroid/content/Intent;") == 2
     assert gal_out.count("Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;") == 1
@@ -524,13 +622,15 @@ def test_semantic_smali_patcher(tmp: Path):
     assert "FragmentBeauty" in (s2 / "com/android/camera/fragment/beauty/FragmentBeauty.smali").read_text(encoding="utf-8")
     assert "throw v1" not in (s2 / "com/android/camera/fragment/beauty/FragmentBeauty.smali").read_text(encoding="utf-8")
     assert "STARLIGHT_V53_ALGO_CATCH" in (s2 / "com/xiaomi/camera/core/PostProcessor.smali").read_text(encoding="utf-8")
-    # Verify Android 16/17 hidden-API sweep rewrites
+    # Verify Android 16/17 hidden-API sweep rewrites & ColorOS 17 role map seed
     role_out = (s1 / "com/android/camera/module/loader/camera2/Camera2CompatAdapterRole.smali").read_text(encoding="utf-8")
     assert "setupGlobalVendorTagDescriptorSafe()V" in role_out
     assert "CameraMetadataNative;->setupGlobalVendorTagDescriptor()V" not in role_out
+    assert "STARLIGHT_V53_ROLE_MAP_SEED" in role_out and "populateColorOsRoleMap(" in role_out
     cap_out = (s2 / "com/android/camera2/CameraCapabilities.smali").read_text(encoding="utf-8")
     assert "getAllVendorKeysSafeArrayList(" in cap_out
     assert "CameraMetadataNative;->getAllVendorKeys(" not in cap_out
+    assert "ensureStreamConfigurationMapSafe(" in cap_out and "STARLIGHT_A16_STREAM_MAP_FALLBACK" in cap_out
     mc2_out = (s2 / "com/android/camera2/MiCamera2.smali").read_text(encoding="utf-8")
     assert "STARLIGHT_A17_HIGHSPEED_NATIVE" in mc2_out
     assert "replaceSessionCloseSafe(Ljava/lang/Object;)V" in mc2_out
@@ -540,10 +640,17 @@ def test_semantic_smali_patcher(tmp: Path):
     assert "CameraDeviceImpl;->flush" not in mc2_out
     cc_out = (s2 / "com/xiaomi/compat/camera2/CameraConstructCompat.smali").read_text(encoding="utf-8")
     assert "createCaptureRequestBuilderSafe(" in cc_out
+    assert "createStreamConfigurationMapSafe(" in cc_out and "STARLIGHT_A16_STREAM_CONFIG_MAP" in cc_out
+    tcr_out = (s2 / "com/xiaomi/protocol/ICustomCaptureResult.smali").read_text(encoding="utf-8")
+    assert "createTotalCaptureResultSafe(" in tcr_out and "STARLIGHT_A16_TOTAL_CAPTURE_RESULT" in tcr_out
     cd_out = (s2 / "com/xiaomi/compat/camera2/CameraDeviceCompat.smali").read_text(encoding="utf-8")
     assert "createCustomCaptureSessionSafe(" in cd_out
     vm_out = (s2 / "com/android/camera/module/VideoModule.smali").read_text(encoding="utf-8")
     assert "setAudioParametersSafe(Ljava/lang/String;)I" in vm_out
+    assert "getDisplayIdSafe(" in (s2 / "com/xiaomi/compat/common/ContextCompat.smali").read_text(encoding="utf-8")
+    assert "getSdcardPathSafe(" in (s2 / "com/android/camera/lib/compatibility/util/CompatibilityUtils.smali").read_text(encoding="utf-8")
+    assert "memmoveSafe(" in (s2 / "com/xiaomi/compat/common/MemoryCompat.smali").read_text(encoding="utf-8")
+    assert "isQuotaSupportedSafe(" in (s2 / "com/xiaomi/compat/manager/StorageStatsManagerCompat.smali").read_text(encoding="utf-8")
     assert (dec / ".starlight_modified_dex.txt").read_text(encoding="utf-8").splitlines() == ["smali", "smali_classes2"]
     print(f"  [PASS] All {len(report['hooks'])} semantic smali hooks matched & verified cleanly")
 
@@ -606,8 +713,11 @@ def test_packagers(tmp: Path, base_apk: Path, merged_libs: Path, safe_fw_dir: Pa
         pfd = zf.read("post-fs-data.sh").decode("utf-8")
         assert "first_boot_no_metamodule" in pfd and "/data/adb/metamodule/metamount.sh" in pfd
         assert "safe_overlay_mount" in pfd and "seclabel" not in pfd
+        cust = zf.read("customize.sh").decode("utf-8")
+        assert ".force_self_mount" in cust and ".mount_etc_device_features" in cust
         svc = zf.read("service.sh").decode("utf-8")
         assert "WRITE_EXTERNAL_STORAGE" in svc
+        assert "uninstall-system-updates" in svc and "SYS_APK_APP_OK" in svc
 
     out_rec = tmp / "Starlight-LeicaCamera-5.3-ColorOS17-Recovery.zip"
     build_recovery_53_zip.build_recovery_zip(
