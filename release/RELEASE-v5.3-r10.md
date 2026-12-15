@@ -9,7 +9,6 @@ Ultra HD lattice/band repairs and a strengthened Photo upscale. Device-verified
 |---|---|
 | [Starlight-LeicaCamera-5.3-ColorOS17-KSU-r10.zip](https://github.com/Starlightmii/starlight-camera/releases/download/leica-v5.3-r10/Starlight-LeicaCamera-5.3-ColorOS17-KSU-r10.zip) | KernelSU module (233 MB) |
 | [Starlight-LeicaCamera-5.3-ColorOS17-Recovery-r10.zip](https://github.com/Starlightmii/starlight-camera/releases/download/leica-v5.3-r10/Starlight-LeicaCamera-5.3-ColorOS17-Recovery-r10.zip) | Recovery-flashable zip (403 MB) |
-| [MiuiCamera-patched-r10b.apk](https://github.com/Starlightmii/starlight-camera/releases/download/leica-v5.3-r10/MiuiCamera-patched-r10b.apk) | Patched camera APK (direct install) |
 
 ### 🔑 Verified SHA-256
 ```
