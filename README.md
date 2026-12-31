@@ -1,3 +1,24 @@
+# Current releases
+
+## Starlight Leica Camera 5.3 — ColorOS 17 (r65)
+
+A **separate rooted KernelSU module** for the Redmi Note 10 Pro / Pro Max (sweet/sweetin) ColorOS 17 port. It is not the GCam APK shown below.
+
+- [Download Leica r65 and optional filter companion](https://github.com/Starlightmii/starlight-camera/releases/tag/leica-v5.3-r65)
+- [Installation, verified feature status and checksums](docs/leica-r65.md)
+- [QA report, fixes and known limitations](reports/leica-r65-qa.md)
+- [Open Steady viewfinder issue](https://github.com/Starlightmii/starlight-camera/issues/1) · [Open Dual Video issue](https://github.com/Starlightmii/starlight-camera/issues/2)
+
+**Verified:** live custom LUT preview and ON/OFF behavior; legacy native video filters in a live mount; a measured fast 12 MP → 48 MP photo upscale. The final clean module omits unsuccessful experimental builds. **Steady viewfinder flickering and native concurrent Dual Video remain unresolved.** The optional persistent filter companion still needs device boot QA.
+
+> Install only on the matching rooted ROM/device. This release does not replace or update the legacy GCam/LMC vMax APK.
+
+---
+
+## Legacy Starlight Camera vMax .51 (GCam/LMC)
+
+The original no-root GCam project is retained below. Its download links are pinned to the legacy vMax .51 release, not the Leica KernelSU ZIP.
+
 <div align="center">
 
 <img src="assets/hero.svg" width="100%" alt="Starlight Camera vMax .51 — on-device photo and video super-resolution for Redmi Note 10 Pro Max">
@@ -11,8 +32,8 @@ video super-resolution, built for the **Redmi Note 10 Pro Max**.
 
 No cloud. No account. No subscription. Your photos never leave your phone.
 
-[![Download](https://img.shields.io/badge/⬇️_Download_APK-vMax_.51-8b5cf6?style=for-the-badge)](https://github.com/Starlightmii/starlight-camera/releases/latest)
-[![Device](https://img.shields.io/badge/Redmi_Note_10_Pro_Max-sweetin-f59e0b?style=for-the-badge)](https://github.com/Starlightmii/starlight-camera/releases/latest)
+[![Download](https://img.shields.io/badge/⬇️_Download_APK-vMax_.51-8b5cf6?style=for-the-badge)](https://github.com/Starlightmii/starlight-camera/releases/tag/vmax-51)
+[![Device](https://img.shields.io/badge/Redmi_Note_10_Pro_Max-sweetin-f59e0b?style=for-the-badge)](https://github.com/Starlightmii/starlight-camera/releases/tag/vmax-51)
 [![Offline](https://img.shields.io/badge/100%25-offline-22c55e?style=for-the-badge)](#-what-it-does)
 
 [▶️ Demo](#-demo) · [📸 Screenshots](#-screenshots) · [⬇️ Install](#-install) · [📖 How to use](#-how-to-use) · [❓ Help](#-if-something-breaks)
@@ -59,7 +80,7 @@ https://github.com/user-attachments/assets/fd2f6c26-102b-444d-87c9-b53441eb8a99
 
 **Short version**
 
-1. **Download** `Starlight-Camera-vMax.51.apk` from [Releases](https://github.com/Starlightmii/starlight-camera/releases/latest).
+1. **Download** `Starlight-Camera-vMax.51.apk` from [Releases](https://github.com/Starlightmii/starlight-camera/releases/tag/vmax-51).
 2. **Uninstall** any old GCam / LMC build first — the package name is the same.
 3. **Tap the APK** in your file manager and install.
 4. **Open it** and allow Camera, Photos and Microphone.
@@ -161,7 +182,7 @@ that is the cost of doing it on-device. No warranty.
 
 **If this made your photos better, ⭐ the repo** — that is the only thanks needed.
 
-[⬇️ Download](https://github.com/Starlightmii/starlight-camera/releases/latest) ·
+[⬇️ Download](https://github.com/Starlightmii/starlight-camera/releases/tag/vmax-51) ·
 [🐞 Report a bug](https://github.com/Starlightmii/starlight-camera/issues) ·
 [📊 Starlight Ports](https://github.com/Starlightmii/starlight-ports)
 
